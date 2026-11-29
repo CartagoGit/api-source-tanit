@@ -237,6 +237,15 @@ integration exposes the same operations as `delendai_tanit_client_candidates`
 and `delendai_tanit_client_links`. In MCP, paths are relative to the server
 workspace when they are not absolute, and all project roots must be inside it.
 
+Add `--include-technologies` (CLI) or `"includeTechnologies": true`
+(Application API and MCP) to return `technologyInventory` from the same local
+scan. Each workspace groups technology evidence by project-relative file,
+including manifest constraints, attributed npm, Bun or Composer lockfile
+versions, and imports or source files with unknown versions. Confirmed HTTP
+mechanism examples are reported separately from installed technologies. The
+inventory includes official documentation links and does not call remote
+services.
+
 Set `"compareRequestBodies": true` at the top level of the selection plan to
 check JSON request bodies for uniquely matched operations. The first supported
 case is a literal `fetch` body with an explicit JSON content type and an

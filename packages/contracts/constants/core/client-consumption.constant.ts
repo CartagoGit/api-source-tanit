@@ -22,6 +22,7 @@ const ClientProjectRoleSchema = z.enum(["frontend", "backend"]) satisfies z.ZodT
 export const ClientProjectCandidatesInputSchema = z.strictObject({
   projectRoot: ClientAnalysisInputSchema.shape.projectRoot,
   role: ClientProjectRoleSchema,
+  includeTechnologies: z.boolean().optional(),
 });
 
 export const ClientProjectLinksInputSchema = z.strictObject({

@@ -113,6 +113,8 @@ export class ProjectIndex implements IProjectIndex {
       projectRoot: normRoot,
       workspaces,
       skipVendorDirs: options.skipVendorDirs,
+      followSymlinks: options.followSymlinks,
+      matchFile: options.matchFile,
     });
     const manifestPaths: string[] = [];
     for (const file of files.values()) {

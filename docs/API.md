@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 475 símbolos en 193 módulos.
+> 482 símbolos en 195 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -724,7 +724,7 @@ export function correlateClientUsageLinks( usages: readonly IClientUsage[], back
 #### `inspectClientProjectCandidates`
 
 ```ts
-export async function inspectClientProjectCandidates( projectRoot: string, role: ClientProjectRole, orchestrator: IDiscoveryOrchestrator, ): Promise<ClientProjectCandidates>
+export async function inspectClientProjectCandidates( projectRoot: string, role: ClientProjectRole, orchestrator: IDiscoveryOrchestrator, includeTechnologies = false, ): Promise<ClientProjectCandidates>
 ```
 
 #### `analyzeClientProjects`
@@ -1411,6 +1411,14 @@ Project name in `projectRoot`.
 Never throws: if no readable manifest exists, fall back to the directory
 name, which always exists.
 
+### `packages/core/discovery/project-technology.service.ts`
+
+#### `inspectProjectTechnologies`
+
+```ts
+export async function inspectProjectTechnologies( root: string, workspacePaths: readonly string[], ): Promise<ProjectTechnologyInventory>
+```
+
 ### `packages/core/discovery/scan-root.helper.ts`
 
 Effective scan root for a scanner — a00012 S1.b.
@@ -1548,6 +1556,44 @@ export function parseSymbolId(serialized: string): SymbolId | null
 Parse a string produced by `symbolIdToString`. Inverse
 operation; returns `null` when the input isn't shaped like
 a serialised `SymbolId`.
+
+### `packages/core/discovery/technology-version.helper.ts`
+
+#### `readTechnologyMetadata`
+
+```ts
+export async function readTechnologyMetadata(root: string, file: string): Promise<ITechnologyMetadata | undefined>
+```
+
+#### `dependencyDeclarations`
+
+```ts
+export function dependencyDeclarations(manifest: unknown, name: string, ecosystem: "npm" | "composer"): string[]
+```
+
+#### `publicVersionConstraint`
+
+```ts
+export function publicVersionConstraint(value: string): string | undefined
+```
+
+#### `npmLockedVersion`
+
+```ts
+export function npmLockedVersion( lock: unknown, workspace: string, dependency: string, declared: readonly string[], ): string | undefined
+```
+
+#### `bunLockedVersion`
+
+```ts
+export function bunLockedVersion( lock: unknown, workspace: string, dependency: string, declared: readonly string[], ): string | undefined
+```
+
+#### `composerLockedVersions`
+
+```ts
+export function composerLockedVersions(lock: unknown, dependency: string): string[]
+```
 
 ### `packages/core/discovery/to-service-graph.helper.ts`
 

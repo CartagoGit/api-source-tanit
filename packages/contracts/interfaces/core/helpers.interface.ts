@@ -61,6 +61,7 @@ export interface ICollectFilesOptions {
    * violations).
    */
   readonly skipVendorDirs?: boolean;
+  readonly followSymlinks?: boolean;
 }
 
 /**
