@@ -111,6 +111,41 @@ app.get("/pages", (_req, res) => res.json([]));
     expect(items.length).toBeGreaterThanOrEqual(2);
   }, 30_000);
 
+  test("resolves Laravel routes and form requests from their service workspace", async () => {
+    const project = await createTempProject({
+      "package.json": JSON.stringify({ workspaces: ["apps/*"] }),
+      "apps/web/package.json": JSON.stringify({ name: "web", dependencies: { vue: "^3.5" } }),
+      "apps/api/artisan": "",
+      "apps/api/composer.json": JSON.stringify({ require: { "laravel/framework": "^11.0" } }),
+      "apps/api/routes/api.php": `<?php
+use App\\Http\\Controllers\\UserController;
+Route::post('/users', [UserController::class, 'store']);
+`,
+      "apps/api/app/Http/Controllers/UserController.php": `<?php
+namespace App\\Http\\Controllers;
+use App\\Http\\Requests\\CreateUserRequest;
+class UserController {
+  public function store(CreateUserRequest $request) { return []; }
+}
+`,
+      "apps/api/app/Http/Requests/CreateUserRequest.php": `<?php
+namespace App\\Http\\Requests;
+class CreateUserRequest {
+  public function rules(): array { return ['user_name' => ['required', 'string']]; }
+}
+`,
+    });
+    projects.push(project);
+    const result = await generateCollection(project.root, { orchestrator: defaultOrchestrator() });
+    expect(result.match?.frameworkSearchRoot).toBe("apps/api");
+    expect(result.routes).toMatchObject([
+      { method: "POST", uri: "/api/users", sourceFile: "apps/api/routes/api.php" },
+    ]);
+    expect(result.specs).toMatchObject([
+      { method: "POST", uri: "/api/users", fields: [{ fieldName: "user_name", required: true }] },
+    ]);
+  });
+
   test("monorepo with a single workspace: legacy behavior (no expansion)", async () => {
     // If there is only ONE materialized workspace, the legacy path
     // (auto-fill of frameworkSearchRoot by monorepo-detector) is still

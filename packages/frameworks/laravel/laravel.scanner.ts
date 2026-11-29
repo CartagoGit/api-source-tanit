@@ -15,7 +15,8 @@
 import { existsSync } from "node:fs";
 import { ownRegex } from "../../core/helpers/regex.helper.js";
 import { readFile, readdir } from "node:fs/promises";
-import { join, sep } from "node:path";
+import { join, relative, sep } from "node:path";
+import { effectiveProjectRoot, rawProjectRoot } from "../../core/discovery/effective-project-root.helper.js";
 import { joinRoutePath } from "../../core/helpers/uri.helper.js";
 import { resolveProjectContext } from "../../core/discovery/project-context.service.js";
 import { emptyResult, withEvidence } from "../scanners/detect-result.helper.js";
@@ -333,7 +334,8 @@ export class LaravelRouteScanner implements IRouteScanner {
   }
 
   async scan(match: IProjectMatch): Promise<IScanResult> {
-    const projectRoot = match.projectRoot;
+    const projectRoot = effectiveProjectRoot(match);
+    const workspace = relative(rawProjectRoot(match), projectRoot).split(sep).join("/");
     const routesDir = join(projectRoot, "routes");
     if (!existsSync(routesDir)) return { routes: [] };
 
@@ -354,7 +356,7 @@ export class LaravelRouteScanner implements IRouteScanner {
       const rel = `routes/${f}`;
       const prefixes = filePrefixes[rel] ?? ["api"];
       const parsed = await parseRoutesFile(rel, prefixes, projectRoot);
-      out.push(...parsed);
+      out.push(...(workspace ? parsed.map((route) => ({ ...route, sourceFile: `${workspace}/${route.sourceFile}` })) : parsed));
     }
     return { routes: out };
   }
@@ -575,24 +577,13 @@ export class LaravelFormRequestValidationProvider
       "./form-request-parser.service.js"
     );
 
-    // The projectRoot comes from the match, not from the removed
-    // `paths.service` singleton (r00010 S2, 2026-09-03): this lets
-    // the provider work over any project without depending on
-    // POSTMAN_PROJECT_ROOT, and two scans in the same process don't
-    // step on each other.
-    const rel = await findFormRequestForController(
-      _route.controllerClass,
-      _route.actionName,
-      resolveProjectContext({ projectRoot: _match.projectRoot }),
-    );
+    const context = resolveProjectContext({ projectRoot: effectiveProjectRoot(_match) });
+    const rel = await findFormRequestForController(_route.controllerClass, _route.actionName, context);
     if (!rel) return { endpointKey, fields: [] };
 
     let rules;
     try {
-      rules = await parseFormRequest(
-        rel,
-        resolveProjectContext({ projectRoot: _match.projectRoot }),
-      );
+      rules = await parseFormRequest(rel, context);
     } catch {
       return { endpointKey, fields: [] };
     }
