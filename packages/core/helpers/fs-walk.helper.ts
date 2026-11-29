@@ -112,7 +112,7 @@ export async function collectFiles(
       // A symbolic link is neither a file nor a directory for `Dirent`:
       // we have to resolve it. Projects link code more often than it
       // seems, and skipping them left out files that do count.
-      if (entry.isSymbolicLink()) {
+      if (options.followSymlinks !== false && entry.isSymbolicLink()) {
         try {
           const target = await realpath(full);
           const targetEntries = await readdir(target, { withFileTypes: true }).then(

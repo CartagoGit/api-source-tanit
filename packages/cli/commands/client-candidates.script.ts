@@ -12,11 +12,12 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
       options: {
         "project-root": { type: "string" },
         role: { type: "string" },
+        "include-technologies": { type: "boolean" },
         help: { type: "boolean", short: "h" },
       },
     });
     if (values.help) {
-      console.log("Usage: apisrc client-candidates --project-root <folder> --role frontend|backend");
+      console.log("Usage: apisrc client-candidates --project-root <folder> --role frontend|backend [--include-technologies]");
       return 0;
     }
 
@@ -25,7 +26,9 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
     const { role } = values;
     if (role !== "frontend" && role !== "backend") throw new Error("--role must be frontend or backend");
 
-    const candidates = await inspectClientProjectCandidates(resolve(folder), role, defaultOrchestrator());
+    const candidates = await inspectClientProjectCandidates(
+      resolve(folder), role, defaultOrchestrator(), values["include-technologies"],
+    );
     console.log(JSON.stringify(candidates));
     return 0;
   } catch (error) {

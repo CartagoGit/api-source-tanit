@@ -144,14 +144,18 @@ export async function indexFiles(args: {
   readonly projectRoot: string;
   readonly workspaces: ReadonlyArray<IWorkspace>;
   readonly skipVendorDirs?: boolean;
+  readonly followSymlinks?: boolean;
+  readonly matchFile?: (fileName: string) => boolean;
 }): Promise<Map<string, IIndexedFile>> {
   const {
     projectRoot,
     workspaces,
     skipVendorDirs = SKIP_VENDOR_DIRS_DEFAULT,
+    followSymlinks,
+    matchFile = () => true,
   } = args;
   const root = projectRoot.replace(/[\\/]+$/, "");
-  const paths = await collectFiles(root, () => true, { skipVendorDirs });
+  const paths = await collectFiles(root, matchFile, { skipVendorDirs, followSymlinks });
   const out = new Map<string, IIndexedFile>();
   for (const absPath of paths) {
     const file = await readIndexedFile(absPath, root, workspaces);

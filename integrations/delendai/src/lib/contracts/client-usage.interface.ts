@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ClientHttpMechanismSchema, ProjectTechnologyInventorySchema } from "../../../../../packages/contracts/constants/core/project-technology.constant.js";
 import { ClientAnalysisInputSchema, ClientProjectCandidatesInputSchema } from "../../../../../packages/contracts/constants/core/client-consumption.constant.js";
 import type { IClientConsumptionResult, IClientProjectLinksReport } from "../../../../../packages/contracts/interfaces/core/client-consumption.interface";
 
@@ -34,7 +35,7 @@ const UsageSchema = z.strictObject({
   host: z.string().optional(),
   location: LocationSchema,
   evidence: z.strictObject({
-    recognizer: z.enum(["fetch", "axios", "angular-http-client", "configured-alias"]),
+    recognizer: ClientHttpMechanismSchema,
     callee: z.string(),
     staticUrl: z.enum(["literal", "expression"]).optional(),
   }),
@@ -78,6 +79,7 @@ export const ClientUsageOutputSchema = z.strictObject({
  */
 export const ClientCandidatesOutputSchema = z.strictObject({
   role: ClientProjectCandidatesInputSchema.shape.role,
+  technologyInventory: ProjectTechnologyInventorySchema.optional(),
   root: z.string(),
   projects: z.array(z.strictObject({ root: z.string(), relativePath: z.string() })).optional(),
   services: z.array(z.strictObject({

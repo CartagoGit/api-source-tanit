@@ -1,3 +1,4 @@
+import type { ClientHttpMechanism, ProjectTechnologyInventory } from "../../constants/core/project-technology.constant.js";
 import type { ILocation } from "../language-ir/location.interface.js";
 import type { EndpointSpec } from "./endpoint-legacy.interface.js";
 
@@ -144,7 +145,7 @@ export interface IClientProjectLinksReport {
 export type ClientProjectRole = "frontend" | "backend";
 
 /** The concrete workspace folders or discovered backend services a host can offer for selection. */
-export type ClientProjectCandidates =
+export type ClientProjectCandidates = { readonly technologyInventory?: ProjectTechnologyInventory } & (
   | {
       readonly role: "frontend";
       readonly root: string;
@@ -159,7 +160,8 @@ export type ClientProjectCandidates =
         readonly framework: string;
         readonly httpOperationCount: number;
       }[];
-    };
+    }
+);
 
 export type ClientUnresolvedReason =
   | "shadowed-client"
@@ -179,7 +181,7 @@ export interface IClientUsage {
   readonly host?: string;
   readonly location: ILocation;
   readonly evidence: {
-    readonly recognizer: "fetch" | "axios" | "angular-http-client" | "configured-alias";
+    readonly recognizer: ClientHttpMechanism;
     readonly callee: string;
     readonly staticUrl?: "literal" | "expression";
   };

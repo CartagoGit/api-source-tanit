@@ -28,7 +28,9 @@ export function buildClientCandidatesToolRegistration(ctx: IMcpPluginContext): I
           try {
             const resolve = await createContainedProjectResolver(ctx);
             const root = await resolve(parsed.data.projectRoot, "projectRoot");
-            return toolJson(await inspectClientProjectCandidates(root, parsed.data.role, defaultOrchestrator()));
+            return toolJson(await inspectClientProjectCandidates(
+              root, parsed.data.role, defaultOrchestrator(), parsed.data.includeTechnologies,
+            ));
           } catch (error) {
             return toolError(
               `No se pudieron listar los candidatos: ${error instanceof Error ? error.message : String(error)}`,

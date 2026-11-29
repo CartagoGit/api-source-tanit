@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 
 import { run } from "../../packages/cli/cli.script";
 import type { ClientProjectCandidates, IClientProjectLinksInput } from "../../packages/contracts/interfaces/core/client-consumption.interface";
+import { dispatch } from "../../packages/core/application-api/dispatcher";
+import { buildRegistry } from "../../packages/core/application-api/handlers";
 import { analyzeClientProjectLinks, inspectClientProjectCandidates } from "../../packages/core/discovery/client-usage.service";
 import { defaultOrchestrator } from "../../packages/frameworks/framework.registry";
 import { CLI_ENTRYPOINT, smokeFixtureDir } from "../../scripts/helpers/root.helper";
@@ -90,6 +92,23 @@ describe("workspace client analysis CLI", () => {
     expect(backendCandidates.services).toEqual([expect.objectContaining({
       serviceId: expect.any(String), framework: "openapi", httpOperationCount: 4,
     })]);
+  });
+
+  test("returns identical opt-in project technology inventory through CLI and Application API", async () => {
+    const args = { projectRoot: frontendWorkspace, role: "frontend", includeTechnologies: true };
+    const [result, api] = await Promise.all([
+      cli("client-candidates", "--project-root", "../workspace", "--role", "frontend", "--include-technologies"),
+      dispatch<ClientProjectCandidates>(buildRegistry(), "client-candidates", args, { caller: "desktop", orchestrator }),
+    ]);
+    expect(result.code, result.stderr).toBe(0);
+    expect(api).toMatchObject({
+      ok: true, value: { technologyInventory: [
+        { relativePath: "", technologies: [], observedHttp: [] },
+        { relativePath: "apps/admin", technologies: [{ id: "typescript" }], observedHttp: [{ id: "fetch" }] },
+        { relativePath: "apps/storefront", technologies: [{ id: "typescript" }], observedHttp: [{ id: "fetch" }] },
+      ] },
+    });
+    expect(api).toEqual({ ok: true, value: JSON.parse(result.stdout) });
   });
 
   test("anchors roots to the plan directory, preserves explicit links and leaves the workspace unchanged", async () => {

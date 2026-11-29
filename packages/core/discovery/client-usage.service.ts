@@ -27,6 +27,7 @@ import { correlateClientUsageLinks } from "./client-correlation.helper.js";
 import { scanClientConsumption } from "./client-consumption.service.js";
 import { generateCollections } from "./generation.pipeline.js";
 import { detectMonorepo } from "./monorepo-detector.helper.js";
+import { inspectProjectTechnologies } from "./project-technology.service.js";
 
 interface IClientProjects {
   readonly projectRoot: string;
@@ -132,6 +133,7 @@ export async function inspectClientProjectCandidates(
   projectRoot: string,
   role: ClientProjectRole,
   orchestrator: IDiscoveryOrchestrator,
+  includeTechnologies = false,
 ): Promise<ClientProjectCandidates> {
   const root = await canonicalDirectory(projectRoot, role === "frontend" ? "Frontend" : "Backend");
   if (role === "frontend") {
@@ -143,20 +145,22 @@ export async function inspectClientProjectCandidates(
         { root, relativePath: "" },
         ...workspaceDirs.map((relativePath) => ({ root: join(root, relativePath), relativePath })),
       ],
+      ...(includeTechnologies ? { technologyInventory: await inspectProjectTechnologies(root, workspaceDirs) } : {}),
     };
   }
 
-  const services = await readBackendServices(root, orchestrator);
-  return {
-    role,
-    root,
-    services: services.flatMap((service) => service.serviceId === undefined ? [] : [{
-      serviceId: service.serviceId,
-      relativePath: service.match?.frameworkSearchRoot ?? "",
-      framework: service.match?.framework ?? "unknown",
-      httpOperationCount: readServiceOperations(service).length,
-    }]),
-  };
+  const results = await readBackendServices(root, orchestrator);
+  const services = results.flatMap((service) => service.serviceId === undefined ? [] : [{
+    serviceId: service.serviceId,
+    relativePath: service.match?.frameworkSearchRoot ?? "",
+    framework: service.match?.framework ?? "unknown",
+    httpOperationCount: readServiceOperations(service).length,
+  }]);
+  if (!includeTechnologies) return { role, root, services };
+
+  const { workspaceDirs } = await detectMonorepo(root);
+  const paths = [...workspaceDirs, ...services.map(({ relativePath }) => relativePath)];
+  return { role, root, services, technologyInventory: await inspectProjectTechnologies(root, paths) };
 }
 
 /** Reads client call sites and optionally compares them with a backend catalog in memory. */

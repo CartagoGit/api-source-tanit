@@ -15,14 +15,14 @@ export function createClientCandidatesHandler(): IHandler<ClientCandidatesInput,
   return {
     name: "client-candidates",
     input: ClientCandidatesInputSchema,
-    async handle({ projectRoot, role }, ctx) {
+    async handle({ projectRoot, role, includeTechnologies }, ctx) {
       if (!isAbsolute(projectRoot)) {
         throw apiError("INVALID_INPUT", "projectRoot must be an absolute path");
       }
       if (!ctx.orchestrator) {
         throw apiError("EXECUTION_FAILED", "client-candidates requires ctx.orchestrator");
       }
-      return inspectClientProjectCandidates(projectRoot, role, ctx.orchestrator as IDiscoveryOrchestrator);
+      return inspectClientProjectCandidates(projectRoot, role, ctx.orchestrator as IDiscoveryOrchestrator, includeTechnologies);
     },
   };
 }

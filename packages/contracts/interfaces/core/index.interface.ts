@@ -106,6 +106,8 @@ export interface IProjectIndex {
 
 export interface IProjectIndexOptions {
   readonly skipVendorDirs?: boolean;
+  readonly followSymlinks?: boolean;
+  readonly matchFile?: (fileName: string) => boolean;
   readonly eagerAst?: boolean;
   readonly astConcurrency?: number;
   readonly symbolGraph?: ISymbolGraph;
