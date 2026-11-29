@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from "@an
 import type { ProjectTechnologyInventory } from "../../../../../contracts/constants/core/project-technology.constant";
 import { ExternalLinkService } from "../../core/host/external-link.service";
 import { I18nService } from "../../core/i18n/i18n.service";
-import { technologyIconPath } from "./technology-icons.helper";
+import { technologyLogo } from "./technology-icons.helper";
 
 @Component({
   selector: "tanit-technology-inventory",
@@ -31,9 +31,7 @@ export class TechnologyInventoryComponent {
     }
   }
 
-  iconPath(id: string): string | undefined {
-    return technologyIconPath(id);
-  }
+  readonly logo = technologyLogo;
 
   evidenceSource(source: ProjectTechnologyInventory[number]["technologies"][number]["evidence"][number]["source"]): string {
     switch (source) {

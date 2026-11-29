@@ -10,8 +10,12 @@
           @for (technology of workspace.technologies; track technology.id) {
             <details class="technology">
               <summary>
-                @if (iconPath(technology.id); as path) {
-                  <svg class="technology-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="path" /></svg>
+                @if (logo(technology.id); as artwork) {
+                  <span class="technology-logo" [class.technology-logo--dark]="artwork.darkSurface" aria-hidden="true">
+                    <svg class="technology-icon" viewBox="0 0 24 24">
+                      <path [attr.d]="artwork.path" [attr.fill]="artwork.color" />
+                    </svg>
+                  </span>
                 } @else { <span class="icon-fallback" aria-hidden="true">{{ technology.label.slice(0, 1) }}</span> }
                 <span class="name">{{ technology.label }}</span>
                 <span class="kind">{{ categoryLabel(technology.kind) }}</span>

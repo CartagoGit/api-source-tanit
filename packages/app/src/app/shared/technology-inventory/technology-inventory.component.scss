@@ -44,9 +44,18 @@ code { overflow-wrap: anywhere; font: 12px var(--font-code); }
   animation: reveal 160ms var(--motion-standard) both;
 }
 .technology summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
-.technology-icon, .icon-fallback { width: 1.25rem; height: 1.25rem; flex: none; color: var(--color-copper-strong); }
-.technology-icon { fill: currentColor; }
-.icon-fallback { display: inline-grid; place-items: center; border: 1px solid currentColor; border-radius: 50%; font-size: .7rem; font-weight: 700; }
+.technology-logo, .icon-fallback { width: 1.25rem; height: 1.25rem; flex: none; }
+.technology-logo {
+  display: inline-grid;
+  place-items: center;
+  padding: 0.15rem;
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+.technology-logo--dark { background: #0f0f11; }
+.technology-icon { width: 100%; height: 100%; }
+.icon-fallback {
+  color: var(--color-copper-strong); display: inline-grid; place-items: center; border: 1px solid currentColor; border-radius: 50%; font-size: .7rem; font-weight: 700; }
 .name { font-weight: 700; }
 .technology-body { display: grid; gap: var(--space-3); padding: var(--space-3) 0 var(--space-1) var(--space-3); }
 a { color: var(--color-copper-strong); overflow-wrap: anywhere; }
