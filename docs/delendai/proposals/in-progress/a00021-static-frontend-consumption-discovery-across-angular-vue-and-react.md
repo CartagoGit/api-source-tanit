@@ -30,6 +30,7 @@ shipped-in:
   - "0733526aa1c2cf5e35284122b7ecacc10843f487"
   - "950f537a1f2e736ea68585a116d89bf80ef1c705"
   - "c29159038d3b554f024af302f0330d89f87618e5"
+  - "17571de1e02e9f4379bb6fcdb65bccf92103019f"
 ---
 
 # a00021 — Static frontend consumption discovery across Angular, Vue, and React
@@ -340,15 +341,17 @@ coverage in `integrations/delendai/tests/integration/client-workspace.tool.spec.
 - review-log: approved by openai-gpt-5.6-luna — verified at c29159038d3b, validate exit 0 and tests 63/63 claimed, no recorded run cited; acceptance 2/2: (1) docs/CLIENT-COVERAGE.md provides the verified source/transport matrix and explicit boundaries; /tmp/tanit-s19-matrix-focused.log reports 63/63; matrix proof is… (2) Coverage reference lists unresolved runtime URLs, wrappers, native XMLHttpRequest, AngularJS, jQuery, Svelte, Astro, legacy Vue, React/Solid and follow-up Angu… — Independent official g70 review: S19 satisfies both acceptance criteria. CLIENT-COVERAGE.md clearly separates verified source forms, tested call syntax, pinned compiler fixtures, project dependency evidence, framework compatibility boundaries, and unresolved transports/templates. It records the shared JS/TS recognizer baseline and tracks XMLHttpRequest, AngularJS, jQuery, Svelte, Astro, legacy Vue, React/Solid and modern Angular follow-ups as distinct fixture-backed slices rather than claiming coverage. Vue 3.5.46 production parity and Angular 20.3.30 real fixture evidence are supplied.
 
 ### S20 — Present contract comparisons and source evidence in Angular
-- **Status**: review
+- **Status**: done
 - **Files**: Angular comparison feature, shared UI primitives, translations and end-to-end fixtures.
 - **Gate**: localized browser and desktop journeys plus `bun run validate`
 - **Acceptance**:
   - Use shared HTTP method badges and allow explicit JSON request and response comparison for linked projects. Keep the default route-only analysis.
   - From each call, show the available request and response verdicts, returned fields, available HTTP status and backend schema source. Explain gaps and discrepancies with actionable text derived from the analyzer reason. S31 tracks complete per-field evidence.
   - Render the shared report in web and desktop with keyboard-accessible details, responsive layout and reduced-motion support.
-- review-state: in_review
+- review-state: done
 - review-implementer: openai-gpt-6.2-sol
+- review-reviewer: openai-gpt-5.6-luna
+- review-log: approved by openai-gpt-5.6-luna — verified at 17571de1e02e, validate exit 0 and tests 147/147 claimed, no recorded run cited; acceptance 3/3: (1) source review of ClientLinks signals/options and client usage/endpoint badge reuse; 147 app tests; browser/native verdict receipts (2) tests/app/client-links.spec.ts covers request/response reason matrix in en/es/fr; browser/native receipts show all verdict classes and source evidence (3) Chromium receipt keyboard=true,mobileFits=true,reducedMotion=true; native stdio receipt keyboard=true; CI desktop-tests and ci-summary passed — Independent S20 review at merged develop 2605bf2f; source PR #276 exact tip 17571de1. Local exact-tree app tests 147/147, app typecheck, Angular-component lint and app-i18n lint pass. CI 46233094285 passed lint, typecheck, coverage, integration-verifier, desktop-tests and ci-summary. Browser receipt /tmp/tanit29-ui-browser-final.json verifies HTTP carrier, all verdicts, keyboard, 390px fit and reduced motion on the same app tree; native receipt /tmp/tanit29-s20-native-smoke.json verifies stdio carrier, all verdicts and keyboard. Native viewport/reduced-motion flags are explicitly unmeasured (false), not claimed; shared UI behavior is covered by Chromium and native report/keyboard journey.
 
 ### S21 — Report detected project technologies from local evidence
 - **Status**: pending
