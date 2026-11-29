@@ -2,14 +2,14 @@
 id: x00132
 title: "Correlate concrete HTTP calls with parameterized backend routes"
 kind: fix
-status: in-progress
+status: review
 type: proposal
 track: api-source-tanit
 date: 2026-11-29
-last-transition-id: 60b550ea-530c-4af7-b66d-cb3906f4d8c6
-last-correlation-id: 60b550ea-530c-4af7-b66d-cb3906f4d8c6
-last-transition-from: ready
-last-transition-at: 2026-11-29T06:39:25.923Z
+last-transition-id: c95839d6-f906-4f6c-89ef-672ad615808a
+last-correlation-id: c95839d6-f906-4f6c-89ef-672ad615808a
+last-transition-from: in-progress
+last-transition-at: 2026-11-29T15:20:06.070Z
 ---
 
 # x00132 — Correlate concrete HTTP calls with parameterized backend routes
@@ -33,13 +33,16 @@ The OpenAPI path /users/{id} appears as /users/{{id}} in generated operations. E
 - global_gate: e2e
 
 ### S1 — Match standalone path parameters and attach OpenAPI declarations
-- **Status**: pending
+- **Status**: review
 - **Files**: `packages/core/discovery/client-correlation.helper.ts`, `packages/core/discovery/client-usage.service.ts`, `tests/core/client-project-links.spec.ts`, `tests/application-api/client-links.spec.ts`, `tests/e2e/consumer-export.spec.ts`, `docs/CLIENT-COVERAGE.md`
 - **Gate**: e2e
 - acceptance:
   - "Concrete URLs match uniquely attributable standalone declared path parameters with exact routes taking precedence within a service. Keep multiple service candidates ambiguous and preserve known host, method and version boundaries."
   - "Canonical route identity associates directly declared OpenAPI request and response schemas with the matched operation. Dynamic or unsupported forms retain explicit uncertainty."
   - "Real OpenAPI fixtures produce identical results across CLI, Application API and MCP, and opt-in exported consumer counts reflect the uniquely matched call."
+- review-state: in_review
+- review-implementer: openai-gpt-6.2-sol
+- shipped-in: `8b9ffab252bc`
 
 ## acceptance
 
