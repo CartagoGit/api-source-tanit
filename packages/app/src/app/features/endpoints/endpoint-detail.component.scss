@@ -16,7 +16,7 @@ header { display: flex; align-items: start; justify-content: space-between; gap:
 header .tanit-page-header { margin: 0; min-inline-size: 0; }
 h2 { font-size: 1.25rem; overflow-wrap: anywhere; }
 header button { font-size: 1.125rem; }
-.method, .chip { display: inline-block; color: var(--color-copper-strong); font: 11px var(--font-code); }
+.chip { display: inline-block; color: var(--color-copper-strong); font: 11px var(--font-code); }
 .chip { margin: 3px; padding: 4px 6px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
 .tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .tabs button[aria-pressed="true"] { border-color: var(--color-copper); color: var(--color-ink); }

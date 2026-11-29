@@ -17,6 +17,7 @@
  *     a page the client happened to have.
  */
 import { describe, expect, it, vi } from "vitest";
+import { EndpointDetailComponent } from "../../packages/app/src/app/features/endpoints/endpoint-detail.component";
 import { TestBed } from "@angular/core/testing";
 
 import { EndpointsClient } from "../../packages/app/src/app/core/api/endpoints.client";
@@ -177,6 +178,13 @@ describe("EndpointsClient", () => {
     ]);
     expect(detail.responses[0]).toMatchObject({ status: "200", description: "The user" });
     expect(detail.requestSchema).toMatchObject({ kind: "fields" });
+    const [summary] = (await client.list("/workspace")).endpoints;
+    if (!summary) throw new Error("Expected an endpoint summary");
+    const panel = TestBed.createComponent(EndpointDetailComponent);
+    panel.componentRef.setInput("endpoint", { ...summary, ...detail });
+    panel.detectChanges();
+    const root: HTMLElement = panel.nativeElement;
+    expect(root.querySelector('tanit-badge[data-method="GET"]')?.textContent?.trim()).toBe("GET");
   });
 });
 
