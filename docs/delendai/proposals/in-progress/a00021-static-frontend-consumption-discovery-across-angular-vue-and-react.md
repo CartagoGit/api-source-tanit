@@ -31,6 +31,7 @@ shipped-in:
   - "950f537a1f2e736ea68585a116d89bf80ef1c705"
   - "c29159038d3b554f024af302f0330d89f87618e5"
   - "17571de1e02e9f4379bb6fcdb65bccf92103019f"
+  - "a2f8c8c87db248e722e22c0809a144c529e7f58c"
 ---
 
 # a00021 — Static frontend consumption discovery across Angular, Vue, and React
@@ -354,15 +355,17 @@ coverage in `integrations/delendai/tests/integration/client-workspace.tool.spec.
 - review-log: approved by openai-gpt-5.6-luna — verified at 17571de1e02e, validate exit 0 and tests 147/147 claimed, no recorded run cited; acceptance 3/3: (1) source review of ClientLinks signals/options and client usage/endpoint badge reuse; 147 app tests; browser/native verdict receipts (2) tests/app/client-links.spec.ts covers request/response reason matrix in en/es/fr; browser/native receipts show all verdict classes and source evidence (3) Chromium receipt keyboard=true,mobileFits=true,reducedMotion=true; native stdio receipt keyboard=true; CI desktop-tests and ci-summary passed — Independent S20 review at merged develop 2605bf2f; source PR #276 exact tip 17571de1. Local exact-tree app tests 147/147, app typecheck, Angular-component lint and app-i18n lint pass. CI 46233094285 passed lint, typecheck, coverage, integration-verifier, desktop-tests and ci-summary. Browser receipt /tmp/tanit29-ui-browser-final.json verifies HTTP carrier, all verdicts, keyboard, 390px fit and reduced motion on the same app tree; native receipt /tmp/tanit29-s20-native-smoke.json verifies stdio carrier, all verdicts and keyboard. Native viewport/reduced-motion flags are explicitly unmeasured (false), not claimed; shared UI behavior is covered by Chromium and native report/keyboard journey.
 
 ### S21 — Report detected project technologies from local evidence
-- **Status**: review
+- **Status**: done
 - **Files**: shared project and service discovery, technology contracts, local fixtures and surface adapters.
 - **Gate**: mixed monorepo fixtures and CLI, Application API and MCP parity plus `bun run validate`
 - **Acceptance**:
   - Group frontend and backend technologies by actual workspace or service. Support evidence from workspace manifests, dependencies, lockfiles and imports, with Laravel and a mixed JS/TS monorepo represented in the fixture set.
   - Distinguish a declared range, a resolved version and unknown version. Cite the originating project-relative file and preserve conflicting evidence without inferring framework versions from source syntax.
   - Keep runtime scan local and deterministic. Share canonical technology and observed HTTP mechanism identifiers across CLI, Application API, MCP and their consumers. Expose official documentation references from a maintained registry.
-- review-state: in_review
+- review-state: done
 - review-implementer: openai-gpt-6.2-sol
+- review-reviewer: openai-gpt-5.6-luna
+- review-log: approved by openai-gpt-5.6-luna — verified at a2f8c8c87db2, validate exit 0 and tests 20/20 claimed, no recorded run cited; acceptance 3/3: (1) /tmp/tanit29-tech-fixed-wire.json reports parity=true with Laravel and mixed JS/TS workspaces; /tmp/tanit29-tech-final-focused.log reports 20/20 focused tests … (2) Reviewed project-technology.service.ts and technology-version.helper.ts; focused tests cover conflicting workspace declarations, lock inheritance and unknown i… (3) Reviewed shared contract registry and deterministic ProjectIndex scan; /tmp/tanit29-tech-fixed-wire.json reports CLI/API/MCP parity=true; CI 46282503870 succee… — Independent review of S21 at exact merged develop tip. Source review confirms workspace attribution, manifest/lock/import evidence, declared/resolved/unknown discriminants, deterministic contained scan, canonical registry identifiers and documentation. Reused 20/20 focused checks (claimed in supplied receipt), parity, Windows/WSL lock evidence and CI 46282503870 success (supplied evidence, not local journal).
 
 ### S22 — Show detected technologies in project summaries and call details
 - **Status**: pending
