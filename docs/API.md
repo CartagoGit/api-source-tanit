@@ -1562,7 +1562,7 @@ a serialised `SymbolId`.
 #### `readTechnologyMetadata`
 
 ```ts
-export async function readTechnologyMetadata(root: string, file: string): Promise<unknown>
+export async function readTechnologyMetadata(root: string, file: string): Promise<ITechnologyMetadata | undefined>
 ```
 
 #### `dependencyDeclarations`
