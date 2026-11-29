@@ -20,6 +20,7 @@ import type {
 import type { IGenerationResult } from "../../contracts/interfaces/core/discovery.interface.js";
 import type { IDiscoveryOrchestrator, ParsedRoute } from "../../contracts/interfaces/core/scanner.interface.js";
 import type { IProjectSnapshot } from "../../contracts/interfaces/core/session.interface.js";
+import { toPostmanUri } from "../adapters/parsed-route-to-spec.adapter.js";
 import { ProjectIndex } from "../index/project-index.service.js";
 import { compareJsonRequestBody, compareJsonResponseBody } from "../schema/json-request-comparison.helper.js";
 import { correlateClientUsageLinks } from "./client-correlation.helper.js";
@@ -77,13 +78,15 @@ function indexJsonDeclarations<T extends IDeclaredJsonRequestContract>(
   select: (route: ParsedRoute) => T | undefined,
   declarations: WeakMap<IClientBackendOperation, T>,
 ): void {
+  if (!source?.length) return;
+  const pathKey = (method: string, uri: string) => `${method.toUpperCase()} ${toPostmanUri(uri)}`;
   const routes = new Map<string, T | undefined>();
-  for (const route of source ?? []) {
-    const key = `${route.method} ${route.uri}`;
+  for (const route of source) {
+    const key = pathKey(route.method, route.uri);
     routes.set(key, routes.has(key) ? undefined : select(route));
   }
   for (const operation of operations) {
-    const declaration = routes.get(`${operation.method} ${operation.uri}`);
+    const declaration = routes.get(pathKey(operation.method, operation.uri));
     if (declaration) declarations.set(operation, declaration);
   }
 }

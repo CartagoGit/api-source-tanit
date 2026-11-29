@@ -172,3 +172,63 @@ describe("workspace client usage Application API", () => {
     ]);
   });
 });
+
+test("attaches both OpenAPI JSON declarations to concrete calls on a parameterized route", async () => {
+  const schema = {
+    type: "object", required: ["name"], properties: { name: { type: "string" } }, additionalProperties: false,
+  };
+  const content = { "application/json": { schema } };
+  const project = await createTempProject({
+    "api/openapi.json": JSON.stringify({
+      openapi: "3.0.3", info: { title: "Users API", version: "1.0.0" },
+      paths: {
+        "/users/{id}": {
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          post: { requestBody: { required: true, content }, responses: { "200": { description: "OK" } } },
+          get: { responses: { "200": { description: "OK", content } } },
+        },
+      },
+    }),
+    "ui/client.ts": [
+      'import http from "axios";',
+      `fetch("/users/42", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"name":"private-body-value"}' });`,
+      'http.get<{ name: boolean }>("/users/42");',
+      'http.get<{ name: string }>("/users/{{id}}");',
+      'fetch("/users/" + runtimeId());',
+    ].join("\n"),
+  }, "tanit-client-openapi-parameters-");
+  try {
+    const api = join(project.root, "api");
+    const ui = join(project.root, "ui");
+    const discovered = await dispatch<ClientCandidatesOutput>(
+      registry, "client-candidates", { projectRoot: api, role: "backend" }, ctx,
+    );
+    if (!discovered.ok || discovered.value.role !== "backend") throw new Error("Expected backend candidates");
+    const service = discovered.value.services[0];
+    if (!service) throw new Error("Expected the OpenAPI service");
+
+    const result = await dispatch<ClientLinksOutput>(registry, "client-links", {
+      frontends: [{ root: ui }],
+      links: [{ frontendRoot: ui, backendRoot: api, serviceId: service.serviceId }],
+      compareRequestBodies: true,
+      compareResponseBodies: true,
+    }, ctx);
+    if (!result.ok) throw new Error(result.error.message);
+    expect(result.value.frontends[0]?.calls).toMatchObject([
+      {
+        status: "matched", candidates: [{ operation: { method: "POST", uri: "/users/{{id}}" } }],
+        requestContract: { verdict: "compatible", source: { file: "openapi.json", pointer: expect.stringContaining("requestBody") } },
+      },
+      {
+        status: "matched", candidates: [{ operation: { method: "GET", uri: "/users/{{id}}" } }],
+        responseContract: { verdict: "incompatible", reason: "type-mismatch", field: "name", status: 200,
+          source: { file: "openapi.json", pointer: expect.stringContaining("responses/200") } },
+      },
+      { status: "matched", responseContract: { verdict: "compatible", status: 200 } },
+      { status: "unknown", candidates: [] },
+    ]);
+    expect(JSON.stringify(result.value)).not.toContain("private-body-value");
+  } finally {
+    await project.cleanup();
+  }
+});

@@ -27,22 +27,66 @@ function routeKey(method: string, path: string): string {
   return `${method.toUpperCase()} ${path}`;
 }
 
+/** Keep complete declared segments as slots. Encoded braces remain literal. */
+function routeTemplate(uri: string, path: string): readonly (string | undefined)[] | undefined {
+  if (!uri.includes("{")) return undefined;
+  const rawPath = uri.replace(/^(?:https?:)?\/\/[^/?#]+/iu, "").split(/[?#]/u, 1)[0];
+  if (!rawPath?.startsWith("/")) return undefined;
+
+  const rawSegments = rawPath.split("/");
+  const segments = path.split("/");
+  if (rawSegments.length !== segments.length) return undefined;
+  let hasSlot = false;
+  const template = segments.map((segment, index) => {
+    const raw = rawSegments[index];
+    if (!raw || !/^(?:\{\{[\w.-]+\}\}|\{[\w.-]+\})$/u.test(raw) || encodeURI(raw) !== segment) {
+      return segment;
+    }
+    hasSlot = true;
+    return undefined;
+  });
+  return hasSlot ? template : undefined;
+}
+
 function indexRoutes(backend: readonly IClientBackendOperation[]) {
-  const catalog = new Map<string, Array<{ operation: IClientBackendOperation; index: number; host?: string }>>();
+  const exact = new Map<string, Array<{
+    operation: IClientBackendOperation;
+    index: number;
+    host?: string;
+    template?: readonly (string | undefined)[];
+  }>>();
+  const templates: typeof exact = new Map();
   for (const [index, operation] of backend.entries()) {
     const target = normalizeClientUrl(operation.uri);
     if (!target) continue;
+    const template = routeTemplate(operation.uri, target.path);
+    const route = { operation, index, host: target.host, template };
     const id = routeKey(operation.method, target.path);
-    const operations = catalog.get(id) ?? [];
-    operations.push({ operation, index, host: target.host });
-    catalog.set(id, operations);
+    const operations = exact.get(id) ?? [];
+    operations.push(route);
+    exact.set(id, operations);
+    if (template) {
+      const key = routeKey(operation.method, String(template.length));
+      const patterns = templates.get(key) ?? [];
+      patterns.push(route);
+      templates.set(key, patterns);
+    }
   }
-  return catalog;
+  return { exact, templates };
 }
 
 function matchRoutes(catalog: ReturnType<typeof indexRoutes>, method: string, path: string, knownHost?: string) {
-  return (catalog.get(routeKey(method, path)) ?? []).filter(({ host }) =>
-    host === undefined || knownHost === undefined || knownHost === host);
+  const sameHost = ({ host }: { host?: string }) =>
+    host === undefined || knownHost === undefined || knownHost === host;
+  const exact = (catalog.exact.get(routeKey(method, path)) ?? []).filter(sameHost);
+  if (exact.length > 0 || catalog.templates.size === 0) return exact;
+
+  // Literal routes take precedence within their service. Matching other
+  // explicitly selected services remains a separate ambiguity check.
+  const segments = path.split("/");
+  const candidates = catalog.templates.get(routeKey(method, String(segments.length))) ?? [];
+  return candidates.filter(route => sameHost(route) && route.template?.every((part, i) =>
+    part === undefined ? Boolean(segments[i]) : part === segments[i]));
 }
 
 /** Correlate against one legacy catalog, preserving the single-catalog result format. */

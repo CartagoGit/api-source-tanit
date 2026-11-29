@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 
 import type { IClientProjectLinksInput } from "../../packages/contracts/interfaces/core/client-consumption.interface.js";
+import { correlateClientUsageLinks } from "../../packages/core/discovery/client-correlation.helper.js";
 import { analyzeClientProjectLinks } from "../../packages/core/discovery/client-usage.service.js";
 import * as generation from "../../packages/core/discovery/generation.pipeline.js";
 import { ProjectIndex } from "../../packages/core/index/project-index.service.js";
@@ -151,4 +152,60 @@ it("reports missing directories or service IDs without scanning a frontend", asy
   await expect(analyzeClientProjectLinks({ frontends, links: [link] }, orchestrator))
     .rejects.toThrow(/Backend service "missing" unavailable.*Available service IDs:.*apps_catalog/u);
   expect(open).not.toHaveBeenCalled();
+});
+
+it("matches standalone parameters with literal precedence inside a service and retains cross-service ambiguity", () => {
+  const usage = {
+    method: "GET", path: "/v1/users/42",
+    evidence: { recognizer: "fetch", callee: "fetch" },
+    location: { file: "client.ts", line: 1, column: 0 }, confidence: "high",
+  } as const;
+  const literal = { method: "GET", uri: "/v1/users/42" } as const;
+  const template = { method: "GET", uri: "/v1/users/{{id}}" } as const;
+  const api = { id: "api", operations: [template, literal] };
+  const secondary = {
+    id: "secondary", host: "secondary.example",
+    operations: [{ method: "GET", uri: "/v1/users/{user-id}" } as const],
+  };
+  const calls = correlateClientUsageLinks([
+    usage,
+    { ...usage, path: "/v1/users/parent%2Fchild" },
+    { ...usage, path: "/v2/users/42" },
+    { ...usage, path: "/v1/users/" },
+    { ...usage, path: "/v1/users/42/profile" },
+    { ...usage, method: "POST" },
+    { ...usage, unresolvedReason: "dynamic-url" },
+  ], [api]).calls;
+  expect(calls.map(call => call.status)).toEqual(["matched", "matched", "missing", "missing", "missing", "missing", "unknown"]);
+  expect(calls[0]?.candidates).toEqual([{ backendId: "api", operation: literal }]);
+  expect(calls[1]?.candidates).toEqual([{ backendId: "api", operation: template }]);
+
+  const scoped = correlateClientUsageLinks([usage, { ...usage, host: "secondary.example" }], [api, secondary]);
+  expect(scoped.calls).toMatchObject([
+    { status: "ambiguous", candidates: [{ backendId: "api" }, { backendId: "secondary" }] },
+    { status: "matched", backendId: "secondary" },
+  ]);
+});
+
+it("does not expand escaped braces, partial tokens or wildcard expressions as path slots", () => {
+  const usage = {
+    method: "GET", path: "/users/42",
+    evidence: { recognizer: "fetch", callee: "fetch" },
+    location: { file: "client.ts", line: 1, column: 0 }, confidence: "high",
+  } as const;
+  const result = correlateClientUsageLinks([usage], [{
+    id: "api",
+    operations: [
+      { method: "GET", uri: "/users/%7Bid%7D" },
+      { method: "GET", uri: "/users/{{id}}.json" },
+      { method: "GET", uri: "/users/{{rest}}*" },
+      { method: "GET", uri: "https://other.example/users/{{id}}" },
+    ],
+  }]);
+  expect(result.calls[0]?.status).toBe("matched");
+  expect(result.calls[0]?.candidates[0]?.operation.uri).toBe("https://other.example/users/{{id}}");
+  const differentHost = correlateClientUsageLinks([{ ...usage, host: "client.example" }], [{
+    id: "api", operations: result.calls[0]!.candidates.map(({ operation }) => operation),
+  }]);
+  expect(differentHost.calls[0]?.status).toBe("missing");
 });
