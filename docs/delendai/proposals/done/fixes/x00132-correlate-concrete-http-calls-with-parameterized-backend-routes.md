@@ -2,14 +2,14 @@
 id: x00132
 title: "Correlate concrete HTTP calls with parameterized backend routes"
 kind: fix
-status: review
+status: done
 type: proposal
 track: api-source-tanit
 date: 2026-11-29
-last-transition-id: c95839d6-f906-4f6c-89ef-672ad615808a
-last-correlation-id: c95839d6-f906-4f6c-89ef-672ad615808a
-last-transition-from: in-progress
-last-transition-at: 2026-11-29T15:20:06.070Z
+last-transition-id: 1fc4dee0-6efe-4207-a801-67bb01b15fe4
+last-correlation-id: 1fc4dee0-6efe-4207-a801-67bb01b15fe4
+last-transition-from: review
+last-transition-at: 2026-11-29T15:56:42.632Z
 shipped-in:
   - "d53d0c2c9fece368b6c9ef8ff75d025ee1ffe969"
 ---
