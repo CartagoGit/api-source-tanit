@@ -340,13 +340,15 @@ coverage in `integrations/delendai/tests/integration/client-workspace.tool.spec.
 - review-log: approved by openai-gpt-5.6-luna — verified at c29159038d3b, validate exit 0 and tests 63/63 claimed, no recorded run cited; acceptance 2/2: (1) docs/CLIENT-COVERAGE.md provides the verified source/transport matrix and explicit boundaries; /tmp/tanit-s19-matrix-focused.log reports 63/63; matrix proof is… (2) Coverage reference lists unresolved runtime URLs, wrappers, native XMLHttpRequest, AngularJS, jQuery, Svelte, Astro, legacy Vue, React/Solid and follow-up Angu… — Independent official g70 review: S19 satisfies both acceptance criteria. CLIENT-COVERAGE.md clearly separates verified source forms, tested call syntax, pinned compiler fixtures, project dependency evidence, framework compatibility boundaries, and unresolved transports/templates. It records the shared JS/TS recognizer baseline and tracks XMLHttpRequest, AngularJS, jQuery, Svelte, Astro, legacy Vue, React/Solid and modern Angular follow-ups as distinct fixture-backed slices rather than claiming coverage. Vue 3.5.46 production parity and Angular 20.3.30 real fixture evidence are supplied.
 
 ### S20 — Present contract comparisons and source evidence in Angular
-- **Status**: pending
+- **Status**: review
 - **Files**: Angular comparison feature, shared UI primitives, translations and end-to-end fixtures.
 - **Gate**: localized browser and desktop journeys plus `bun run validate`
 - **Acceptance**:
   - Use shared HTTP method badges and allow explicit JSON request and response comparison for linked projects. Keep the default route-only analysis.
   - From each call, show the available request and response verdicts, returned fields, available HTTP status and backend schema source. Explain gaps and discrepancies with actionable text derived from the analyzer reason. S31 tracks complete per-field evidence.
   - Render the shared report in web and desktop with keyboard-accessible details, responsive layout and reduced-motion support.
+- review-state: in_review
+- review-implementer: openai-gpt-6.2-sol
 
 ### S21 — Report detected project technologies from local evidence
 - **Status**: pending
