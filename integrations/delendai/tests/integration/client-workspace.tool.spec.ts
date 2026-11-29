@@ -69,16 +69,23 @@ test("client_candidates registers the shared input and returns the shared invent
   const orchestrator = defaultOrchestrator();
   expect(tool.inputSchema).toBe(ClientProjectCandidatesInputSchema);
 
-  for (const [request, projectRoot, role] of [
-    [".", workspace, "frontend"],
-    [backend, backend, "backend"],
+  for (const [request, projectRoot, role, includeTechnologies] of [
+    [".", workspace, "frontend", undefined],
+    [".", workspace, "frontend", true],
+    [backend, backend, "backend", undefined],
   ] as const) {
-    const expected = await inspectClientProjectCandidates(projectRoot, role, orchestrator);
-    const response = await tool.handler({ projectRoot: request, role });
+    const expected = await inspectClientProjectCandidates(projectRoot, role, orchestrator, includeTechnologies);
+    const response = await tool.handler({ projectRoot: request, role, includeTechnologies });
     expect(response.isError).toBeUndefined();
     expect(response).toHaveProperty("structuredContent", expected);
     expect(JSON.parse(response.content[0]?.text ?? "")).toEqual(expected);
     expectExactOutput(tool.outputSchema, expected);
+    if (includeTechnologies) {
+      expect(expected.technologyInventory).toMatchObject([
+        { relativePath: "", technologies: [], observedHttp: [] },
+        { relativePath: "apps/frontend", technologies: [{ id: "typescript" }], observedHttp: [{ id: "fetch" }] },
+      ]);
+    }
     if (expected.role === "frontend") {
       expect(expected.projects.map(({ relativePath }) => relativePath)).toEqual(["", "apps/frontend"]);
     } else {
