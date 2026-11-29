@@ -208,4 +208,18 @@ it("does not expand escaped braces, partial tokens or wildcard expressions as pa
     id: "api", operations: result.calls[0]!.candidates.map(({ operation }) => operation),
   }]);
   expect(differentHost.calls[0]?.status).toBe("missing");
+
+  const selectedHost = correlateClientUsageLinks([usage], [{
+    id: "api", host: "api.example",
+    operations: [
+      { method: "GET", uri: "https://other.example/users/{{foreign}}" },
+      { method: "GET", uri: "/users/{{id}}" },
+    ],
+  }]);
+  expect(selectedHost.calls[0]?.candidates).toEqual([
+    { backendId: "api", operation: { method: "GET", uri: "/users/{{id}}" } },
+  ]);
+  expect(selectedHost.backends[0]?.operationsWithoutConfirmedConsumer).toEqual([
+    { method: "GET", uri: "https://other.example/users/{{foreign}}" },
+  ]);
 });

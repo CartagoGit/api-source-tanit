@@ -136,7 +136,8 @@ export function correlateClientUsageLinks(
     }
 
     const matches = eligible.flatMap((service) =>
-      matchRoutes(service.catalog, method, path, host).map((route) => ({ service, route })));
+      matchRoutes(service.catalog, method, path, host ?? service.backend.host)
+        .map((route) => ({ service, route })));
     const [match] = matches;
     const candidates = matches.map(({ service, route }) => ({
       backendId: service.backend.id,
