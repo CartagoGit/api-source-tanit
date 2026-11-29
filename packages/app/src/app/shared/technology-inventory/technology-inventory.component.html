@@ -1,0 +1,56 @@
+<section class="technology-inventory" [attr.aria-label]="i18n.translate('technologies.root')">
+  @if (workspaces().length === 0) {
+    <p class="empty">{{ i18n.translate("technologies.empty") }}</p>
+  } @else {
+    <div class="workspaces">
+      @for (workspace of workspaces(); track workspace.relativePath) {
+        <article class="workspace">
+          <h3>@if (workspace.relativePath) { <code>{{ workspace.relativePath }}</code> } @else { {{ i18n.translate("technologies.root") }} }</h3>
+
+          @for (technology of workspace.technologies; track technology.id) {
+            <details class="technology">
+              <summary>
+                @if (iconPath(technology.id); as path) {
+                  <svg class="technology-icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="path" /></svg>
+                } @else { <span class="icon-fallback" aria-hidden="true">{{ technology.label.slice(0, 1) }}</span> }
+                <span class="name">{{ technology.label }}</span>
+                <span class="kind">{{ categoryLabel(technology.kind) }}</span>
+              </summary>
+              <div class="technology-body">
+                <a [href]="technology.documentation" [attr.aria-label]="i18n.translate('technologies.documentation') + ': ' + technology.label" target="_blank" rel="noopener noreferrer" (click)="openLink($event, technology.documentation)">
+                  {{ i18n.translate("technologies.documentation") }}
+                </a>
+                <section class="evidence" [attr.aria-label]="i18n.translate('technologies.evidence')">
+                  <h4>{{ i18n.translate("technologies.evidence") }}</h4>
+                  @for (item of technology.evidence; track $index) {
+                    <div class="evidence-row">
+                      <span>{{ evidenceSource(item.source) }}</span>
+                      <code>{{ item.file }}</code>
+                      @if (item.dependency) { <code>{{ item.dependency }}</code> }
+                      <span>{{ versionLabel(item.version) }}</span>
+                    </div>
+                  }
+                </section>
+              </div>
+            </details>
+          }
+
+          @if (workspace.observedHttp.length > 0) {
+            <section class="observed" [attr.aria-label]="i18n.translate('technologies.observedHttp')">
+              <h4>{{ i18n.translate("technologies.observedHttp") }}</h4>
+              @for (http of workspace.observedHttp; track $index) {
+                <div class="observed-row">
+                  <span>{{ http.label }}</span>
+                  <code>{{ http.file }}</code>
+                  @if (http.documentation) {
+                    <a [href]="http.documentation" [attr.aria-label]="i18n.translate('technologies.documentation') + ': ' + http.label" target="_blank" rel="noopener noreferrer" (click)="openLink($event, http.documentation)">{{ i18n.translate("technologies.documentation") }}</a>
+                  }
+                </div>
+              }
+            </section>
+          }
+        </article>
+      }
+    </div>
+  }
+</section>

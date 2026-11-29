@@ -10,6 +10,7 @@ import type {
 } from "../../../../../contracts/interfaces/core/client-consumption.interface";
 import { HostBridgeClient } from "../../core/api/host-bridge.client";
 import { I18nService } from "../../core/i18n/i18n.service";
+import { CallTechnologyComponent } from "../../shared/technology-inventory/call-technology.component";
 import { BadgeComponent } from "../../shared/badge/badge.component";
 import { FolderPickerComponent } from "../home/folder-picker.component";
 import { ClientContractEvidenceComponent } from "./client-contract-evidence.component";
@@ -18,7 +19,7 @@ import { clientUsageReasonLabel, clientUsageStatusLabel } from "./client-usage-l
 @Component({
   selector: "tanit-client-links",
   standalone: true,
-  imports: [BadgeComponent, ClientContractEvidenceComponent, FolderPickerComponent],
+  imports: [BadgeComponent, CallTechnologyComponent, ClientContractEvidenceComponent, FolderPickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./client-links.component.html",
   styleUrls: ["./client-links.component.scss"],

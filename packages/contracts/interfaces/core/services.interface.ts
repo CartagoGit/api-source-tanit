@@ -27,6 +27,8 @@ export interface IServiceSummary {
 
 /** A service, with the operations the app already knows about. */
 export interface IServiceDetail extends IServiceSummary {
+  /** Project-relative workspace of the source service, if it lives below the root. */
+  readonly workspacePath?: string;
   /** The transports its operations use, from the endpoint list. */
   readonly transports: ReadonlyArray<string>;
   /** How many of its operations the explorer shows. */

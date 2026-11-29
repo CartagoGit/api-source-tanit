@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit, output } from "@angular/core";
 
+import { ProjectTechnologiesComponent } from "../../shared/technology-inventory/project-technologies.component";
 import { ProjectStore } from "../../core/state/project.store";
 import { RecentProjectsStore } from "../../core/state/recent-projects.store";
 import { DragDropService } from "../../core/host/drag-drop.service";
@@ -10,7 +11,7 @@ import { I18nService } from "../../core/i18n/i18n.service";
 @Component({
   selector: "tanit-home",
   standalone: true,
-  imports: [FolderPickerComponent, RecentProjectsComponent],
+  imports: [FolderPickerComponent, RecentProjectsComponent, ProjectTechnologiesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./home.component.html",
   styleUrls: ["./home.component.scss"],

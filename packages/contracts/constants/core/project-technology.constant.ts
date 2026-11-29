@@ -1,35 +1,10 @@
 import { z } from "zod";
+import { CLIENT_HTTP_MECHANISM_IDS, PROJECT_TECHNOLOGIES } from "./project-technology-registry.constant.js";
 
-/** Stable identifiers and documentation for technologies evidenced in a project. */
-export const PROJECT_TECHNOLOGIES = {
-  angular: { label: "Angular", kind: "framework", documentation: "https://angular.dev/" },
-  angularjs: { label: "AngularJS", kind: "framework", documentation: "https://docs.angularjs.org/" },
-  astro: { label: "Astro", kind: "framework", documentation: "https://docs.astro.build/" },
-  axios: { label: "Axios", kind: "http-client", documentation: "https://axios-http.com/docs/intro" },
-  express: { label: "Express", kind: "framework", documentation: "https://expressjs.com/" },
-  fastify: { label: "Fastify", kind: "framework", documentation: "https://fastify.dev/docs/latest/" },
-  javascript: { label: "JavaScript", kind: "language", documentation: "https://developer.mozilla.org/en-US/docs/Web/JavaScript" },
-  jquery: { label: "jQuery", kind: "library", documentation: "https://api.jquery.com/" },
-  laravel: { label: "Laravel", kind: "framework", documentation: "https://laravel.com/docs" },
-  nestjs: { label: "NestJS", kind: "framework", documentation: "https://docs.nestjs.com/" },
-  php: { label: "PHP", kind: "language", documentation: "https://www.php.net/docs.php" },
-  react: { label: "React", kind: "framework", documentation: "https://react.dev/learn" },
-  solid: { label: "SolidJS", kind: "framework", documentation: "https://docs.solidjs.com/" },
-  svelte: { label: "Svelte", kind: "framework", documentation: "https://svelte.dev/docs" },
-  typescript: { label: "TypeScript", kind: "language", documentation: "https://www.typescriptlang.org/docs/" },
-  vue: { label: "Vue", kind: "framework", documentation: "https://vuejs.org/guide/introduction" },
-} as const;
+export { CLIENT_HTTP_MECHANISMS, PROJECT_TECHNOLOGIES } from "./project-technology-registry.constant.js";
+export type { ClientHttpMechanism } from "./project-technology-registry.constant.js";
 
-export const ClientHttpMechanismSchema = z.enum(["fetch", "axios", "angular-http-client", "configured-alias"]);
-export type ClientHttpMechanism = z.infer<typeof ClientHttpMechanismSchema>;
-
-/** Mechanism documentation belongs to the recognizer, independently of installed packages. */
-export const CLIENT_HTTP_MECHANISMS = {
-  fetch: { label: "Fetch API", documentation: "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API" },
-  axios: { label: PROJECT_TECHNOLOGIES.axios.label, documentation: PROJECT_TECHNOLOGIES.axios.documentation },
-  "angular-http-client": { label: "Angular HttpClient", documentation: "https://angular.dev/guide/http" },
-  "configured-alias": { label: "Configured HTTP alias", documentation: null },
-} as const satisfies Record<ClientHttpMechanism, { label: string; documentation: string | null }>;
+export const ClientHttpMechanismSchema = z.enum(CLIENT_HTTP_MECHANISM_IDS);
 
 const TechnologyIdSchema = z.enum(Object.keys(PROJECT_TECHNOLOGIES) as (keyof typeof PROJECT_TECHNOLOGIES)[]);
 const TechnologyVersionSchema = z.discriminatedUnion("kind", [

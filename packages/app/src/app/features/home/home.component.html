@@ -9,6 +9,7 @@
       <div class="tanit-panel"><dt>{{ i18n.translate("nav.services") }}</dt><dd>{{ summary.serviceCount }}</dd></div>
       <div class="tanit-panel"><dt>{{ i18n.translate("home.frameworks") }}</dt><dd>{{ summary.frameworks.join(", ") }}</dd></div>
     </dl>
+    <tanit-project-technologies />
   }
   <div class="home-grid" [class.has-recents]="recents.projects().length > 0">
     <tanit-folder-picker [busy]="project.loading()" (selected)="open($event)" />

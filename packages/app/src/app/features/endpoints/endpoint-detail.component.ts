@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, HostListener, inject, input, output
 
 import { EndpointRecord } from "../../core/api/endpoints.client";
 import { I18nService } from "../../core/i18n/i18n.service";
+import { ProjectTechnologiesComponent } from "../../shared/technology-inventory/project-technologies.component";
 import { BadgeComponent } from "../../shared/badge/badge.component";
 import { SchemaViewerComponent } from "./schema-viewer.component";
 import { TransportInspectorDirective } from "./transport-inspector.directive";
@@ -33,7 +34,7 @@ import { TransportInspectorDirective } from "./transport-inspector.directive";
 @Component({
   selector: "tanit-endpoint-detail",
   standalone: true,
-  imports: [BadgeComponent, SchemaViewerComponent, TransportInspectorDirective],
+  imports: [BadgeComponent, ProjectTechnologiesComponent, SchemaViewerComponent, TransportInspectorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./endpoint-detail.component.html",
   styleUrls: ["./endpoint-detail.component.scss"],
