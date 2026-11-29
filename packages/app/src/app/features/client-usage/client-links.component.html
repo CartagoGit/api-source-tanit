@@ -158,9 +158,14 @@
                   @if (call.usage.url || call.usage.path; as target) { <code>{{ target }}</code> }
                 </div>
                 <code class="client-links-location">{{ call.usage.location.file }}:{{ call.usage.location.line }}:{{ call.usage.location.column + 1 }}</code>
-                <p><strong>{{ statusLabel(call.status) }}</strong>
-                  @if (call.usage.unresolvedReason; as reason) { <span> · {{ reasonLabel(reason) }}</span> }
-                  @if (call.backendId; as id) { <span> · {{ backendLabel(frontend.backends, id) }}</span> }
+                <p class="client-links-status">
+                  <strong>{{ statusLabel(call.status) }}</strong>
+                  @if (call.usage.unresolvedReason; as reason) { <span>{{ reasonLabel(reason) }}</span> }
+                  @if (call.backendId; as id) {
+                    @if (findBackend(frontend.backends, id); as backend) {
+                      <span [title]="serviceLabel(backend.serviceId, backend.root)">{{ serviceName(backend.serviceId, backend.root) }}</span>
+                    }
+                  }
                 </p>
                 @if (call.requestContract || call.responseContract) {
                   <tanit-client-contract-evidence [request]="call.requestContract" [response]="call.responseContract" />
@@ -171,7 +176,9 @@
                       <li class="client-links-operation">
                         <tanit-badge [attr.data-method]="candidate.operation.method">{{ candidate.operation.method }}</tanit-badge>
                         <code>{{ candidate.operation.uri }}</code>
-                        <span>{{ backendLabel(frontend.backends, candidate.backendId) }}</span>
+                        @if (findBackend(frontend.backends, candidate.backendId); as backend) {
+                          <span [title]="serviceLabel(backend.serviceId, backend.root)">{{ serviceName(backend.serviceId, backend.root) }}</span>
+                        }
                       </li>
                     }
                   </ul>

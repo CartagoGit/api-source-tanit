@@ -184,8 +184,8 @@ describe("workspace client usage", () => {
     expect(unconfirmed?.querySelector("code")?.textContent).toContain("/items");
     expect(results?.textContent).toContain(fixture.componentInstance.i18n.translate("clientUsage.reasons.unsupported-template"));
     expect(results?.textContent).toContain(fixture.componentInstance.i18n.translate("clientUsage.reasons.dynamic-url"));
-    expect(results?.querySelector('.client-links-call[data-state="ambiguous"] .client-links-candidates')?.textContent)
-      .toContain("orders · /orders");
+    const candidate = results?.querySelector('.client-links-call[data-state="ambiguous"] [title="orders · /orders"]');
+    expect(candidate?.textContent?.trim()).toBe("orders");
     expect(results?.textContent).not.toContain("opaque-catalog-id");
 
     button(".client-links-selection-row button").click();

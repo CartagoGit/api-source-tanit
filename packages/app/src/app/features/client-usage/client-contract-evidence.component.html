@@ -27,7 +27,10 @@
             <p>{{ reasonLabel(reason) }}</p>
           }
           @if (check.evidence.field; as field) {
-            <p><span>{{ i18n.translate("clientContract.field") }}</span> <code>{{ field }}</code></p>
+            <dl class="contract-field">
+              <dt>{{ i18n.translate("clientContract.field") }}</dt>
+              <dd><code>{{ field }}</code></dd>
+            </dl>
           }
           @if (check.evidence.source; as source) {
             <dl>

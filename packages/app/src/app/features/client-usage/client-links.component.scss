@@ -53,7 +53,8 @@
 }
 
 .client-links-target,
-.client-links-operation {
+.client-links-operation,
+.client-links-status {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
@@ -72,6 +73,8 @@
 .client-links-call[data-state="matched"] strong { color: var(--color-focus); }
 
 .client-links-call[data-state="missing"] strong { color: var(--color-danger); }
+
+.client-links-status span { color: var(--color-muted); }
 
 .client-links-location { font-size: .875rem; }
 

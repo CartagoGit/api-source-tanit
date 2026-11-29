@@ -172,9 +172,8 @@ export class ClientLinksComponent {
     return `${serviceId} · ${root}`;
   }
 
-  backendLabel(backends: IClientProjectLinksReport["frontends"][number]["backends"], backendId: string): string {
-    const backend = backends.find(({ id }) => id === backendId);
-    return backend === undefined ? backendId : this.serviceLabel(backend.serviceId, backend.root);
+  findBackend(backends: IClientProjectLinksReport["frontends"][number]["backends"], backendId: string) {
+    return backends.find(({ id }) => id === backendId);
   }
 
   private backendKey(root: string, serviceId: string): string {
