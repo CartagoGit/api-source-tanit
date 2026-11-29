@@ -7,7 +7,6 @@ any change will be detected by `bun run lint:proposals` and rejected.
 
 | id | kind | path |
 | --- | --- | --- |
-| `x00132` | `fix` | [`ready/fixes/x00132-correlate-concrete-http-calls-with-parameterized-backend-routes.md`](ready/fixes/x00132-correlate-concrete-http-calls-with-parameterized-backend-routes.md) |
 
 ## Bloqueadas
 

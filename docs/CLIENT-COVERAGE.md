@@ -15,6 +15,15 @@ Tanit reads frontend source locally and reports the HTTP calls it can prove from
 
 Check the focused fixtures for the source forms and their failure modes. The project proposals record the compiler and three-carrier receipts where a source form requires runtime-specific interpretation. [Frontend analyzer fixtures](../tests/core/client-consumption.spec.ts)
 
+## Pairing concrete URLs with backend routes
+
+A concrete call can match a declared standalone path segment such as
+`/users/{id}` or `/users/{{id}}`. A literal route wins within the selected
+service. If several selected services still match, Tanit reports the alternatives
+as ambiguous. The match observes method, known host and literal path segments.
+Where a matched operation has a supported OpenAPI JSON declaration, both its
+request and its response can be compared through the same route identity.
+
 ## Transport and version boundaries
 
 - **Fetch.** The recognizer tests direct calls, literal and statically derived URLs and known options. The separately enabled request-contract comparison covers a literal JSON body with an explicit content type and a supported OpenAPI declaration.

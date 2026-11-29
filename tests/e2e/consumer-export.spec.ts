@@ -134,3 +134,32 @@ test("rejects consumer annotation for multiple generated services before writing
   }, context)).toMatchObject({ ok: false, error: { code: "INVALID_INPUT" } });
   expect(existsSync(outputPath)).toBe(false);
 });
+
+test("counts confirmed concrete callers on the exported parameterized operation", async () => {
+  fixture = await createTempProject({
+    "backend/openapi.json": JSON.stringify({
+      openapi: "3.0.3", info: { title: "Accounts API", version: "1.0.0" },
+      paths: {
+        "/accounts/{id}": {
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          get: { responses: { "200": { description: "OK" } } },
+        },
+        "/accounts/current": { get: { responses: { "200": { description: "OK" } } } },
+      },
+    }),
+    "client/usage.js": 'fetch("/accounts/42"); fetch("/accounts/current"); fetch(runtimeUrl());',
+  }, "tanit-parameter-export-");
+  const projectRoot = join(fixture.root, "backend");
+  expect(await dispatch(registry, "open-project", { projectRoot }, context)).toMatchObject({ ok: true });
+  const exported = await dispatch<ExportOutput>(registry, "export", {
+    projectRoot, target: "openapi", outputPath: "accounts.yaml",
+    consumerFrontends: [{ root: join(fixture.root, "client") }],
+  }, context);
+  if (!exported.ok) throw new Error(exported.error.message);
+  const yaml = await readFile(exported.value.outputPath, "utf8");
+  const template = /^  "\/accounts\/\{id\}":\r?\n((?: {4,}[^\n]*\n)*)/mu.exec(yaml)?.[1];
+  expect(template).toMatch(/confirmedCalls: 1$/mu);
+  expect(template).toMatch(/frontends: 1$/mu);
+  expect(yaml.match(/confirmedCalls: 1$/gmu)).toHaveLength(2);
+  expect(yaml).not.toContain("/accounts/42");
+});
