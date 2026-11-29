@@ -40,19 +40,12 @@
   padding-inline: var(--space-3);
 }
 
-.client-usage-call {
+.client-usage-call,
+.client-usage-operation {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-1) var(--space-2);
-}
-
-.client-usage-method {
-  padding-inline: var(--space-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  font-weight: 650;
 }
 
 @media (min-width: 60rem) {

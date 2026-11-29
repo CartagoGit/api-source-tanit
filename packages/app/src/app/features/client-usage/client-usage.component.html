@@ -90,7 +90,7 @@
             @for (usage of result.usages; track $index) {
               <li class="client-usage-row" [attr.data-state]="usageState(usage)">
                 <div class="client-usage-call">
-                  @if (usage.method) { <code class="client-usage-method">{{ usage.method }}</code> }
+                  @if (usage.method; as method) { <tanit-badge [attr.data-method]="method">{{ method }}</tanit-badge> }
                   <code>{{ usage.evidence.callee }}</code>
                   @if (usage.url || usage.path; as target) { <code>{{ target }}</code> }
                 </div>
@@ -102,7 +102,9 @@
                 @if (usage.correlation?.status === "ambiguous") {
                   <ul class="client-usage-candidates">
                     @for (candidate of usage.correlation?.candidates ?? []; track $index) {
-                      <li><code>{{ candidate.method }} {{ candidate.uri }}</code>
+                      <li class="client-usage-operation">
+                        <tanit-badge [attr.data-method]="candidate.method">{{ candidate.method }}</tanit-badge>
+                        <code>{{ candidate.uri }}</code>
                         @if (candidate.serviceId) { <span> · {{ candidate.serviceId }}</span> }
                       </li>
                     }
@@ -132,7 +134,9 @@
               <h3 id="client-usage-unconfirmed">{{ i18n.translate("clientUsage.unconfirmedOperations") }}</h3>
               <ul class="workflow-list">
                 @for (operation of operations; track $index) {
-                  <li><code>{{ operation.method }} {{ operation.uri }}</code>
+                  <li class="client-usage-operation">
+                        <tanit-badge [attr.data-method]="operation.method">{{ operation.method }}</tanit-badge>
+                        <code>{{ operation.uri }}</code>
                     @if (operation.serviceId) { <span> · {{ operation.serviceId }}</span> }
                   </li>
                 }

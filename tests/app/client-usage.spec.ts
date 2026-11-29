@@ -163,8 +163,11 @@ describe("client usage report", () => {
     expect(row("ambiguous")).toContain("secondary");
     expect(root.querySelector('[aria-labelledby="client-usage-diagnostics"]')?.textContent)
       .toContain(label("reasons.unsupported-template"));
-    expect(root.querySelector('[aria-labelledby="client-usage-unconfirmed"]')?.textContent)
-      .toContain("DELETE /items");
+    expect(root.querySelector('.client-usage-row[data-state="matched"] tanit-badge[data-method="GET"]')?.textContent?.trim())
+      .toBe("GET");
+    const unconfirmed = root.querySelector('[aria-labelledby="client-usage-unconfirmed"]');
+    expect(unconfirmed?.querySelector('tanit-badge[data-method="DELETE"]')?.textContent?.trim()).toBe("DELETE");
+    expect(unconfirmed?.querySelector("code")?.textContent?.trim()).toBe("/items");
     expect(Array.from(root.querySelectorAll(".workflow-metrics dd"), node => node.textContent))
       .toEqual(["3", "1", "1", "1", "1"]);
 

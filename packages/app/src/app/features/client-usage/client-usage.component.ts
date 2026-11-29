@@ -4,6 +4,7 @@ import type { ClientUnresolvedReason, IClientConsumptionResult, IClientUsage } f
 import { HostBridgeClient } from "../../core/api/host-bridge.client";
 import { I18nService } from "../../core/i18n/i18n.service";
 import { ProjectStore } from "../../core/state/project.store";
+import { BadgeComponent } from "../../shared/badge/badge.component";
 import { FolderPickerComponent } from "../home/folder-picker.component";
 import { ClientLinksComponent } from "./client-links.component";
 import { clientUsageReasonLabel, clientUsageStatusLabel } from "./client-usage-labels.helper";
@@ -11,7 +12,7 @@ import { clientUsageReasonLabel, clientUsageStatusLabel } from "./client-usage-l
 @Component({
   selector: "tanit-client-usage",
   standalone: true,
-  imports: [FolderPickerComponent, ClientLinksComponent],
+  imports: [BadgeComponent, FolderPickerComponent, ClientLinksComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./client-usage.component.html",
   styleUrls: ["./client-usage.component.scss"],
