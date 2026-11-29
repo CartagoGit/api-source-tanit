@@ -25,6 +25,7 @@ type Technology = ProjectTechnologyInventory[number]["technologies"][number];
 type TechnologyId = Technology["id"];
 type Evidence = Technology["evidence"][number];
 type ObservedHttp = ProjectTechnologyInventory[number]["observedHttp"][number];
+type TechnologyMetadata = Awaited<ReturnType<typeof readTechnologyMetadata>>;
 
 const NPM_TECHNOLOGIES = new Map<string, TechnologyId>([
   ["@angular/core", "angular"],
@@ -86,7 +87,7 @@ function recordManifest(
 
 async function collectManifestEvidence(
   workspace: IWorkspaceTechnologyEvidence,
-  metadata: (file: string) => Promise<unknown>,
+  metadata: (file: string) => Promise<TechnologyMetadata>,
 ): Promise<void> {
   const path = (file: string) => joinPosix(workspace.relativePath, file);
   const npmFile = path("package.json");
@@ -94,7 +95,7 @@ async function collectManifestEvidence(
   const [npm, composer] = await Promise.all([metadata(npmFile), metadata(composerFile)]);
 
   for (const [dependency, id] of NPM_TECHNOLOGIES) {
-    const declared = dependencyDeclarations(npm, dependency, "npm");
+    const declared = dependencyDeclarations(npm?.value, dependency, "npm");
     if (!declared.length) continue;
     recordManifest(workspace, npmFile, id, dependency, declared);
     for (const [name, resolveVersion] of [["package-lock.json", npmLockedVersion], ["bun.lock", bunLockedVersion]] as const) {
@@ -103,7 +104,7 @@ async function collectManifestEvidence(
       const file = localLock === undefined ? name : localFile;
       const lock = localLock ?? await metadata(name);
       const scope = localLock === undefined ? workspace.relativePath : "";
-      const resolved = resolveVersion(lock, scope, dependency, declared);
+      const resolved = resolveVersion(lock?.value, scope, dependency, declared);
       if (resolved) recordEvidence(workspace, id, {
         source: "lockfile", file, dependency, version: { kind: "resolved", value: resolved },
       });
@@ -111,11 +112,11 @@ async function collectManifestEvidence(
   }
 
   for (const [dependency, id] of COMPOSER_TECHNOLOGIES) {
-    const declared = dependencyDeclarations(composer, dependency, "composer");
+    const declared = dependencyDeclarations(composer?.value, dependency, "composer");
     if (!declared.length) continue;
     recordManifest(workspace, composerFile, id, dependency, declared);
     const file = path("composer.lock");
-    for (const value of composerLockedVersions(await metadata(file), dependency)) {
+    for (const value of composerLockedVersions((await metadata(file))?.value, dependency)) {
       recordEvidence(workspace, id, { source: "lockfile", file, dependency, version: { kind: "resolved", value } });
     }
   }
@@ -172,7 +173,7 @@ export async function inspectProjectTechnologies(
   const deepestFirst = [...groups].sort((left, right) => right.relativePath.length - left.relativePath.length);
   const owner = (file: string) => deepestFirst.find(({ relativePath }) =>
     relativePath === "" || file.startsWith(`${relativePath}/`));
-  const pending = new Map<string, Promise<unknown>>();
+  const pending = new Map<string, Promise<TechnologyMetadata>>();
   const metadata = (file: string) => {
     const load = pending.get(file) ?? readTechnologyMetadata(root, file);
     pending.set(file, load);
@@ -191,12 +192,13 @@ export async function inspectProjectTechnologies(
       const id = usage.evidence.recognizer;
       const { file } = usage.location;
       const group = owner(file);
-      if (group && !group.observedHttp.has(id)) {
-        group.observedHttp.set(id, { id, ...CLIENT_HTTP_MECHANISMS[id], file });
+      const previous = group?.observedHttp.get(id);
+      if (previous === undefined || file < previous.file) {
+        group?.observedHttp.set(id, { id, ...CLIENT_HTTP_MECHANISMS[id], file });
       }
     }
 
-    const files = [...index.files()].sort((left, right) => left.relPath.localeCompare(right.relPath, "en"));
+    const files = [...index.files()].sort((left, right) => left.relPath < right.relPath ? -1 : left.relPath > right.relPath ? 1 : 0);
     for (const file of files) {
       const group = owner(file.relPath);
       if (!group) continue;

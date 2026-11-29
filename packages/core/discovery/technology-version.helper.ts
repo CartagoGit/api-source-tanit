@@ -8,18 +8,22 @@ const NPM_SECTIONS = ["dependencies", "devDependencies", "optionalDependencies",
 const COMPOSER_SECTIONS = ["require", "require-dev"] as const;
 const MAX_METADATA_BYTES = 16 * 1024 * 1024;
 
-/** Read known metadata without following references or exposing paths beyond the project. */
-export async function readTechnologyMetadata(root: string, file: string): Promise<unknown> {
+interface ITechnologyMetadata {
+  readonly value?: unknown;
+}
+
+/** A missing file permits workspace inheritance; unusable metadata does not. */
+export async function readTechnologyMetadata(root: string, file: string): Promise<ITechnologyMetadata | undefined> {
   try {
     const inside = await ensureInside(root, join(root, file));
-    if (!inside.ok) return undefined;
+    if (!inside.ok) return {};
     const info = await stat(inside.resolved);
-    if (!info.isFile() || info.size > MAX_METADATA_BYTES) return undefined;
+    if (!info.isFile() || info.size > MAX_METADATA_BYTES) return {};
     const raw = await readFile(inside.resolved, "utf8");
     const parsed = parseJson(file.endsWith("bun.lock") ? stripTrailingCommas(stripJsonComments(raw)) : raw);
-    return parsed.ok ? parsed.value : undefined;
-  } catch {
-    return undefined;
+    return parsed.ok ? { value: parsed.value } : {};
+  } catch (error) {
+    return isRecord(error) && error["code"] === "ENOENT" ? undefined : {};
   }
 }
 
@@ -58,6 +62,11 @@ export function npmLockedVersion(
   dependency: string,
   declared: readonly string[],
 ): string | undefined {
+  if (isRecord(lock) && lock["lockfileVersion"] === 1) {
+    // npm v1 records one root tree and carries no workspace importer entries.
+    const entry = readObject(readObject(lock, "dependencies"), dependency);
+    return workspace === "" && declared.length > 0 ? exactVersion(readString(entry, "version")) : undefined;
+  }
   const packages = readObject(lock, "packages");
   const importer = readObject(packages, workspace);
   if (!declaresLockedDependency(importer, dependency, declared)) return undefined;

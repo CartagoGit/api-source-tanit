@@ -1,4 +1,4 @@
-import { mkdir, symlink } from "node:fs/promises";
+import { symlink } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { ProjectTechnologyInventorySchema } from "../../packages/contracts/constants/core/project-technology.constant.js";
@@ -96,9 +96,7 @@ test("ignores stale or foreign lock entries and outside source or metadata", asy
   });
   try {
     const repo = join(fixture.root, "repo");
-    await mkdir(join(repo, "apps", "external"), { recursive: true });
-    await symlink(join(fixture.root, "outside"), join(repo, "linked"), "junction");
-    await symlink(join(fixture.root, "outside", "composer.json"), join(repo, "apps", "external", "composer.json"), "file");
+    await symlink(join(fixture.root, "outside"), join(repo, "apps", "external"), "junction");
     const inventory = await inspectProjectTechnologies(repo, ["apps/new", "apps/external"]);
     expect(inventory.map(({ technologies, observedHttp }) => [technologies.map(({ id }) => id), observedHttp])).toEqual([
       [[], []], [[], []], [["express", "react"], []],
@@ -106,6 +104,45 @@ test("ignores stale or foreign lock entries and outside source or metadata", asy
     expect(inventory.flatMap(({ technologies }) => technologies.flatMap(({ evidence }) => evidence)).map(({ version }) => version)).toEqual([
       { kind: "declared", value: "^5" }, { kind: "declared", value: "^19" },
     ]);
+  } finally {
+    await fixture.cleanup();
+  }
+});
+
+test("uses npm v1 lock evidence for its own workspace and rejects inheritance through an unreadable local lock", async () => {
+  const v1 = JSON.stringify({ lockfileVersion: 1, dependencies: { axios: { version: "1.8.1" } } });
+  const v2 = JSON.stringify({
+    lockfileVersion: 2,
+    packages: {
+      "apps/malformed": { dependencies: { axios: "^1" } },
+      "apps/inherited": { dependencies: { axios: "^1" } },
+      "node_modules/axios": { version: "1.8.2" },
+    },
+  });
+  const manifest = JSON.stringify({ dependencies: { axios: "^1" } });
+  const fixture = await createTempProject({
+    "repo/package-lock.json": v2,
+    "repo/apps/legacy/package.json": manifest,
+    "repo/apps/legacy/package-lock.json": v1,
+    "repo/apps/malformed/package.json": manifest,
+    "repo/apps/malformed/package-lock.json": "{",
+    "repo/apps/inherited/package.json": manifest,
+    "single/package.json": manifest,
+    "single/package-lock.json": v1,
+    "single/nested/package.json": manifest,
+  });
+  try {
+    const resolved = (group: Awaited<ReturnType<typeof inspectProjectTechnologies>>[number]) =>
+      group.technologies.flatMap(({ evidence }) => evidence.flatMap(({ version, file }) =>
+        version.kind === "resolved" ? [{ value: version.value, file }] : []));
+    const [root, inherited, legacy, malformed] = await inspectProjectTechnologies(join(fixture.root, "repo"), [
+      "apps/inherited", "apps/legacy", "apps/malformed",
+    ]);
+    expect([root, inherited, legacy, malformed].map((group) => group === undefined ? undefined : resolved(group))).toEqual([
+      [], [{ value: "1.8.2", file: "package-lock.json" }], [{ value: "1.8.1", file: "apps/legacy/package-lock.json" }], [],
+    ]);
+    const singleInventory = await inspectProjectTechnologies(join(fixture.root, "single"), ["nested"]);
+    expect(singleInventory.map(resolved)).toEqual([[{ value: "1.8.1", file: "package-lock.json" }], []]);
   } finally {
     await fixture.cleanup();
   }
