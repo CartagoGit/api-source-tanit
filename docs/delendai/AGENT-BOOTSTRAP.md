@@ -463,6 +463,8 @@ merger precedence. Missing scanner coverage never establishes route absence.
 
 The [proposal index](proposals/INDEX.md) tracks static frontend consumption discovery.
 The plan separates observed client call sites, unresolved expressions, and confirmed matches with backend operations.
+The index also tracks x00132: parameterized route identity governs concrete
+client matches, declared OpenAPI contracts and opt-in consumer counts.
 
 The [proposal index](proposals/INDEX.md) tracks x00103. Endpoint fusion and the
 service graph must use the same service identity for overlapping HTTP
