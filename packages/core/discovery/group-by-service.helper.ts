@@ -14,13 +14,8 @@
  * - The helper is **pure**: it does not read the file system, touch
  *   `process.cwd()`, or make network requests. `lint:no-process-cwd` and
  *   `lint:no-instance-mutable-maps-in-scanners` have nothing to report.
- * - `serviceId` is derived by default from `match.frameworkSearchRoot`
- *   (a00010). When `frameworkSearchRoot` is absent, fall back to
- *   `match.framework + "@" + projectRoot`. This cascade ensures that **two
- *   workspaces with the same directory but different frameworks do not
- *   collide**—for example, `apps/payments-api/` containing two frameworks in
- *   separate subdirectories. Normalization to `[A-Za-z0-9_-]` prevents an
- *   invalid id from leaking into Postman collection names.
+ * - `serviceId` represents a relative workspace or the service at the
+ *   selected project root. The alphabet is safe for Postman variable names.
  * - `detectedMonorepo === false` produces a graph with `length === 1` and
  *   `combined === false`. The invariant that every graph has at least one
  *   service is **validated by an explicit test**, not left to the consumer.
@@ -51,49 +46,99 @@ import type {
   IServiceGraph,
 } from "../../contracts/interfaces/core/service-graph.interface.js";
 
-/** Characters allowed in a `serviceId` used in a Postman name. */
+/** Characters allowed in a service ID used in a Postman name. */
 const SERVICE_ID_SAFE = /[^A-Za-z0-9_-]/g;
+const ROOT_SERVICE_ID = "root__service";
+const WORKSPACE_SERVICE_PREFIX = "workspace__service-";
 
 /**
- * Normalizes the id by trimming disallowed characters and replacing
- * underscore sequences with one hyphen. Empty after normalization →
- * `"default"`.
+ * The previous spelling of a service ID, retained for old selections.
  */
-function normalizeServiceId(raw: string): string {
+function legacyServiceId(raw: string): string {
   const trimmed = raw.replace(SERVICE_ID_SAFE, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
   return trimmed.length === 0 ? "default" : trimmed;
 }
 
 /**
- * Derives a stable id from a match. Two matches with the same
- * `frameworkSearchRoot` produce the same id.
- *
- * - When `frameworkSearchRoot` exists, use it as the id base, exactly as
- *   introduced by a00010.
- * - Otherwise, fall back to `<framework>@<projectRoot>` to avoid collisions
- *   between single-framework services in different roots.
+ * Escapes separators inside segments before joining them. The fixed-width
+ * escape keeps different paths distinct and retains common IDs like apps_api.
  */
+function workspaceId(match: IProjectMatch): string {
+  if (!match.frameworkSearchRoot) return "";
+  return match.frameworkSearchRoot.split(/[\\/]+/u)
+    .filter((segment) => segment !== "" && segment !== ".")
+    .map((segment) => segment.replace(/[^A-Za-z0-9-]/gu, (character) =>
+      `__${character.codePointAt(0)!.toString(16).padStart(6, "0")}`))
+    .join("_");
+}
+
+/** Service identity scoped to the selected project, independent of its location. */
 export function deriveServiceId(match: IProjectMatch): string {
-  const base =
-    match.frameworkSearchRoot !== undefined && match.frameworkSearchRoot !== ""
-      ? match.frameworkSearchRoot
-      : `${match.framework}@${match.projectRoot}`;
-  return normalizeServiceId(base);
+  return workspaceId(match) || `${ROOT_SERVICE_ID}-${match.framework}`;
+}
+
+function legacyMatchId(match: IProjectMatch): string {
+  return legacyServiceId(match.frameworkSearchRoot || `${match.framework}@${match.projectRoot}`);
+}
+
+/** Previously generated IDs that can refer to this service. */
+export function legacyServiceIds(match: IProjectMatch): string[] {
+  const workspace = workspaceId(match);
+  if (workspace) return [legacyMatchId(match), WORKSPACE_SERVICE_PREFIX + workspace];
+  const roots = new Set([match.projectRoot]);
+  const drive = /^(?<letter>[a-z]):[\\/](?<path>.*)$/iu.exec(match.projectRoot)?.groups;
+  const mount = /^\/mnt\/(?<letter>[a-z])(?:\/(?<path>.*))?$/iu.exec(match.projectRoot)?.groups;
+  const unc = /^\\\\wsl(?:\.localhost|\$)\\[^\\]+\\(?<path>.*)$/iu.exec(match.projectRoot)?.groups;
+  const volume = drive ?? mount;
+  if (volume?.letter) {
+    const letter = volume.letter.toLowerCase();
+    const path = (volume.path ?? "").replaceAll("\\", "/");
+    roots.add(`/mnt/${letter}/${path}`);
+    roots.add(`${letter.toUpperCase()}:/${path}`);
+    roots.add(`${letter}:/${path}`);
+  }
+  if (unc?.path) roots.add(`/${unc.path.replaceAll("\\", "/")}`);
+  return [...new Set([...roots].flatMap((root) => [
+    legacyServiceId(root), legacyServiceId(`${match.framework}@${root}`),
+  ]))];
 }
 
 /** Resolve the service identity used by both the descriptor and HTTP fusion. */
 export function resolveServiceIdentity(
   matches: readonly IProjectMatch[],
   detectedMonorepo: boolean | undefined,
-): { flatHybrid: boolean; idFor: (match: IProjectMatch) => string } {
+): {
+  flatHybrid: boolean;
+  idFor: (match: IProjectMatch) => string;
+  scannerIdFor: (match: IProjectMatch) => string;
+} {
+  const oneProject = matches.every((match) => match.projectRoot === matches[0]?.projectRoot);
+  const scannerIdFor = oneProject ? deriveServiceId : legacyMatchId;
   const flatHybrid =
     matches.length > 1 &&
     detectedMonorepo === false &&
-    matches.every(match => !match.frameworkSearchRoot);
+    matches.every((match) => !workspaceId(match));
+  // Reserve new IDs when the old spelling represented more than one folder.
+  const byLegacyId = new Map<string, Set<string>>();
+  if (oneProject) {
+    for (const match of matches) {
+      if (!workspaceId(match)) continue;
+      const oldId = legacyMatchId(match);
+      const known = byLegacyId.get(oldId) ?? new Set();
+      known.add(scannerIdFor(match));
+      byLegacyId.set(oldId, known);
+    }
+  }
 
   return {
     flatHybrid,
-    idFor: flatHybrid ? match => normalizeServiceId(match.projectRoot) : deriveServiceId,
+    scannerIdFor,
+    idFor: flatHybrid
+      ? (match) => oneProject ? ROOT_SERVICE_ID : legacyServiceId(match.projectRoot)
+      : (match) => {
+          const id = scannerIdFor(match);
+          return (byLegacyId.get(legacyMatchId(match))?.size ?? 0) > 1 ? WORKSPACE_SERVICE_PREFIX + id : id;
+        },
   };
 }
 
@@ -101,12 +146,8 @@ export function resolveServiceIdentity(
  * x00039: collect routes for a flat-hybrid match.
  *
  * In flat-hybrid mode, several matches share the same `projectRoot` and
- * have no `frameworkSearchRoot`. The upstream pipeline keys
- * `routesByMatch` by `deriveServiceId(match)` (i.e. one entry per
- * `(framework, projectRoot)`), but the descriptor groups those matches
- * under a single `serviceId = normalizeServiceId(projectRoot)`. Without
- * this helper, `.get(serviceId)` always misses and the descriptor ends
- * up with zero endpoints — the bug that x00039 closed.
+ * have no workspace path. The pipeline records one route bucket per
+ * framework, then groups their routes under the root service identity.
  *
  * We look up every entry whose derived id maps to a match that
  * shares the current match's `projectRoot`, dedupe by
@@ -122,6 +163,7 @@ export function collectFlatHybridRoutes(
   routesByMatch: ReadonlyMap<string, ReadonlyArray<ParsedRoute>>,
   current: IProjectMatch,
   matches: ReadonlyArray<IProjectMatch>,
+  scannerIdFor = resolveServiceIdentity(matches, false).scannerIdFor,
 ): ReadonlyArray<ParsedRoute> {
   // Index matches by their derived id so we can do O(1) lookups per
   // entry in `routesByMatch`. In flat-hybrid the derived id is
@@ -131,12 +173,12 @@ export function collectFlatHybridRoutes(
   const flatHybridIds = new Set<string>();
   for (const m of matches) {
     if (m.projectRoot !== current.projectRoot) continue;
-    if (m.frameworkSearchRoot !== undefined && m.frameworkSearchRoot !== "") {
+    if (workspaceId(m)) {
       // `frameworkSearchRoot` is set — this is a monorepo / workspace,
       // not a flat hybrid. Skip.
       continue;
     }
-    flatHybridIds.add(deriveServiceId(m));
+    flatHybridIds.add(scannerIdFor(m));
   }
   // Walk every entry; if the key is one of the flat-hybrid ids, fold
   // its routes in. Dedupe by `(method, uri, sourceFile)` to avoid
@@ -179,7 +221,7 @@ export function groupByService(input: IGroupByServiceInput): IServiceGraph {
 
   const services: IServiceGraphNode[] = [];
   const byId = new Map<string, IServiceGraphNode>();
-  const { flatHybrid, idFor: serviceKeyOf } = resolveServiceIdentity(input.matches, input.detectedMonorepo);
+  const { flatHybrid, idFor: serviceKeyOf, scannerIdFor } = resolveServiceIdentity(input.matches, input.detectedMonorepo);
   // x00039: tracks which per-match route entries have already been
   // folded into a descriptor in flat-hybrid mode. The first match
   // in the loop claims the full set; subsequent matches contribute
@@ -188,25 +230,9 @@ export function groupByService(input: IGroupByServiceInput): IServiceGraph {
   const claimedFlatHybridIds = new Set<string>();
   for (const match of input.matches) {
     const serviceId = serviceKeyOf(match);
-    // x00039: in flat-hybrid the per-framework entries of
-    // `routesByMatch` are keyed by `deriveServiceId(match)`
-    // (e.g. `express_repo`) while `serviceId` here is keyed by
-    // `projectRoot` (e.g. `repo`). The two never collide, so a
-    // straight `.get(serviceId)` always returns `[]` and the
-    // descriptor comes out empty even though the pipelines's
-    // upstream (`accumulateRoutesByService`) filled the per-match
-    // map correctly.
-    //
-    // Two cases:
-    //   - First match of the flat-hybrid set: claim the full set
-    //     (every per-match entry that maps to a match sharing
-    //     this root) and stamp those ids as "claimed".
-    //   - Subsequent matches: only contribute their own
-    //     per-match entry (`deriveServiceId(match)`); if it's
-    //     already claimed, we still walk it (it brings in routes
-    //     from THIS match's specific entry), but we do NOT add
-    //     routes from the OTHER frameworks' entries again.
-    const matchDerivedId = deriveServiceId(match);
+    // A root hybrid folds its framework buckets into one service. The
+    // first match collects the root's full catalog (x00039).
+    const matchDerivedId = scannerIdFor(match);
     const routes: ReadonlyArray<ParsedRoute> = flatHybrid
       ? (() => {
           const own =
@@ -220,22 +246,20 @@ export function groupByService(input: IGroupByServiceInput): IServiceGraph {
               input.routesByMatch,
               match,
               input.matches,
+              scannerIdFor,
             );
             // Mark every per-match id in this root as claimed.
             for (const m of input.matches) {
               if (m.projectRoot !== match.projectRoot) continue;
-              if (
-                m.frameworkSearchRoot !== undefined &&
-                m.frameworkSearchRoot !== ""
-              ) continue;
-              claimedFlatHybridIds.add(deriveServiceId(m));
+              if (workspaceId(m)) continue;
+              claimedFlatHybridIds.add(scannerIdFor(m));
             }
             return others;
           }
           return own;
         })()
-      : (input.routesByMatch.get(serviceId) ?? []);
-    if (!flatHybrid && !input.routesByMatch.has(serviceId)) {
+      : (input.routesByMatch.get(matchDerivedId) ?? []);
+    if (!flatHybrid && !input.routesByMatch.has(matchDerivedId)) {
       throw new Error(
         `groupByService is missing routes for service '${serviceId}' (framework=${match.framework})`,
       );

@@ -24,6 +24,12 @@ as ambiguous. The match observes method, known host and literal path segments.
 Where a matched operation has a supported OpenAPI JSON declaration, both its
 request and its response can be compared through the same route identity.
 
+The backend root identifies the selected project. Within it, service IDs
+come from relative workspace folders or the framework at the project root.
+The same project retains its IDs when mounted in Windows and WSL or copied
+to another folder. A previously saved link can use its legacy ID when it
+identifies one service. Ambiguous legacy IDs require a new selection.
+
 ## Transport and version boundaries
 
 - **Fetch.** The recognizer tests direct calls, literal and statically derived URLs and known options. The separately enabled request-contract comparison covers a literal JSON body with an explicit content type and a supported OpenAPI declaration.

@@ -235,6 +235,7 @@ export async function buildSpecsFromScanner(
   const validationFailures: string[] = [];
   let withFormRequest = 0;
   let withoutFormRequest = 0;
+  const serviceId = deriveServiceId(match);
 
   for (const route of routes) {
     // Methods that Postman cannot represent are dropped. The list comes
@@ -248,7 +249,7 @@ export async function buildSpecsFromScanner(
       // x00028 S3: stamp the workspace on each spec so cross-service
       // dedupe and per-service filtering can distinguish two specs
       // that share `(method, uri)` but live in different workspaces.
-      serviceId: deriveServiceId(match),
+      serviceId,
       name: deriveName(route),
       method: m as EndpointSpec["method"],
       uri: postmanUri,

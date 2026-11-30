@@ -43,7 +43,7 @@ import type {
   IServiceGraph,
   IToServiceGraphInput,
 } from "../../contracts/interfaces/core/service-graph.interface.js";
-import { deriveServiceId, groupByService } from "./group-by-service.helper.js";
+import { groupByService, resolveServiceIdentity } from "./group-by-service.helper.js";
 
 /**
  * Builds the IServiceGraph from the current discovery state.
@@ -73,8 +73,10 @@ export function toServiceGraph(input: IToServiceGraphInput): IServiceGraph {
     }
     routesByMatch.set(serviceId, merged);
   }
+  const detectedMonorepo = input.monorepoDetection?.isMonorepo === true;
+  const { scannerIdFor } = resolveServiceIdentity(input.matches, detectedMonorepo);
   for (const match of input.matches) {
-    const serviceId = deriveServiceId(match);
+    const serviceId = scannerIdFor(match);
     if (!routesByMatch.has(serviceId)) {
       routesByMatch.set(serviceId, []);
     }
@@ -82,7 +84,7 @@ export function toServiceGraph(input: IToServiceGraphInput): IServiceGraph {
   return groupByService({
     matches: input.matches,
     routesByMatch,
-    detectedMonorepo: input.monorepoDetection?.isMonorepo === true,
+    detectedMonorepo,
     combined: input.combined ?? false,
     authByService: input.authByService,
     baseUrlByService: input.baseUrlByService,

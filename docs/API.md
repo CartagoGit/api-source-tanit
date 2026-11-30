@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 482 símbolos en 195 módulos.
+> 483 símbolos en 195 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -1028,13 +1028,11 @@ expose the array as-is.
 export function deriveServiceId(match: IProjectMatch): string
 ```
 
-Derives a stable id from a match. Two matches with the same
-`frameworkSearchRoot` produce the same id.
+#### `legacyServiceIds`
 
-- When `frameworkSearchRoot` exists, use it as the id base, exactly as
-  introduced by a00010.
-- Otherwise, fall back to `<framework>@<projectRoot>` to avoid collisions
-  between single-framework services in different roots.
+```ts
+export function legacyServiceIds(match: IProjectMatch): string[]
+```
 
 #### `resolveServiceIdentity`
 
@@ -1045,18 +1043,14 @@ export function resolveServiceIdentity( matches: readonly IProjectMatch[], detec
 #### `collectFlatHybridRoutes`
 
 ```ts
-export function collectFlatHybridRoutes( routesByMatch: ReadonlyMap<string, ReadonlyArray<ParsedRoute>>, current: IProjectMatch, matches: ReadonlyArray<IProjectMatch>, ): ReadonlyArray<ParsedRoute>
+export function collectFlatHybridRoutes( routesByMatch: ReadonlyMap<string, ReadonlyArray<ParsedRoute>>, current: IProjectMatch, matches: ReadonlyArray<IProjectMatch>, scannerIdFor = resolveServiceIdentity(matches, false).scannerIdFor, ): ReadonlyArray<ParsedRoute>
 ```
 
 x00039: collect routes for a flat-hybrid match.
 
 In flat-hybrid mode, several matches share the same `projectRoot` and
-have no `frameworkSearchRoot`. The upstream pipeline keys
-`routesByMatch` by `deriveServiceId(match)` (i.e. one entry per
-`(framework, projectRoot)`), but the descriptor groups those matches
-under a single `serviceId = normalizeServiceId(projectRoot)`. Without
-this helper, `.get(serviceId)` always misses and the descriptor ends
-up with zero endpoints — the bug that x00039 closed.
+have no workspace path. The pipeline records one route bucket per
+framework, then groups their routes under the root service identity.
 
 We look up every entry whose derived id maps to a match that
 shares the current match's `projectRoot`, dedupe by

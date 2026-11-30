@@ -74,7 +74,7 @@ describe("apisrc client-usage", () => {
     expect(code, stderr).toBe(0);
     expect(JSON.parse(stdout)).toMatchObject({
       usages: [
-        { method: "GET", path: "/items", correlation: { status: "matched", candidates: [{ method: "GET", uri: "/items" }] } },
+        { method: "GET", path: "/items", correlation: { status: "matched", candidates: [{ method: "GET", uri: "/items", serviceId: "root__service-openapi" }] } },
         { unresolvedReason: "dynamic-url", correlation: { status: "unknown", candidates: [] } },
         {
           method: "POST", path: "/outside-catalog",
