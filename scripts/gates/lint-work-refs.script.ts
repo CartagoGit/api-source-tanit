@@ -19,8 +19,8 @@
  * El runtime lleva la cuenta de qué es una unidad viva, de qué es un
  * resto y de cómo se limpia cada cosa. Su `work doctor` lo dice, check a
  * check, con el remedio de cada check. Este gate **le pregunta
- * primero**: con el runtime instalado (`delendai --json work doctor`)
- * usa sus veredictos y sus remedios, palabra por palabra.
+ * primero**: con el runtime instalado (`delendai --workspace=<repo> --json
+ * work doctor`) usa sus veredictos y sus remedios, palabra por palabra.
  *
  * Sin runtime --la CI de este repo no lo instala, porque el runtime vive
  * en otro repositorio-- el gate hace la misma pregunta con `git`, que es
@@ -59,7 +59,8 @@
  *   bun run lint:work-refs
  */
 import { execFile } from "node:child_process";
-import { readdir, stat } from "node:fs/promises";
+import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { promisify } from "node:util";
 
@@ -533,16 +534,23 @@ async function localVerdicts(): Promise<IVerdict[]> {
  * informe, no un fallo.
  */
 async function doctorReport(): Promise<string | undefined> {
+  // El arranque del CLI migra el directorio actual. Apuntar a Tanit
+  // mediante --workspace mantiene la consulta separada de ese arranque.
+  const cwd = await mkdtemp(resolve(tmpdir(), "tanit-work-doctor-")).catch(() => undefined);
+  if (cwd === undefined) return undefined;
+  const options = { cwd, timeout: 15_000, maxBuffer: 32 * 1024 * 1024 };
   try {
     const { stdout } = await execFileAsync(
       "delendai",
-      ["--json", "work", "doctor"],
-      { cwd: REPO_ROOT, maxBuffer: 32 * 1024 * 1024 },
+      [`--workspace=${REPO_ROOT}`, "--json", "work", "doctor"],
+      options,
     );
     return stdout;
   } catch (error) {
     const stdout: unknown = (error as { stdout?: unknown }).stdout;
     return typeof stdout === "string" ? stdout : undefined;
+  } finally {
+    await rm(cwd, { recursive: true, force: true });
   }
 }
 
