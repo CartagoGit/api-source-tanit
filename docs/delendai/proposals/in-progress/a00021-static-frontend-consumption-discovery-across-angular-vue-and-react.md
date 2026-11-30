@@ -35,6 +35,7 @@ shipped-in:
   - "aab6f91bc7de2083a0da6c3748c253ee8f94c92e"
   - "7eacc0df6f0115d7b6f8bcc63ffcf56286321ee6"
   - "7441d190f82dc1cec1321a5dbabf1c5dbf997686"
+  - "f03683d9d2e538de2e002c0ae5c9a4ce98fbe7cd"
 ---
 
 # a00021 — Static frontend consumption discovery across Angular, Vue, and React
@@ -408,14 +409,16 @@ coverage in `integrations/delendai/tests/integration/client-workspace.tool.spec.
 - review-log: approved by openai-gpt-5.6-luna — verified at 7441d190f82d, validate exit 0 and tests 67/67 claimed, no recorded run cited — Independent S24 review at merged PR #288 base d2da0cdeb09718a806c87d293d078ae569f388ee; exact source merge 7441d190f82dc1cec1321a5dbabf1c5dbf997686 and submitted head 2b33aaf6836d9e641607af2a5a8da413ff91d6db. No material issue found.
 
 ### S25 — Verify jQuery AJAX imports and aliases
-- **Status**: review
+- **Status**: done
 - **Files**: shared JavaScript call recognizer and version-pinned jQuery fixtures.
 - **Gate**: import, configured global and shadowing fixtures plus `bun run validate`
 - **Acceptance**:
   - Recognize statically evidenced `ajax`, `get` and `post` on a verified jQuery binding. Record the library versions and supported call forms.
   - Preserve unresolved aliases, conflicting options and uncertain method or URL fields.
-- review-state: in_review
+- review-state: done
 - review-implementer: openai-gpt-6.2-sol
+- review-reviewer: openai-gpt-5.6-luna
+- review-log: approved by openai-gpt-5.6-luna — verified at f03683d9d2e5, validate exit 0 and tests 82/82 claimed, no recorded run cited — Independent S25 review at merged PR #291 base fdcbaa5413c276e3e3d5c6baa6afe715d3fb9f68; exact proved source f03683d9d2e538de2e002c0ae5c9a4ce98fbe7cd and submitted head 759476cddf80f54a688f0f105a8fc8658722781e. Prior source audit found no material blocker.
 
 ### S26 — Verify Svelte component source forms
 - **Status**: pending
