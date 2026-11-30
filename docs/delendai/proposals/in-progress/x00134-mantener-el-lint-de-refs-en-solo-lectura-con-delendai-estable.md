@@ -2,10 +2,14 @@
 id: x00134
 title: "Mantener el lint de refs en solo lectura con DelendAI estable"
 kind: fix
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-11-30
+last-transition-id: 520a82b4-9fe0-4d33-bc87-d63cfb2df65d
+last-correlation-id: 520a82b4-9fe0-4d33-bc87-d63cfb2df65d
+last-transition-from: ready
+last-transition-at: 2026-11-30T07:39:04.492Z
 ---
 
 # x00134 — Mantener el lint de refs en solo lectura con DelendAI estable
