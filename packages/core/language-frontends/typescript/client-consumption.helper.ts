@@ -134,15 +134,102 @@ function statementNeighbors(ancestors: TraversalAncestors): ICallSite["neighbors
   return { previous: block.node.body[block.index - 1], next: block.node.body[block.index + 1] };
 }
 
-function writesNativeXhr(node: Node): boolean {
-  const target = node.type === "AssignmentExpression" ? node.left
-    : node.type === "UpdateExpression" ? node.argument : undefined;
-  if (!target) return false;
-  if (target.type !== "MemberExpression") return Object.hasOwn(getBindingIdentifiers(target), "XMLHttpRequest");
+function writtenTarget(node: Node): Node | undefined {
+  if (node.type === "AssignmentExpression") return node.left;
+  if (node.type === "UpdateExpression") return node.argument;
+  return undefined;
+}
+
+function writesGlobalSlot(target: Node, name: string): boolean {
+  if (target.type !== "MemberExpression") return Object.hasOwn(getBindingIdentifiers(target), name);
   const property = target.property;
   return target.object.type === "Identifier" && ["window", "globalThis", "self"].includes(target.object.name) &&
-    (target.computed ? property.type === "StringLiteral" && property.value === "XMLHttpRequest"
-      : property.type === "Identifier" && property.name === "XMLHttpRequest");
+    (target.computed ? property.type === "StringLiteral" && property.value === name
+      : property.type === "Identifier" && property.name === name);
+}
+
+interface IAngularJsRegistration {
+  readonly module: Node;
+  readonly scope: IScope;
+  readonly httpParameters: readonly Node[];
+}
+
+function angularJsRegistration(
+  node: Node,
+  ancestors: TraversalAncestors,
+  scope: IScope,
+): IAngularJsRegistration | undefined {
+  if (node.type !== "FunctionExpression" && node.type !== "ArrowFunctionExpression") return;
+  const annotation = ancestors.at(-1)?.node;
+  const call = ancestors.at(-2)?.node;
+  if (annotation?.type !== "ArrayExpression" || annotation.elements.at(-1) !== node ||
+    annotation.elements.length !== node.params.length + 1 || call?.type !== "CallExpression" || call.optional) return;
+  const callee = call.callee;
+  if (callee.type !== "MemberExpression" || callee.computed || callee.property.type !== "Identifier") return;
+  const registration = callee.property.name;
+  if (registration === "run") {
+    if (call.arguments.length !== 1 || call.arguments[0] !== annotation) return;
+  } else {
+    if (!["controller", "service", "factory", "directive", "filter"].includes(registration) ||
+      call.arguments.length !== 2 || !staticString(call.arguments[0], scope) || call.arguments[1] !== annotation) return;
+    if ((registration === "controller" || registration === "service") && node.type !== "FunctionExpression") return;
+  }
+  const tokens = annotation.elements.slice(0, -1);
+  if (!tokens.every((token) => token?.type === "StringLiteral")) return;
+  const httpParameters = node.params.filter((parameter, index) =>
+    parameter.type === "Identifier" &&
+    tokens[index]?.type === "StringLiteral" && tokens[index].value === "$http");
+  return httpParameters.length ? { module: callee.object, scope, httpParameters } : undefined;
+}
+
+function trustedAngularJsModule(
+  node: Node,
+  scope: IScope,
+  modified: ReadonlySet<Node>,
+): boolean {
+  if (node.type === "Identifier") {
+    const [binding, duplicate] = bindings(scope, node.name);
+    if (duplicate || !binding?.init || modified.has(binding.node) || (binding.node.end ?? Infinity) > (node.start ?? -1)) {
+      return false;
+    }
+    const declarationScope = bindingScope(scope, node.name);
+    return binding.init.type === "CallExpression" && trustedAngularJsModule(binding.init, declarationScope, modified);
+  }
+  if (node.type !== "CallExpression" || node.optional || node.arguments.length < 1 || node.arguments.length > 2) return false;
+  const { callee } = node;
+  if (callee.type !== "MemberExpression" || callee.computed || callee.property.type !== "Identifier" ||
+    callee.property.name !== "module" || callee.object.type !== "Identifier") return false;
+  const [moduleName, dependencies] = node.arguments;
+  if (!staticString(moduleName, scope) || (dependencies !== undefined &&
+    (dependencies.type !== "ArrayExpression" || !dependencies.elements.every((entry) => entry?.type === "StringLiteral")))) {
+    return false;
+  }
+  const [binding, duplicate] = bindings(scope, callee.object.name);
+  if (duplicate) return false;
+  if (!binding) return callee.object.name === "angular";
+  return binding.source === "angular" && !modified.has(binding.node) &&
+    (binding.node.type === "ImportDefaultSpecifier" || binding.node.type === "ImportNamespaceSpecifier");
+}
+
+function angularJsBindingEvidence(
+  registrations: readonly IAngularJsRegistration[],
+  writes: readonly { readonly target: Node; readonly scope: IScope }[],
+): Map<Node, boolean> {
+  if (registrations.length === 0) return new Map();
+  const modified = new Set<Node>();
+  for (const { target, scope } of writes) {
+    const names = target.type === "MemberExpression" && target.object.type === "Identifier"
+      ? [target.object.name] : Object.keys(getBindingIdentifiers(target));
+    for (const name of names) {
+      for (const binding of bindings(scope, name)) modified.add(binding.node);
+    }
+  }
+  const evidence = new Map<Node, boolean>();
+  for (const { module, scope, httpParameters } of registrations) {
+    if (!trustedAngularJsModule(module, scope, modified)) continue;
+    for (const param of httpParameters) evidence.set(param, modified.has(param));
+  }
+  return evidence;
 }
 
 function callSites(
@@ -151,14 +238,28 @@ function callSites(
   rootScope: IScope = { bindings: new Map(), functionBoundary: true },
   axiosNames = new Set<string>(),
   hoisted?: ReadonlySet<Node>,
-): { sites: ICallSite[]; axiosNames: Set<string>; nativeXhrModified: boolean } {
+): {
+  sites: ICallSite[];
+  axiosNames: Set<string>;
+  nativeXhrModified: boolean;
+  angularJsGlobalModified: boolean;
+  angularJsBindings: ReadonlyMap<Node, boolean>;
+} {
   const sites: ICallSite[] = [];
+  const angularJsRegistrations: IAngularJsRegistration[] = [];
+  const writes: Array<{ target: Node; scope: IScope }> = [];
   let nativeXhrModified = false;
+  let angularJsGlobalModified = false;
   let scope = rootScope;
 
   traverse(program, {
     enter(node, ancestors) {
-      if (!nativeXhrModified && writesNativeXhr(node)) nativeXhrModified = true;
+      const target = writtenTarget(node);
+      if (target) {
+        writes.push({ target, scope });
+        nativeXhrModified ||= writesGlobalSlot(target, "XMLHttpRequest");
+        angularJsGlobalModified ||= writesGlobalSlot(target, "angular");
+      }
       if (!hoisted?.has(node)) registerDeclarations(node, scope, axiosNames);
       const functionBoundary = isFunction(node) || node.type === "StaticBlock" || node.type === "TSModuleBlock";
       const block = ["BlockStatement", "CatchClause", "ClassDeclaration", "ClassExpression", "ForStatement",
@@ -169,6 +270,8 @@ function callSites(
       }
 
       if (isFunction(node)) {
+        const registration = angularJsRegistration(node, ancestors, scope.parent ?? scope);
+        if (registration) angularJsRegistrations.push(registration);
         for (const param of node.params) bindPattern(scope, param, { node: param });
         if (node.type === "FunctionExpression" && node.id) bind(scope, node.id.name, { node });
       }
@@ -185,7 +288,16 @@ function callSites(
       if (scope.node === node && scope.parent) scope = scope.parent;
     },
   });
-  return { sites, axiosNames, nativeXhrModified };
+  angularJsGlobalModified ||= writes.some(({ target, scope }) => {
+    if (target.type !== "MemberExpression" || target.object.type !== "Identifier" ||
+      target.object.name !== "angular" || bindings(scope, "angular").length > 0) return false;
+    const property = !target.computed && target.property.type === "Identifier"
+      ? target.property.name : staticString(target.property, scope);
+    return property === "module";
+  });
+  const angularJsBindings = angularJsGlobalModified ? new Map<Node, boolean>()
+    : angularJsBindingEvidence(angularJsRegistrations, writes);
+  return { sites, axiosNames, nativeXhrModified, angularJsGlobalModified, angularJsBindings };
 }
 
 function bindingScope(scope: IScope, name: string): IScope {
@@ -428,6 +540,28 @@ function xhrCall(site: ICallSite, nativeXhrModified: boolean): {
   return recognized;
 }
 
+function angularJsCall(site: ICallSite, evidence: ReadonlyMap<Node, boolean>): {
+  recognizer: "angularjs-http"; callee: string; member?: string; reason?: ClientUnresolvedReason;
+} | undefined {
+  if (evidence.size === 0 || site.node.type !== "CallExpression" || site.node.optional) return;
+  const { callee } = site.node;
+  const receiver = callee.type === "MemberExpression" ? callee.object : callee;
+  if (receiver.type !== "Identifier") return;
+  const [binding, duplicate] = bindings(site.scope, receiver.name);
+  if (duplicate || !binding || !evidence.has(binding.node)) return;
+
+  const member = callee.type !== "MemberExpression" ? undefined
+    : !callee.computed && callee.property.type === "Identifier" ? callee.property.name
+      : staticString(callee.property, site.scope);
+  const reason = evidence.get(binding.node) ? "shadowed-client"
+    : callee.type === "MemberExpression" && member === undefined ? "unsupported-call" : undefined;
+  return {
+    recognizer: "angularjs-http",
+    callee: member ? `${receiver.name}.${member}` : receiver.name,
+    member, reason,
+  };
+}
+
 function request(
   site: ICallSite,
   recognizer: IClientUsage["evidence"]["recognizer"],
@@ -465,6 +599,23 @@ function request(
   }
 
   const verb = member?.toUpperCase();
+  if (recognizer === "angularjs-http") {
+    const { arguments: args } = site.node;
+    if (member === undefined) {
+      const fields = optionsFields(first, scope);
+      const url = fields?.get("url");
+      if (args.length !== 1 || !url) return { reason: "unknown-options" };
+      const method = requestMethod(fields?.get("method"), scope);
+      return { method, url, reason: method ? undefined : "dynamic-method" };
+    }
+    if (!["get", "head", "post", "put", "patch", "delete"].includes(member)) return { reason: "unsupported-call" };
+    const withData = ["post", "put", "patch"].includes(member);
+    const options = withData ? third : second;
+    if (!first || args.length > (withData ? 3 : 2) || second?.type === "SpreadElement" || !optionsFields(options, scope)) {
+      return { url: first, reason: "unknown-options" };
+    }
+    return { url: first, method: verb };
+  }
   if (recognizer === "angular-http-client") {
     if (member === "request") {
       if (second === undefined) return { reason: "unsupported-call" };
@@ -638,7 +789,7 @@ function scanProgram(
     node.type === "ImportDeclaration" && node.source.value === "@angular/core")
     ? []
     : undefined;
-  const { sites, axiosNames, nativeXhrModified } = collected ?? callSites(program, templateScopes);
+  const { sites, axiosNames, nativeXhrModified, angularJsBindings } = collected ?? callSites(program, templateScopes);
   if (templateScopes && collectTemplate) collectAngularTemplates(templateScopes, collectTemplate);
   const usages: IClientUsage[] = [];
   const angularClasses = program.body.some((node) =>
@@ -646,7 +797,7 @@ function scanProgram(
     ? new Map<IScope, ReadonlySet<string>>()
     : undefined;
   for (const site of sites) {
-    const found = xhrCall(site, nativeXhrModified) ??
+    const found = xhrCall(site, nativeXhrModified) ?? angularJsCall(site, angularJsBindings) ??
       recognize(site, members, axiosNames, options.aliases, angularClasses);
     const { start, end, loc } = site.node;
     if (!found || !loc) continue;
@@ -726,6 +877,7 @@ function scanVueEvents(
     const axiosNames = new Set(binding.axios ? [name] : []);
     usages.push(...scanProgram(program, file, options, undefined, event.mapLocation, {
       sites: [{ node, scope }], axiosNames, nativeXhrModified: false,
+      angularJsGlobalModified: false, angularJsBindings: new Map(),
     }));
   }
   return usages;
@@ -804,9 +956,14 @@ export function scanVueClientScripts(
   const setupSites = callSites(setupProgram, undefined, setupRoot, new Set(moduleAxios), imports);
 
   const nativeXhrModified = classicSites.nativeXhrModified || setupSites.nativeXhrModified;
+  const angularJsGlobalModified = classicSites.angularJsGlobalModified || setupSites.angularJsGlobalModified;
+  const blockEvidence = (sites: ReturnType<typeof callSites>) => ({
+    ...sites, nativeXhrModified,
+    angularJsBindings: angularJsGlobalModified ? new Map<Node, boolean>() : sites.angularJsBindings,
+  });
   return combine([
-    ...scanProgram(classicProgram, file, options, undefined, classic.mapLocation, { ...classicSites, nativeXhrModified }),
-    ...scanProgram(setupProgram, file, options, undefined, setup.mapLocation, { ...setupSites, nativeXhrModified }),
+    ...scanProgram(classicProgram, file, options, undefined, classic.mapLocation, blockEvidence(classicSites)),
+    ...scanProgram(setupProgram, file, options, undefined, setup.mapLocation, blockEvidence(setupSites)),
   ], setupRoot);
 }
 

@@ -18,7 +18,7 @@ export const PROJECT_TECHNOLOGIES = {
   vue: { label: "Vue", kind: "framework", documentation: "https://vuejs.org/guide/introduction" },
 } as const;
 
-export const CLIENT_HTTP_MECHANISM_IDS = ["fetch", "axios", "angular-http-client", "xml-http-request", "configured-alias"] as const;
+export const CLIENT_HTTP_MECHANISM_IDS = ["fetch", "axios", "angular-http-client", "angularjs-http", "xml-http-request", "configured-alias"] as const;
 export type ClientHttpMechanism = typeof CLIENT_HTTP_MECHANISM_IDS[number];
 
 /** Mechanism documentation belongs to the recognizer, independently of installed packages. */
@@ -26,6 +26,7 @@ export const CLIENT_HTTP_MECHANISMS = {
   fetch: { label: "Fetch API", documentation: "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API" },
   axios: { label: PROJECT_TECHNOLOGIES.axios.label, documentation: PROJECT_TECHNOLOGIES.axios.documentation },
   "angular-http-client": { label: "Angular HttpClient", documentation: "https://angular.dev/guide/http" },
+  "angularjs-http": { label: "AngularJS $http", documentation: "https://docs.angularjs.org/api/ng/service/$http" },
   "xml-http-request": { label: "XMLHttpRequest", documentation: "https://developer.mozilla.org/en-US/docs/Web/API/XMLHttpRequest" },
   "configured-alias": { label: "Configured HTTP alias", documentation: null },
 } as const satisfies Record<ClientHttpMechanism, { label: string; documentation: string | null }>;
@@ -35,6 +36,7 @@ export const CLIENT_HTTP_TECHNOLOGY = {
   fetch: null,
   axios: "axios",
   "angular-http-client": "angular",
+  "angularjs-http": "angularjs",
   "xml-http-request": null,
   "configured-alias": null,
 } as const satisfies Record<ClientHttpMechanism, keyof typeof PROJECT_TECHNOLOGIES | null>;
