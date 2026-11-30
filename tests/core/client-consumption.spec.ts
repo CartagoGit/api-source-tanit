@@ -131,6 +131,76 @@ describe("client consumption", () => {
     expect(result.usages[5]?.correlation).toBeUndefined();
   });
 
+  it("recognizes canonical AngularJS $http calls when package metadata declares Angular 1.x", async () => {
+    const result = await scan({
+      "package.json": JSON.stringify({ dependencies: { angular: "^1.8.3" } }),
+      "controller.js": [
+        "import angular from 'angular';",
+        "angular.module('app', []).controller('Name', ['$http', function(http) {",
+        "  http.get('/a');",
+        "  http({ method: 'PATCH', url: '/b' });",
+        "}]);",
+      ].join("\n"),
+      "run.js": [
+        "import angular from 'angular';",
+        "const app = angular.module('app');",
+        "app.run(['$http', function(http) { http.post('/x', body); }]);",
+      ].join("\n"),
+    }, { backend: [
+      { method: "GET", uri: "/a" },
+      { method: "PATCH", uri: "/b" },
+      { method: "POST", uri: "/x" },
+    ] });
+
+    expect(result.usages).toMatchObject([
+      {
+        method: "GET", path: "/a", location: { file: "controller.js", line: 3 },
+        evidence: { recognizer: "angularjs-http", callee: "http.get", staticUrl: "literal" },
+      },
+      {
+        method: "PATCH", path: "/b", location: { file: "controller.js", line: 4 },
+        evidence: { recognizer: "angularjs-http", callee: "http", staticUrl: "literal" },
+      },
+      {
+        method: "POST", path: "/x", location: { file: "run.js", line: 3 },
+        evidence: { recognizer: "angularjs-http", callee: "http.post", staticUrl: "literal" },
+      },
+    ]);
+    expect(result.usages.map(({ method, path }) => [method, path])).toEqual([
+      ["GET", "/a"], ["PATCH", "/b"], ["POST", "/x"],
+    ]);
+  });
+
+  it.each([
+    ["unrelated names", "const angular = other; angular.module('app').run(['$http', function(http) { http.get('/a'); }]);"],
+    ["shadowed angular", "function f(angular) { angular.module('app').run(['$http', function(http) { http.get('/a'); }]); }"],
+    ["inner shadowed injected parameter", "angular.module('app').run(['$http', function(http) { function nested(http) { http.get('/a'); } }]);"],
+    ["reassigned injected receiver", "angular.module('app').run(['$http', function(http) { http = other; http.get('/a'); }]);"],
+    ["replaced angular.module", "angular.module = fakeModule; angular.module('app').run(['$http', function(http) { http.get('/fake-module'); }]);"],
+    ["dynamic value", "angular.module('app').run(['$http', function(http) { http.get(target); }]);"],
+    ["nonliteral options", "angular.module('app').run(['$http', function(http) { http({ method: method, url: '/a' }); }]);"],
+    ["alias", "const ng = angular; ng.module('app').run(['$http', function(http) { http.get('/a'); }]);"],
+  ])("does not confirm AngularJS $http evidence for %s", async (_name, source) => {
+    const result = await scan({
+      "package.json": JSON.stringify({ dependencies: { angular: "1.8.3" } }),
+      "negative.js": source,
+    });
+    const usages = result.usages.filter(({ evidence }) => evidence.recognizer === "angularjs-http");
+    expect(usages.every(({ confidence, path }) => confidence === "low" || path === undefined)).toBe(true);
+  });
+
+  it("emits unresolved AngularJS $http evidence for dynamic method and URL values", async () => {
+    const result = await scan({
+      "package.json": JSON.stringify({ dependencies: { angular: "^1.8.3" } }),
+      "dynamic.js": "angular.module('app').run(['$http', function(http) { http({ method: method, url: target }); }]);",
+    });
+    expect(result.usages).toMatchObject([{
+      confidence: "low", unresolvedReason: "dynamic-method",
+      evidence: { recognizer: "angularjs-http", callee: "http" },
+    }]);
+    expect(result.usages[0]?.path).toBeUndefined();
+  });
+
   it("recognizes Angular HttpClient instance members from aliased package imports", async () => {
     const result = await scan({
       "items.component.ts": [
