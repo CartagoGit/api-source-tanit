@@ -39,9 +39,9 @@ La prueba real de jQuery con la misma API OpenAPI alojada en la unidad C obtuvo 
   - "La resolución y agrupación de servicios comparten una identidad derivada del proyecto y de la ruta relativa del servicio. Los servicios distintos siguen separados con nombres similares, y un servicio híbrido conserva su identidad unificada."
   - "Las selecciones persistidas con IDs anteriores se resuelven de forma compatible cuando identifican un servicio inequívoco. Las selecciones ambiguas conservan un diagnóstico explícito."
   - "Comparar el JSON completo de la misma API en un volumen compartido por Windows y WSL, incluido serviceId. Confirmar paridad de CLI, API y MCP y mantener tests de agrupación de monorepo y exportación."
-- review-state: in_review
-- review-implementer: openai-gpt-6.2-sol
 - shipped-in: `94c63db4eda9`
+- review-state: in_review
+- review-implementer: openai-gpt-5.6-luna
 
 ## acceptance
 
