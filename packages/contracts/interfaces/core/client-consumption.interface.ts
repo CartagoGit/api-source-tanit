@@ -8,8 +8,8 @@ export interface IClientAlias {
   readonly receiver: string;
   /** Exact import specifier when this configuration vouches for an imported binding. */
   readonly source?: string;
-  /** Explicitly records wrappers or SDKs whose request semantics are unavailable. */
-  readonly kind?: "http" | "unsupported";
+  /** Selects HTTP semantics for an explicit receiver, including opaque wrappers. */
+  readonly kind?: "http" | "jquery" | "unsupported";
 }
 
 /** A static, external template declared by an imported Angular Component decorator. */

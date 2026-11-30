@@ -408,12 +408,14 @@ coverage in `integrations/delendai/tests/integration/client-workspace.tool.spec.
 - review-log: approved by openai-gpt-5.6-luna — verified at 7441d190f82d, validate exit 0 and tests 67/67 claimed, no recorded run cited — Independent S24 review at merged PR #288 base d2da0cdeb09718a806c87d293d078ae569f388ee; exact source merge 7441d190f82dc1cec1321a5dbabf1c5dbf997686 and submitted head 2b33aaf6836d9e641607af2a5a8da413ff91d6db. No material issue found.
 
 ### S25 — Verify jQuery AJAX imports and aliases
-- **Status**: pending
+- **Status**: review
 - **Files**: shared JavaScript call recognizer and version-pinned jQuery fixtures.
 - **Gate**: import, configured global and shadowing fixtures plus `bun run validate`
 - **Acceptance**:
   - Recognize statically evidenced `ajax`, `get` and `post` on a verified jQuery binding. Record the library versions and supported call forms.
   - Preserve unresolved aliases, conflicting options and uncertain method or URL fields.
+- review-state: in_review
+- review-implementer: openai-gpt-6.2-sol
 
 ### S26 — Verify Svelte component source forms
 - **Status**: pending

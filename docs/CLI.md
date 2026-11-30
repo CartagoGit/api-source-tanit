@@ -192,6 +192,12 @@ uses the same report as the DelendAI MCP tool. Analysis leaves collection
 files and project state untouched. See the verified language, framework and
 transport boundaries in the [frontend coverage reference](CLIENT-COVERAGE.md).
 
+For jQuery loaded globally in a legacy frontend, declare the actual receiver
+with `--jquery-global '$'` or `--jquery-global jQuery`. Code that imports
+jQuery from its package can be detected automatically. In the Application API
+and MCP inputs, use `aliases: [{ "receiver": "$", "kind": "jquery" }]` for
+the same global declaration.
+
 Vue single-file components can report direct HTTP calls from inline
 `@event` and `v-on:event` handlers when the receiver is an Axios import
 or a configured module import visible from `<script setup>`. The call
