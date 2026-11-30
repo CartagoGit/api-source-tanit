@@ -2,14 +2,14 @@
 id: x00134
 title: "Mantener el lint de refs en solo lectura con DelendAI estable"
 kind: fix
-status: review
+status: done
 type: proposal
 track: general
 date: 2026-11-30
-last-transition-id: d28a5af4-9e64-4309-b490-10d31b95dd45
-last-correlation-id: d28a5af4-9e64-4309-b490-10d31b95dd45
-last-transition-from: in-progress
-last-transition-at: 2026-11-30T07:46:47.955Z
+last-transition-id: 4c8ee6aa-6d9b-4521-8639-c9bd035e934b
+last-correlation-id: 4c8ee6aa-6d9b-4521-8639-c9bd035e934b
+last-transition-from: review
+last-transition-at: 2026-11-30T14:33:54.616Z
 shipped-in:
   - "4536871fbb11132015756b3ec8e1e25afd229867"
 ---
