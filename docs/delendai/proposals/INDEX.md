@@ -8,6 +8,7 @@ any change will be detected by `bun run lint:proposals` and rejected.
 | id | kind | path |
 | --- | --- | --- |
 | `x00134` | `fix` | [`ready/fixes/x00134-mantener-el-lint-de-refs-en-solo-lectura-con-delendai-estable.md`](ready/fixes/x00134-mantener-el-lint-de-refs-en-solo-lectura-con-delendai-estable.md) |
+| `x00135` | `fix` | [`ready/fixes/x00135-abrir-la-aplicacion-nativa-de-tanit-con-ui-binary-windows.md`](ready/fixes/x00135-abrir-la-aplicacion-nativa-de-tanit-con-ui-binary-windows.md) |
 
 ## Bloqueadas
 
