@@ -215,6 +215,7 @@ propuesta con sus SHAs (`shipped-in` y el alias histórico `shippedIn`).
 - `x00130` — Explorar proyectos backend con errores recuperables — `0d211bd064221ee796cde34bcb34b3a5025500fe`
 - `x00132` — Correlate concrete HTTP calls with parameterized backend routes — `d53d0c2c9fece368b6c9ef8ff75d025ee1ffe969`
 - `x00134` — Mantener el lint de refs en solo lectura con DelendAI estable — `4536871fbb11132015756b3ec8e1e25afd229867`
+- `x00135` — Abrir la aplicación nativa de Tanit con ui:binary:windows — `e164ac99e2b19a4cc14dde9535bcaa1e425c535d`
 
 ### infra
 
