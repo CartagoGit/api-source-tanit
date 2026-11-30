@@ -2,10 +2,14 @@
 id: a00022
 title: "Verificar los requisitos de la siguiente minor de Tanit"
 kind: audit
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-11-30
+last-transition-id: 83d0019b-b6c9-4f1f-9388-83ef296e166f
+last-correlation-id: 83d0019b-b6c9-4f1f-9388-83ef296e166f
+last-transition-from: ready
+last-transition-at: 2026-11-30T23:05:50.016Z
 ---
 
 # a00022 — Verificar los requisitos de la siguiente minor de Tanit
