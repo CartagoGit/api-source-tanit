@@ -12,7 +12,7 @@ date: 2026-11-30
 
 ## goal
 
-Analizar un frontend o backend desde una URL Git y una rama, sin pedir al usuario una copia local. Mostrar el resultado de la rama seleccionada y un anexo plegado con diferencias frente a las ramas que el usuario elija.
+Analizar un frontend o backend desde una URL Git y una rama, sin pedir al usuario una copia local. Mostrar únicamente el inventario de la rama seleccionada en el informe principal y un anexo plegado con diferencias frente a las ramas que el usuario elija.
 
 ## why
 
@@ -40,10 +40,10 @@ El descubrimiento y la comparación de contratos deben funcionar con proyectos a
 ### S2 — Usar fuentes remotas en el análisis canónico
 - **Status**: pending
 - **DependsOn**: [S1]
-- **Files**: `new:packages/core/sources/project-source.service.ts`, `packages/core/discovery/client-usage.service.ts`, `new:packages/core/sources/project-source.service.test.ts`
+- **Files**: `new:packages/core/sources/project-source.service.ts`, `packages/core/discovery/client-usage.service.ts`, `new:packages/core/sources/project-source.service.test.ts`, `packages/core/application-api/client-usage.handler.ts`, `packages/cli/commands/client-usage.script.ts`, `integrations/delendai/src/lib/tools/client-usage.tool.ts`, `tests/e2e/client-usage.test.ts`
 - **Gate**: type
 - acceptance:
-  - "Usar un descriptor común de fuente local o remota con URL, rama y subdirectorio opcional. Elegir cada frontend y backend de forma independiente para admitir monorepos, fuentes mixtas y varios proyectos por comparación."
+  - "Usar un descriptor común de fuente local o remota con URL, rama y subdirectorio opcional. Elegir cada frontend y backend de forma independiente para admitir monorepos, fuentes mixtas y varios proyectos por comparación, como un frontend conectado a varios backends."
   - "Reutilizar el escaneo estático existente y sus versiones de detectores. Exponer los mismos resultados y procedencia en CLI, Application API y MCP. Cachear por fuente, SHA, subdirectorio y configuración del análisis con límites explícitos."
   - "Verificar el comportamiento local existente y la equivalencia con un árbol remoto fijado al mismo commit. Confirmar que una rama que avanza no cambia la procedencia de un resultado previo."
 
@@ -72,7 +72,7 @@ El descubrimiento y la comparación de contratos deben funcionar con proyectos a
 - Resolver una URL Git HTTPS y un nombre literal de rama por refs/heads, conservar la rama elegida y fijar el SHA exacto que se analizó. Cubrir con pruebas un Git remoto de prueba sin depender de un proveedor público.
 - Preparar el árbol en un directorio gestionado con límites de tiempo y tamaño, cancelación y limpieza. No ejecutar código, hooks, submódulos ni filtros del repositorio. Validar que la ruta opcional de monorepo queda dentro del árbol.
 - Distinguir URL, rama, red, cancelación y acceso denegado. Admitir repositorios públicos mediante Git estándar y definir una interfaz explícita para credenciales autorizadas de privados sin guardar secretos en URLs, resultados o logs. Definir el control de destinos y del acceso a redes privadas para servicios web antes de habilitar URL de usuario en ellos.
-- Usar un descriptor común de fuente local o remota con URL, rama y subdirectorio opcional. Elegir cada frontend y backend de forma independiente para admitir monorepos, fuentes mixtas y varios proyectos por comparación.
+- Usar un descriptor común de fuente local o remota con URL, rama y subdirectorio opcional. Elegir cada frontend y backend de forma independiente para admitir monorepos, fuentes mixtas y varios proyectos por comparación, como un frontend conectado a varios backends.
 - Reutilizar el escaneo estático existente y sus versiones de detectores. Exponer los mismos resultados y procedencia en CLI, Application API y MCP. Cachear por fuente, SHA, subdirectorio y configuración del análisis con límites explícitos.
 - Verificar el comportamiento local existente y la equivalencia con un árbol remoto fijado al mismo commit. Confirmar que una rama que avanza no cambia la procedencia de un resultado previo.
 - Reutilizar las identidades portables de x00136 y emitir un único contrato de diferencias. Comparar bajo demanda la rama seleccionada con una o varias ramas explícitas de su remoto y conservar ambos SHA, etiquetas y ubicaciones de evidencia.
