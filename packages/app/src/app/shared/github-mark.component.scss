@@ -1,2 +1,6 @@
 :host { display: inline-flex; flex: none; }
 svg { width: 100%; }
+path {
+  fill: #181717;
+  fill: var(--github-mark-ink, light-dark(#181717, #fff));
+}

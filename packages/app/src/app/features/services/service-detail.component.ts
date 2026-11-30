@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from "@angular/core";
 import { ServicesClient, type IServiceDetail } from "../../core/api/services.client";
 import { ProjectStore } from "../../core/state/project.store";
+import { ProjectTechnologiesComponent } from "../../shared/technology-inventory/project-technologies.component";
 import { I18nService } from "../../core/i18n/i18n.service";
 
 /**
@@ -17,6 +18,7 @@ import { I18nService } from "../../core/i18n/i18n.service";
 @Component({
   selector: "tanit-service-detail",
   standalone: true,
+  imports: [ProjectTechnologiesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./service-detail.component.html",
   styleUrls: ["./service-detail.component.scss"],

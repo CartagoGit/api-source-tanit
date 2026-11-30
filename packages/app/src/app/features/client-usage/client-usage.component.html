@@ -99,6 +99,7 @@
                   <strong>{{ stateLabel(usageState(usage)) }}</strong>
                   @if (usage.unresolvedReason; as reason) { <span> · {{ reasonLabel(reason) }}</span> }
                 </p>
+                <tanit-call-technology [usage]="usage" [scope]="result" [projectRoot]="frontendRoot()" />
                 @if (usage.correlation?.status === "ambiguous") {
                   <ul class="client-usage-candidates">
                     @for (candidate of usage.correlation?.candidates ?? []; track $index) {

@@ -368,13 +368,15 @@ coverage in `integrations/delendai/tests/integration/client-workspace.tool.spec.
 - review-log: approved by openai-gpt-5.6-luna — verified at a2f8c8c87db2, validate exit 0 and tests 20/20 claimed, no recorded run cited; acceptance 3/3: (1) /tmp/tanit29-tech-fixed-wire.json reports parity=true with Laravel and mixed JS/TS workspaces; /tmp/tanit29-tech-final-focused.log reports 20/20 focused tests … (2) Reviewed project-technology.service.ts and technology-version.helper.ts; focused tests cover conflicting workspace declarations, lock inheritance and unknown i… (3) Reviewed shared contract registry and deterministic ProjectIndex scan; /tmp/tanit29-tech-fixed-wire.json reports CLI/API/MCP parity=true; CI 46282503870 succee… — Independent review of S21 at exact merged develop tip. Source review confirms workspace attribution, manifest/lock/import evidence, declared/resolved/unknown discriminants, deterministic contained scan, canonical registry identifiers and documentation. Reused 20/20 focused checks (claimed in supplied receipt), parity, Windows/WSL lock evidence and CI 46282503870 success (supplied evidence, not local journal).
 
 ### S22 — Show detected technologies in project summaries and call details
-- **Status**: pending
+- **Status**: review
 - **Files**: Angular project overview and comparison details, shared symbols, translations and end-to-end fixtures.
 - **Gate**: monorepo browsing and accessibility checks plus `bun run validate`
 - **Acceptance**:
   - In project and service summaries, show detected frontend and backend technologies with text labels and known logos, observed HTTP mechanisms, version evidence and official documentation. Use compatible practical fallbacks for unknown values and missing icons.
   - Let users expand specific requests and endpoints to see how they were recognized and how that relates to the scanned version. Keep advertised support, detected versions and observed syntax visually distinct.
   - Verify equivalent project facts in the desktop and web views and usable layout at compact widths, with keyboard and screen-reader support.
+- review-state: in_review
+- review-implementer: openai-gpt-6.2-sol
 
 ### S23 — Recognize native XMLHttpRequest calls
 - **Status**: pending

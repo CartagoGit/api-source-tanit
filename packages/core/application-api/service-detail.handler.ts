@@ -61,6 +61,7 @@ export function createServiceDetailHandler(): IHandler<ServiceDetailInput, Servi
       const service: IServiceDetail = {
         serviceId: result.serviceId ?? "default",
         framework: result.match?.framework ?? "unknown",
+        ...(result.match?.frameworkSearchRoot ? { workspacePath: result.match.frameworkSearchRoot } : {}),
         endpointCount: result.specs.length,
         transports: transportsOf(result.specs),
         operationCount: result.specs.length,

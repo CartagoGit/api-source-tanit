@@ -167,6 +167,7 @@
                     }
                   }
                 </p>
+                <tanit-call-technology [usage]="call.usage" [scope]="frontend" [projectRoot]="frontend.root" />
                 @if (call.requestContract || call.responseContract) {
                   <tanit-client-contract-evidence [request]="call.requestContract" [response]="call.responseContract" />
                 }
