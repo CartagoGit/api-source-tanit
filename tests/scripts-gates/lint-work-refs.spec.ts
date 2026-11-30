@@ -1,6 +1,6 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -8,6 +8,7 @@ import {
   DOCTOR_CHECKS,
   HUSK_QUIET_MS,
   abandonedWorkRefs,
+  doctorVerdicts,
   failedVerdicts,
   forgeRefOf,
   huskDirectories,
@@ -22,6 +23,19 @@ import {
   type IWorkRef,
   type IWorktree,
 } from "../../scripts/gates/lint-work-refs.script.js";
+import { REPO_ROOT } from "../../scripts/helpers/root.helper.js";
+
+const runDoctor = vi.hoisted(() =>
+  vi.fn<(file: string, args: readonly string[], options: { cwd: string }) => Promise<{ stdout: string }>>());
+
+vi.mock("node:child_process", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:child_process")>();
+  const { promisify } = await import("node:util");
+  return {
+    ...actual,
+    execFile: Object.assign(vi.fn(), { [promisify.custom]: runDoctor }),
+  };
+});
 
 /** Un clon de mentira con un commit, para probar la ascendencia de verdad. */
 async function repoWithACommit(): Promise<{ root: string; base: string }> {
@@ -151,6 +165,39 @@ describe("los worktrees y los directorios que sobran", () => {
 });
 
 describe("el informe del doctor", () => {
+  test("consulta el checkout desde un temporal limpio y conserva el informe con código 4", async () => {
+    const verdict = { id: "publications-hold-work", holds: false, observed: "spent", remedy: "retire it" };
+    let doctorCwd = "";
+    runDoctor.mockImplementationOnce(async (_command, _args, { cwd }) => {
+      doctorCwd = cwd;
+      expect(await readdir(cwd)).toEqual([]);
+      await writeFile(join(cwd, "startup.log"), "boot wrote into its working directory");
+      throw Object.assign(new Error("doctor detected unmet checks"), {
+        code: 4,
+        stdout: JSON.stringify({ results: [verdict] }),
+      });
+    });
+
+    expect(await doctorVerdicts()).toEqual([verdict]);
+    expect(doctorCwd).not.toBe(REPO_ROOT);
+    expect(runDoctor).toHaveBeenLastCalledWith(
+      "delendai", [`--workspace=${REPO_ROOT}`, "--json", "work", "doctor"],
+      expect.objectContaining({ cwd: doctorCwd, timeout: 15_000 }),
+    );
+    await expect(stat(doctorCwd)).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
+  test("permite el veredicto Git cuando el CLI no responde con un informe", async () => {
+    let doctorCwd = "";
+    runDoctor.mockImplementationOnce((_command, _args, { cwd }) => {
+      doctorCwd = cwd;
+      throw Object.assign(new Error("doctor timed out"), { stdout: "not a report" });
+    });
+
+    expect(await doctorVerdicts()).toBeUndefined();
+    await expect(stat(doctorCwd)).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
   test("se leen sus veredictos", () => {
     const verdicts = parseDoctorReport(
       JSON.stringify({
