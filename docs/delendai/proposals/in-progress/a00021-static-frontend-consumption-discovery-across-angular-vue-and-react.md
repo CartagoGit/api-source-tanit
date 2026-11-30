@@ -34,6 +34,7 @@ shipped-in:
   - "a2f8c8c87db248e722e22c0809a144c529e7f58c"
   - "aab6f91bc7de2083a0da6c3748c253ee8f94c92e"
   - "7eacc0df6f0115d7b6f8bcc63ffcf56286321ee6"
+  - "7441d190f82dc1cec1321a5dbabf1c5dbf997686"
 ---
 
 # a00021 — Static frontend consumption discovery across Angular, Vue, and React
@@ -395,14 +396,16 @@ coverage in `integrations/delendai/tests/integration/client-workspace.tool.spec.
 - review-log: approved by openai-gpt-5.6-luna — verified at 7eacc0df6f01, validate exit 0 and tests 57/57 claimed, no recorded run cited; acceptance 2/2: (1) implementation source 8b17e679; /tmp/tanit30-s23-final-proof.json proved=true; /tmp/tanit30-s23-final-focused.log 57/57; /tmp/tanit30-s23-wire.json parity=true… (2) source review 8b17e679; focused 57/57 includes reassignment/sequence/dynamic fixtures; /tmp/tanit30-s23-wire.json verdicts include unknown; /tmp/tanit30-s23-fi… — Independent review at exact merged PR #286 head 7eacc0df6f0115d7b6f8bcc63ffcf56286321ee6; implementation source 8b17e67961eea26199bb4374ca8d560404f6bc45. No material source or transport-contract issue found. Reused /tmp/tanit30-s23-final-integration.log 162/162 with typecheck, /tmp/tanit30-s23-wire.json CLI/Application API/stable MCP parity, Chromium HTTP receipt, CI validate 46328681703 success. Native optional viewport/reduced-motion flags were not claimed.
 
 ### S24 — Verify AngularJS HTTP service calls
-- **Status**: review
+- **Status**: done
 - **Files**: AngularJS service binding adapter and version-pinned fixtures.
 - **Gate**: matching and shadowed service fixtures plus `bun run validate`
 - **Acceptance**:
   - Prove AngularJS service injection and known `$http` method or configuration forms in explicitly recorded AngularJS 1.x fixtures.
   - Distinguish AngularJS service bindings from modern Angular HttpClient. Keep unproved names and custom transport wrappers unresolved.
-- review-state: in_review
+- review-state: done
 - review-implementer: openai-gpt-6.2-sol
+- review-reviewer: openai-gpt-5.6-luna
+- review-log: approved by openai-gpt-5.6-luna — verified at 7441d190f82d, validate exit 0 and tests 67/67 claimed, no recorded run cited — Independent S24 review at merged PR #288 base d2da0cdeb09718a806c87d293d078ae569f388ee; exact source merge 7441d190f82dc1cec1321a5dbabf1c5dbf997686 and submitted head 2b33aaf6836d9e641607af2a5a8da413ff91d6db. No material issue found.
 
 ### S25 — Verify jQuery AJAX imports and aliases
 - **Status**: pending
