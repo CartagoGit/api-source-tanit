@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 483 símbolos en 195 módulos.
+> 486 símbolos en 196 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -3664,6 +3664,18 @@ export function scanVueClientScripts( scripts: readonly IVueClientScript[], file
 Share module imports across both Vue script blocks. Setup declarations have
 their own scope and cannot change binding resolution in the classic script.
 
+#### `clientScriptLocation`
+
+```ts
+export function clientScriptLocation(source: string, file: string, offset: number): IClientScriptBlock["mapLocation"]
+```
+
+#### `scanSvelteClientScripts`
+
+```ts
+export function scanSvelteClientScripts( module: IClientScriptBlock | undefined, instance: IClientScriptBlock | undefined, file: string, options: IClientConsumptionOptions, ): IClientUsage[]
+```
+
 #### `scanClientAst`
 
 ```ts
@@ -3754,6 +3766,14 @@ already hold a Babel AST skip a second parse — the scanners
 cache their own AST and pass it here, so we never re-walk the
 tree just to extract routes. When `program` is omitted the
 helper parses internally.
+
+### `packages/core/language-frontends/typescript/svelte-client-consumption.parser.ts`
+
+#### `scanSvelteClientSource`
+
+```ts
+export function scanSvelteClientSource( source: string, file: string, options: IClientConsumptionOptions, ): Pick<IClientConsumptionResult, "usages" | "diagnostics">
+```
 
 ### `packages/core/language-frontends/typescript/typescript-frontend.helper.ts`
 

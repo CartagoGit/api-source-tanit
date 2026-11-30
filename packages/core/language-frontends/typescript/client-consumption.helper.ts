@@ -16,11 +16,13 @@ import type {
   IClientResponseExpectation,
   IAngularClientTemplateOwner,
   IClientConsumptionOptions,
+  IClientScriptBlock,
   IClientUsage,
   IVueClientScript,
 } from "../../../contracts/interfaces/core/client-consumption.interface.js";
 import type { ILocation } from "../../../contracts/interfaces/language-ir/location.interface.js";
 import { collectMethodCallsFromProgram } from "../../language-ir/collect-method-calls.helper.js";
+import { offsetToPosition } from "../../language-ir/scanner-bridge.helper.js";
 import { parseWithProgram } from "./typescript.parser.js";
 
 interface ICachedProgram {
@@ -916,8 +918,9 @@ function scanProgram(
   file: string,
   options: IClientConsumptionOptions,
   collectTemplate?: (owner: IAngularClientTemplateOwner) => void,
-  mapLocation?: IVueClientScript["mapLocation"],
+  mapLocation?: IClientScriptBlock["mapLocation"],
   collected?: ReturnType<typeof callSites>,
+  jqueryOverride?: boolean,
 ): IClientUsage[] {
   const members = new Map(collectMethodCallsFromProgram(program, file).map((call) => [call.range.start, call]));
   const templateScopes: IScope[] | undefined = collectTemplate && program.body.some((node) =>
@@ -931,7 +934,7 @@ function scanProgram(
     node.type === "ImportDeclaration" && node.source.value === "@angular/common/http")
     ? new Map<IScope, ReadonlySet<string>>()
     : undefined;
-  const jqueryUnsafe = writes !== undefined && jqueryModified(sites, writes, options.aliases);
+  const jqueryUnsafe = jqueryOverride ?? (writes !== undefined && jqueryModified(sites, writes, options.aliases));
   for (const site of sites) {
     const found = xhrCall(site, nativeXhrModified) ?? angularJsCall(site, angularJsBindings) ??
       (writes === undefined ? undefined : jqueryCall(site, options.aliases, jqueryUnsafe)) ??
@@ -1102,6 +1105,61 @@ export function scanVueClientScripts(
     ...scanProgram(classicProgram, file, options, undefined, classic.mapLocation, blockEvidence(classicSites)),
     ...scanProgram(setupProgram, file, options, undefined, setup.mapLocation, blockEvidence(setupSites)),
   ], setupRoot);
+}
+
+/** Maps script-local offsets to their original positions in a component file. */
+export function clientScriptLocation(source: string, file: string, offset: number): IClientScriptBlock["mapLocation"] {
+  const base = offsetToPosition(source, offset);
+  return ({ line, column, start, end }) => ({
+    file,
+    line: base.line + line - 1,
+    column: line === 1 ? base.column + column : column,
+    start: start === undefined ? undefined : offset + start,
+    end: end === undefined ? undefined : offset + end,
+  });
+}
+
+/** Svelte's module bindings are visible in the instance script, with independent source offsets. */
+export function scanSvelteClientScripts(
+  module: IClientScriptBlock | undefined,
+  instance: IClientScriptBlock | undefined,
+  file: string,
+  options: IClientConsumptionOptions,
+): IClientUsage[] {
+  if (!module || !instance) {
+    const script = module ?? instance;
+    return script ? scanProgram(readProgram(script.ast), file, options, undefined, script.mapLocation) : [];
+  }
+  const moduleScope: IScope = { bindings: new Map(), functionBoundary: true };
+  const moduleProgram = readProgram(module.ast);
+  const moduleCalls = callSites(moduleProgram, undefined, moduleScope);
+  const inherited: IScope = { bindings: new Map(), functionBoundary: true };
+  for (const [name, entries] of moduleScope.bindings) {
+    // A binding still shadows globals. Initializers have script-local offsets
+    // and cannot prove an ordering relative to the other script.
+    inherited.bindings.set(name, entries.map(({ init: _init, ...entry }) => entry));
+  }
+  const instanceScope: IScope = { parent: inherited, bindings: new Map(), functionBoundary: true };
+  const instanceProgram = readProgram(instance.ast);
+  const inheritedAxios = new Set(
+    [...moduleCalls.axiosNames].filter((name) => inherited.bindings.get(name)?.some(({ axios }) => axios)),
+  );
+  const instanceCalls = callSites(instanceProgram, undefined, instanceScope, inheritedAxios);
+  const angularJsModified = moduleCalls.angularJsGlobalModified || instanceCalls.angularJsGlobalModified;
+  const nativeXhrModified = moduleCalls.nativeXhrModified || instanceCalls.nativeXhrModified;
+  const writes = [...(moduleCalls.writes ?? []), ...(instanceCalls.writes ?? [])];
+  const sites = [...moduleCalls.sites, ...instanceCalls.sites];
+  const jqueryUnsafe = jqueryModified(sites, writes, options.aliases);
+  function scan(script: IClientScriptBlock, program: Program, calls: ReturnType<typeof callSites>) {
+    return scanProgram(program, file, options, undefined, script.mapLocation, {
+      ...calls, nativeXhrModified,
+      angularJsBindings: angularJsModified ? new Map() : calls.angularJsBindings,
+    }, jqueryUnsafe);
+  }
+  return [
+    ...scan(module, moduleProgram, moduleCalls),
+    ...scan(instance, instanceProgram, instanceCalls),
+  ].sort((left, right) => (left.location.start ?? 0) - (right.location.start ?? 0));
 }
 
 /** Scans the same parse tree supplied to the TypeScript LanguageIR collector. */

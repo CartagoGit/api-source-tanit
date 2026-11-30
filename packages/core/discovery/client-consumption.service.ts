@@ -33,7 +33,7 @@ function angularTemplatePath(componentFile: string, templateUrl: string): string
   return path.startsWith("../") ? undefined : path;
 }
 
-/** Static JS/TS, Vue and Angular client discovery over the caller's existing file inventory and AST cache. */
+/** Static frontend discovery over the caller's existing file inventory and AST cache. */
 export async function scanClientConsumption(
   index: Pick<ProjectIndex, "files" | "ensureAst"> & Partial<Pick<ProjectIndex, "root">>,
   options: IClientConsumptionOptions = {},
@@ -43,13 +43,16 @@ export async function scanClientConsumption(
   const files = [...index.files()].sort((left, right) => left.relPath.localeCompare(right.relPath));
   const owners = new Map<string, Array<IAngularClientTemplateOwner & { componentFile: string }>>();
   for (const file of files) {
-    const isVue = /\.vue$/iu.test(file.relPath);
-    if (!isVue && (!isAstCapable(file.language) || /\.d\.[cm]?ts$/iu.test(file.relPath))) continue;
+    const component = /\.(vue|svelte)$/iu.exec(file.relPath)?.[1]?.toLowerCase();
+    if (!component && (!isAstCapable(file.language) || /\.d\.[cm]?ts$/iu.test(file.relPath))) continue;
     try {
-      if (isVue) {
-        const { scanVueClientSource } = await import("../language-frontends/typescript/vue-client-consumption.parser.js");
+      if (component) {
         const source = await readFile(file.absPath, "utf8");
-        const result = scanVueClientSource(source, file.relPath, options);
+        const result = component === "vue"
+          ? (await import("../language-frontends/typescript/vue-client-consumption.parser.js"))
+            .scanVueClientSource(source, file.relPath, options)
+          : (await import("../language-frontends/typescript/svelte-client-consumption.parser.js"))
+            .scanSvelteClientSource(source, file.relPath, options);
         for (const usage of result.usages) usages.push(normalizeUsage(usage));
         diagnostics.push(...result.diagnostics);
         continue;

@@ -28,6 +28,69 @@ async function scan(
 }
 
 describe("client consumption", () => {
+  it("uses the Svelte 4 module scope from the instance script and preserves CRLF positions", async () => {
+    const request = 'http.get("/instance")';
+    const source = [
+      '<script context="module">',
+      'import http from "axios";',
+      'fetch("/module");',
+      '</script>',
+      `<script>  ${request};</script>`,
+      '<button on:click={() => fetch("/unverified")}>Load</button>',
+    ].join("\r\n");
+    const report = await scan({
+      "package.json": JSON.stringify({ dependencies: { svelte: "4.2.20" } }),
+      "Panel.svelte": source,
+    });
+    expect(report.usages).toMatchObject([
+      { method: "GET", path: "/module", evidence: { recognizer: "fetch" } },
+      { method: "GET", path: "/instance", evidence: { recognizer: "axios" }, location: {
+        file: "Panel.svelte", line: 5, column: 10,
+        start: source.indexOf(request), end: source.indexOf(request) + request.length,
+      } },
+    ]);
+    expect(report.diagnostics).toEqual([{ file: "Panel.svelte", reason: "unsupported-template" }]);
+  });
+
+  it("scans Svelte 5 TypeScript and keeps shadowed or unproven bindings uncertain", async () => {
+    const report = await scan({
+      "package.json": JSON.stringify({ dependencies: { svelte: "5.59.2" } }),
+      "Widget.svelte": [
+        '<script module lang="ts">',
+        'const fetch = localFetch;',
+        'const path = "/module-offset-is-unproven";',
+        'import http from "axios";',
+        '</script>',
+        '<script lang="ts">',
+        'const target: string = "/typed";',
+        'http.get(target);',
+        'http.get(path);',
+        'fetch("/shadowed");',
+        '</script>',
+        '<button onclick={() => fetch("/markup")}>Load</button>',
+      ].join("\n"),
+    });
+    expect(report.usages).toMatchObject([
+      { method: "GET", path: "/typed", location: { file: "Widget.svelte", line: 8 } },
+      { unresolvedReason: "dynamic-url" },
+      { unresolvedReason: "shadowed-client" },
+    ]);
+    expect(report.diagnostics).toEqual([{ file: "Widget.svelte", reason: "unsupported-template" }]);
+  });
+
+  it("reports unsupported external script and generated template scopes", async () => {
+    const report = await scan({
+      "External.svelte": '<script src="./external.js"></script><main>Static</main>',
+      "Generated.svelte": '{#each funcs as fetch}<button onclick={() => fetch("/unsafe")}>Load</button>{/each}',
+      "Plain.svelte": '<main title="a title">Welcome</main>',
+    });
+    expect(report.usages).toEqual([]);
+    expect(report.diagnostics).toEqual([
+      { file: "External.svelte", reason: "unsupported-script" },
+      { file: "Generated.svelte", reason: "unsupported-template" },
+    ]);
+  });
+
   it("proves jQuery AJAX requests from default imports, const aliases and CommonJS bindings", async () => {
     const result = await scan({
       "package.json": JSON.stringify({ dependencies: { jquery: "3.7.1" } }),
