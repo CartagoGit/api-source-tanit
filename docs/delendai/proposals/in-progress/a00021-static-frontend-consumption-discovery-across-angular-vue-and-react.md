@@ -32,6 +32,7 @@ shipped-in:
   - "c29159038d3b554f024af302f0330d89f87618e5"
   - "17571de1e02e9f4379bb6fcdb65bccf92103019f"
   - "a2f8c8c87db248e722e22c0809a144c529e7f58c"
+  - "aab6f91bc7de2083a0da6c3748c253ee8f94c92e"
 ---
 
 # a00021 — Static frontend consumption discovery across Angular, Vue, and React
@@ -368,15 +369,17 @@ coverage in `integrations/delendai/tests/integration/client-workspace.tool.spec.
 - review-log: approved by openai-gpt-5.6-luna — verified at a2f8c8c87db2, validate exit 0 and tests 20/20 claimed, no recorded run cited; acceptance 3/3: (1) /tmp/tanit29-tech-fixed-wire.json reports parity=true with Laravel and mixed JS/TS workspaces; /tmp/tanit29-tech-final-focused.log reports 20/20 focused tests … (2) Reviewed project-technology.service.ts and technology-version.helper.ts; focused tests cover conflicting workspace declarations, lock inheritance and unknown i… (3) Reviewed shared contract registry and deterministic ProjectIndex scan; /tmp/tanit29-tech-fixed-wire.json reports CLI/API/MCP parity=true; CI 46282503870 succee… — Independent review of S21 at exact merged develop tip. Source review confirms workspace attribution, manifest/lock/import evidence, declared/resolved/unknown discriminants, deterministic contained scan, canonical registry identifiers and documentation. Reused 20/20 focused checks (claimed in supplied receipt), parity, Windows/WSL lock evidence and CI 46282503870 success (supplied evidence, not local journal).
 
 ### S22 — Show detected technologies in project summaries and call details
-- **Status**: review
+- **Status**: done
 - **Files**: Angular project overview and comparison details, shared symbols, translations and end-to-end fixtures.
 - **Gate**: monorepo browsing and accessibility checks plus `bun run validate`
 - **Acceptance**:
   - In project and service summaries, show detected frontend and backend technologies with text labels and known logos, observed HTTP mechanisms, version evidence and official documentation. Use compatible practical fallbacks for unknown values and missing icons.
   - Let users expand specific requests and endpoints to see how they were recognized and how that relates to the scanned version. Keep advertised support, detected versions and observed syntax visually distinct.
   - Verify equivalent project facts in the desktop and web views and usable layout at compact widths, with keyboard and screen-reader support.
-- review-state: in_review
+- review-state: done
 - review-implementer: openai-gpt-6.2-sol
+- review-reviewer: openai-gpt-5.6-luna
+- review-log: approved by openai-gpt-5.6-luna — verified at aab6f91bc7de, validate exit 0 and tests 150/150 claimed, no recorded run cited; acceptance 3/3: (1) ed6064d4 source review; /tmp/tanit30-s22-focused.log 34/34; /tmp/tanit30-s22-brand-proof.json proved=true (2) ed6064d4 source review; /tmp/tanit30-s22-focused.log 34/34; /tmp/tanit30-s22-brand-browser.json call=true service=true endpoint=true (3) /tmp/tanit30-s22-brand-browser.json carrier=http project=true service=true endpoint=true call=true keyboard=true mobileFits=true reducedMotion=true deepLinkRel… — Independent review at exact merged PR #284 head aab6f91bc7de2083a0da6c3748c253ee8f94c92e; implementation source ed6064d4427318a26c85d948e034c6be45f4662b. AngularJS text fallback is accepted as instructed; native viewport/reduced-motion null flags remain unclaimed.
 
 ### S23 — Recognize native XMLHttpRequest calls
 - **Status**: pending
