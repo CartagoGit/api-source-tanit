@@ -5868,7 +5868,7 @@ flat **404**, never the page and never the file it was aiming at.
 #### `readAsset`
 
 ```ts
-export async function readAsset( directory: string, pathname: string, ): Promise<IAsset | null>
+export async function readAsset( directory: string, pathname: string, ): Promise<StaticAssetRead>
 ```
 
 Reads one file from `directory`.

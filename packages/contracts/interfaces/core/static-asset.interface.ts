@@ -13,10 +13,13 @@ export type TokenTarget = "html" | "script";
 
 /** A file that was found and read. */
 export interface IAsset {
-  /** Its contents, as text. */
-  readonly contents: string;
+  /** The original bytes, regardless of media type. */
+  readonly contents: Uint8Array<ArrayBuffer>;
   /** The content type to serve it with. */
   readonly type: string;
   /** Whether it is the page (and so where the token goes). */
   readonly isPage: boolean;
 }
+
+/** A missing file may fall back to the SPA. A refused path may not. */
+export type StaticAssetRead = IAsset | "outside-root" | null;

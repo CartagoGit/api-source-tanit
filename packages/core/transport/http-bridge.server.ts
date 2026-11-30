@@ -218,12 +218,12 @@ async function handleFetch(
   // ports would make every call cross-origin.
   if (options.staticDir !== undefined && request.method === "GET") {
     const navigation = /^\/[a-z][a-z-]*\/?$/.test(pathname) && !/^\/(?:api|assets)\/?$/.test(pathname);
-    const asset = pathname.split("/").some((segment) => segment.startsWith("."))
-      ? null
-      : await readAsset(options.staticDir, pathname) ??
-        (navigation ? await readAsset(options.staticDir, "/") : null);
-    if (asset !== null) {
-      const body = asset.isPage ? plantToken(asset.contents, token, "html") : asset.contents;
+    const file = pathname.split("/").some((segment) => segment.startsWith("."))
+      ? "outside-root"
+      : await readAsset(options.staticDir, pathname);
+    const asset = file === null && navigation ? await readAsset(options.staticDir, "/") : file;
+    if (asset !== null && asset !== "outside-root") {
+      const body = asset.isPage ? plantToken(new TextDecoder().decode(asset.contents), token, "html") : asset.contents;
       return new Response(body, {
         status: 200,
         headers: {
@@ -492,9 +492,9 @@ function statusForFrame(frame: IJsonRpcResponse | undefined): number {
   switch (frame.error.code) {
     case JSON_RPC_ERROR_CODES.PARSE_ERROR:
     case JSON_RPC_ERROR_CODES.INVALID_REQUEST:
+    case JSON_RPC_ERROR_CODES.INVALID_PARAMS:
       return 400;
     case JSON_RPC_ERROR_CODES.METHOD_NOT_FOUND:
-    case JSON_RPC_ERROR_CODES.INVALID_PARAMS:
       return 404;
     case JSON_RPC_ERROR_CODES.INTERNAL_ERROR:
     default: {

@@ -39,9 +39,10 @@
  * caller builds the response it wants.
  */
 import { readFile, stat } from "node:fs/promises";
-import { resolve, sep } from "node:path";
+import { extname, resolve, sep } from "node:path";
 
-import type { IAsset, TokenTarget } from "../../contracts/interfaces/core/static-asset.interface.js";
+import type { StaticAssetRead, TokenTarget } from "../../contracts/interfaces/core/static-asset.interface.js";
+import { ensureInside } from "../helpers/path-containment.helper.js";
 
 /** Content type by file extension, for the handful we serve. */
 const CONTENT_TYPES: Readonly<Record<string, string>> = {
@@ -96,19 +97,23 @@ export function isInsideRoot(directory: string, pathname: string): boolean {
 export async function readAsset(
   directory: string,
   pathname: string,
-): Promise<IAsset | null> {
-  if (!isInsideRoot(directory, pathname)) return null;
+): Promise<StaticAssetRead> {
+  if (!isInsideRoot(directory, pathname)) return "outside-root";
   const root = resolve(directory);
   const relative = pathname === "/" || pathname === "/index.html" ? "index.html" : pathname.slice(1);
   const file = resolve(root, relative);
   try {
-    if (!(await stat(file)).isFile()) return null;
-    const contents = await readFile(file, "utf8");
-    const extension = file.slice(file.lastIndexOf("."));
+    const contained = await ensureInside(root, file);
+    if (!contained.ok) return "outside-root";
+    if (!(await stat(contained.resolved)).isFile()) return null;
+    const bytes = await readFile(contained.resolved);
+    const contents = bytes.buffer instanceof ArrayBuffer
+      ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+      : new Uint8Array(bytes);
     return {
       contents,
-      type: CONTENT_TYPES[extension] ?? "application/octet-stream",
-      isPage: file.endsWith("index.html"),
+      type: CONTENT_TYPES[extname(relative).toLowerCase()] ?? "application/octet-stream",
+      isPage: relative === "index.html",
     };
   } catch {
     return null;
