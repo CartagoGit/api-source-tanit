@@ -33,9 +33,9 @@ El descubrimiento y la comparación de contratos deben funcionar con proyectos a
 - **Files**: `new:packages/core/sources/git-remote-source.ts`, `new:packages/core/sources/git-remote-source.test.ts`
 - **Gate**: type
 - acceptance:
-  - "Resolver una URL Git HTTPS y un nombre literal de rama por refs/heads, conservar la rama elegida y fijar el SHA exacto que se analizó. Cubrir con pruebas un Git remoto de prueba sin depender de un proveedor público."
+  - "Resolver una URL Git HTTPS y un nombre literal de rama por refs/heads, usar la rama predeterminada que anuncia el remoto si no se indica otra, y registrar la rama efectiva y el SHA exacto analizado. Cubrir con pruebas un Git remoto de prueba sin depender de un proveedor público."
   - "Preparar el árbol en un directorio gestionado con límites de tiempo y tamaño, cancelación y limpieza. No ejecutar código, hooks, submódulos ni filtros del repositorio. Validar que la ruta opcional de monorepo queda dentro del árbol."
-  - "Distinguir URL, rama, red, cancelación y acceso denegado. Admitir repositorios públicos mediante Git estándar y definir una interfaz explícita para credenciales autorizadas de privados sin guardar secretos en URLs, resultados o logs. Definir el control de destinos y del acceso a redes privadas para servicios web antes de habilitar URL de usuario en ellos."
+  - "Distinguir URL, rama, red, cancelación y acceso denegado. Admitir repositorios públicos mediante Git estándar y definir una interfaz explícita para credenciales autorizadas de privados sin guardar secretos en URLs, resultados o logs. Mantener el transporte extensible para remotos en los que Git solo se ofrece por SSH. Definir el control de destinos y del acceso a redes privadas para servicios web antes de habilitar URL de usuario en ellos."
 
 ### S2 — Usar fuentes remotas en el análisis canónico
 - **Status**: pending
@@ -63,21 +63,21 @@ El descubrimiento y la comparación de contratos deben funcionar con proyectos a
 - **Files**: `packages/app/src/app/features/client-usage/client-usage.component.ts`, `packages/app/src/app/features/client-usage/client-usage.component.html`, `packages/app/src/app/features/client-usage/client-links.component.ts`, `new:docs/remote-git-sources.md`
 - **Gate**: type
 - acceptance:
-  - "Permitir pegar la URL, seleccionar o escribir la rama y escoger servicios o subdirectorios de frontend y backend. Mostrar la rama analizada y el SHA exacto. Mostrar el anexo cerrado inicialmente y solicitar diferencias al elegir las ramas de referencia."
+  - "Permitir pegar la URL, seleccionar o escribir la rama y escoger servicios o subdirectorios de frontend y backend. Mostrar la rama que se analizará antes de iniciar y el SHA exacto en el resultado. Mostrar el anexo cerrado inicialmente y solicitar diferencias al elegir las ramas de referencia."
   - "Representar estados de acceso, progreso, cancelación y errores con mensajes traducidos. En web sin Application API con capacidad Git, explicar qué conexión habilita el análisis remoto y conservar disponible el flujo local que corresponda a esa instalación."
   - "Cubrir de extremo a extremo la selección de un backend y un frontend, un monorepo, la comparación de ramas y la recuperación ante una rama inaccesible. Documentar alojamientos, límites y credenciales compatibles."
 
 ## acceptance
 
-- Resolver una URL Git HTTPS y un nombre literal de rama por refs/heads, conservar la rama elegida y fijar el SHA exacto que se analizó. Cubrir con pruebas un Git remoto de prueba sin depender de un proveedor público.
+- Resolver una URL Git HTTPS y un nombre literal de rama por refs/heads, usar la rama predeterminada que anuncia el remoto si no se indica otra, y registrar la rama efectiva y el SHA exacto analizado. Cubrir con pruebas un Git remoto de prueba sin depender de un proveedor público.
 - Preparar el árbol en un directorio gestionado con límites de tiempo y tamaño, cancelación y limpieza. No ejecutar código, hooks, submódulos ni filtros del repositorio. Validar que la ruta opcional de monorepo queda dentro del árbol.
-- Distinguir URL, rama, red, cancelación y acceso denegado. Admitir repositorios públicos mediante Git estándar y definir una interfaz explícita para credenciales autorizadas de privados sin guardar secretos en URLs, resultados o logs. Definir el control de destinos y del acceso a redes privadas para servicios web antes de habilitar URL de usuario en ellos.
+- Distinguir URL, rama, red, cancelación y acceso denegado. Admitir repositorios públicos mediante Git estándar y definir una interfaz explícita para credenciales autorizadas de privados sin guardar secretos en URLs, resultados o logs. Mantener el transporte extensible para remotos en los que Git solo se ofrece por SSH. Definir el control de destinos y del acceso a redes privadas para servicios web antes de habilitar URL de usuario en ellos.
 - Usar un descriptor común de fuente local o remota con URL, rama y subdirectorio opcional. Elegir cada frontend y backend de forma independiente para admitir monorepos, fuentes mixtas y varios proyectos por comparación, como un frontend conectado a varios backends.
 - Reutilizar el escaneo estático existente y sus versiones de detectores. Exponer los mismos resultados y procedencia en CLI, Application API y MCP. Cachear por fuente, SHA, subdirectorio y configuración del análisis con límites explícitos.
 - Verificar el comportamiento local existente y la equivalencia con un árbol remoto fijado al mismo commit. Confirmar que una rama que avanza no cambia la procedencia de un resultado previo.
 - Reutilizar las identidades portables de x00136 y emitir un único contrato de diferencias. Comparar bajo demanda la rama seleccionada con una o varias ramas explícitas de su remoto y conservar ambos SHA, etiquetas y ubicaciones de evidencia.
 - Distinguir endpoints agregados, ausentes o modificados en método, ruta, parámetros, payload, respuestas y tipos cuando el escaneo aporte evidencia. Para frontend, mostrar adiciones o cambios en peticiones, transporte y contrato observado. Separar ausencia en un inventario de detección incompleta o sin resolver.
 - Mantener la selección independiente por frontend y backend. Comprobar en fixtures ramas divergentes y cambios con el mismo endpoint, y mantener los resultados de la rama principal disponibles si falla una comparación secundaria.
-- Permitir pegar la URL, seleccionar o escribir la rama y escoger servicios o subdirectorios de frontend y backend. Mostrar la rama analizada y el SHA exacto. Mostrar el anexo cerrado inicialmente y solicitar diferencias al elegir las ramas de referencia.
+- Permitir pegar la URL, seleccionar o escribir la rama y escoger servicios o subdirectorios de frontend y backend. Mostrar la rama que se analizará antes de iniciar y el SHA exacto en el resultado. Mostrar el anexo cerrado inicialmente y solicitar diferencias al elegir las ramas de referencia.
 - Representar estados de acceso, progreso, cancelación y errores con mensajes traducidos. En web sin Application API con capacidad Git, explicar qué conexión habilita el análisis remoto y conservar disponible el flujo local que corresponda a esa instalación.
 - Cubrir de extremo a extremo la selección de un backend y un frontend, un monorepo, la comparación de ramas y la recuperación ante una rama inaccesible. Documentar alojamientos, límites y credenciales compatibles.
