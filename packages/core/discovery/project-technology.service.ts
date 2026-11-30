@@ -188,7 +188,8 @@ export async function inspectProjectTechnologies(
     const { usages } = await scanClientConsumption(index);
 
     for (const usage of usages) {
-      if (usage.unresolvedReason === "shadowed-client" || usage.unresolvedReason === "unresolved-alias") continue;
+      if (usage.unresolvedReason === "shadowed-client" || usage.unresolvedReason === "unresolved-alias" ||
+        usage.unresolvedReason === "uncertain-lifecycle") continue;
       const id = usage.evidence.recognizer;
       const { file } = usage.location;
       const group = owner(file);

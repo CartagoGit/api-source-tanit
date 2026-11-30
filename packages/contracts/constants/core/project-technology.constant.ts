@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { CLIENT_HTTP_MECHANISM_IDS, PROJECT_TECHNOLOGIES } from "./project-technology-registry.constant.js";
+import { CLIENT_HTTP_MECHANISM_IDS, CLIENT_HTTP_UNRESOLVED_REASONS, PROJECT_TECHNOLOGIES } from "./project-technology-registry.constant.js";
 
 export { CLIENT_HTTP_MECHANISMS, PROJECT_TECHNOLOGIES } from "./project-technology-registry.constant.js";
 export type { ClientHttpMechanism } from "./project-technology-registry.constant.js";
 
 export const ClientHttpMechanismSchema = z.enum(CLIENT_HTTP_MECHANISM_IDS);
+export const ClientUnresolvedReasonSchema = z.enum(CLIENT_HTTP_UNRESOLVED_REASONS);
 
 const TechnologyIdSchema = z.enum(Object.keys(PROJECT_TECHNOLOGIES) as (keyof typeof PROJECT_TECHNOLOGIES)[]);
 const TechnologyVersionSchema = z.discriminatedUnion("kind", [

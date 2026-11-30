@@ -91,6 +91,7 @@
   "clientUsage.reasons.parse-failed": "Tanit n’a pas pu analyser le code source.",
   "clientUsage.reasons.relative-url": "L’URL relative nécessite un chemin de base.",
   "clientUsage.reasons.shadowed-client": "Le nom du client HTTP est redéfini dans cette portée.",
+  "clientUsage.reasons.uncertain-lifecycle": "La séquence open/send n’a pas pu être confirmée.",
   "clientUsage.reasons.unknown-options": "Les options de la requête n’ont pas pu être résolues.",
   "clientUsage.reasons.unresolved-alias": "L’alias du client HTTP n’a pas pu être résolu.",
   "clientUsage.reasons.unsupported-call": "Cette forme d’appel HTTP n’est pas prise en charge.",

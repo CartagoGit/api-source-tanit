@@ -6,7 +6,7 @@ Tanit reads frontend source locally and reports the HTTP calls it can prove from
 
 | Source form | HTTP evidence covered | Verification boundary |
 | --- | --- | --- |
-| JavaScript and TypeScript | Direct Fetch, selected Axios calls and configured module receivers. Statically proved strings and constant expressions can supply paths. | Runtime URLs, substituted clients and unresolved aliases remain uncertain. |
+| JavaScript and TypeScript | Direct Fetch, selected Axios calls, native XMLHttpRequest with a proven open/send sequence, and configured module receivers. Statically proved strings and constant expressions can supply paths. | Runtime URLs, substituted clients and unresolved aliases remain uncertain. |
 | JSX and TSX | The same call analysis inside JavaScript or TypeScript expressions, including event callbacks. | The fixtures establish parser coverage. React and Solid runtime versions have separate compatibility boundaries. |
 | Angular component TypeScript | Instance members tied to an import of `@angular/common/http` through constructor injection or `inject()`. Explicit instance calls include verb methods and `request()`. | The receiver, method and URL need independent evidence. The fixtures exercise the receiver independently of component state. |
 | Angular external HTML | Direct named event calls on a proven `HttpClient` member when the template is linked to one component. | The Angular compiler under test is 20.3.30. Ambiguous ownership, unsupported expressions and changed source spans retain diagnostics. |
@@ -29,6 +29,7 @@ request and its response can be compared through the same route identity.
 - **Fetch.** The recognizer tests direct calls, literal and statically derived URLs and known options. The separately enabled request-contract comparison covers a literal JSON body with an explicit content type and a supported OpenAPI declaration.
 - **Axios.** Fixtures cover known ES imports, a verified CommonJS require, verb methods and explicit request configuration. A narrow, separately enabled response comparison covers an inline type argument on `get` and a supported OpenAPI response declaration. The call tests exercise the static API shapes they name.
 - **Configured client.** A declared receiver can prove a direct method call when its import matches the configured module or when it is an explicitly configured global with no local binding. The unresolved status preserves an alias or receiver the scanner cannot verify.
+- **XMLHttpRequest.** The analyzer checks a direct native constructor, its own `open(method, url)` and an adjacent `send()` on the same receiver. Dynamic values, reassigned receivers, intervening statements and callback-dependent sequences keep the result uncertain.
 - **Angular HttpClient.** Angular-owned receivers are recognized by provenance of the binding. AngularJS `$http` has separate service injection semantics and its own pending adapter.
 - **Pending validation.** Native XMLHttpRequest lifecycle, jQuery AJAX transports, AngularJS, Svelte, Astro, legacy Vue template bindings and further React, Solid and Angular version checks each have dedicated follow-up slices. JS or TS call forms inside already supported carriers continue to use the common recognizers.
 

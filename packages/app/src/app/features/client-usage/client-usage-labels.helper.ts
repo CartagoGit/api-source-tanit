@@ -23,6 +23,7 @@ export function clientUsageReasonLabel(i18n: I18nService, reason: ClientUnresolv
     case "invalid-url": return i18n.translate("clientUsage.reasons.invalid-url");
     case "relative-url": return i18n.translate("clientUsage.reasons.relative-url");
     case "dynamic-method": return i18n.translate("clientUsage.reasons.dynamic-method");
+    case "uncertain-lifecycle": return i18n.translate("clientUsage.reasons.uncertain-lifecycle");
     case "unknown-options": return i18n.translate("clientUsage.reasons.unknown-options");
     case "unsupported-template": return i18n.translate("clientUsage.reasons.unsupported-template");
     case "unsupported-script": return i18n.translate("clientUsage.reasons.unsupported-script");

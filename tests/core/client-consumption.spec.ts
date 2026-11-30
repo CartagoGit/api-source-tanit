@@ -28,6 +28,73 @@ async function scan(
 }
 
 describe("client consumption", () => {
+  it("proves a direct native XMLHttpRequest lifecycle with the open call as evidence", async () => {
+    const result = await scan({
+      "legacy.js": [
+        'const PATH = "/api/users";',
+        "var xhr = new XMLHttpRequest();",
+        'xhr.open("get", PATH, true);',
+        "xhr.send();",
+      ].join("\n"),
+      "modern.ts": [
+        "const xhr = new XMLHttpRequest();",
+        'xhr["open"]("POST", "/api/users");',
+        'xhr["send"]("literal body");',
+      ].join("\n"),
+    }, { backend: [
+      { method: "GET", uri: "/api/users" },
+      { method: "POST", uri: "/api/users" },
+    ] });
+    expect(result.usages).toMatchObject([
+      {
+        method: "GET", path: "/api/users", confidence: "medium",
+        location: { file: "legacy.js", line: 3, column: 0 },
+        evidence: { recognizer: "xml-http-request", callee: "xhr.open", staticUrl: "expression" },
+        correlation: { status: "matched" },
+      },
+      {
+        method: "POST", path: "/api/users", confidence: "high",
+        location: { file: "modern.ts", line: 2, column: 0 },
+        evidence: { recognizer: "xml-http-request", callee: "xhr.open", staticUrl: "literal" },
+        correlation: { status: "matched" },
+      },
+    ]);
+    expect(result.counts).toMatchObject({ resolved: 2, unresolved: 0 });
+  });
+
+  it.each([
+    ["reassigned", 'let xhr = new XMLHttpRequest(); xhr = other; xhr.open("GET", "/a"); xhr.send();', "uncertain-lifecycle"],
+    ["separate branch", 'const xhr = new XMLHttpRequest(); if (ready) xhr.open("GET", "/a"); xhr.send();', "uncertain-lifecycle"],
+    ["missing send", 'const xhr = new XMLHttpRequest(); xhr.open("GET", "/a");', "uncertain-lifecycle"],
+    ["callback send", 'const xhr = new XMLHttpRequest(); xhr.open("GET", "/a"); defer(() => xhr.send());', "uncertain-lifecycle"],
+    ["send first", 'const xhr = new XMLHttpRequest(); xhr.send(); xhr.open("GET", "/a");', "uncertain-lifecycle"],
+    ["side effect during send", 'const xhr = new XMLHttpRequest(); xhr.open("GET", "/a"); xhr.send(xhr.abort());', "uncertain-lifecycle"],
+    ["lexically shadowed", 'function run(XMLHttpRequest) { const xhr = new XMLHttpRequest(); xhr.open("GET", "/a"); xhr.send(); }', "shadowed-client"],
+    ["global override", 'window.XMLHttpRequest = Replacement; const xhr = new XMLHttpRequest(); xhr.open("GET", "/a"); xhr.send();', "shadowed-client"],
+    ["direct override", 'XMLHttpRequest = Replacement; const xhr = new XMLHttpRequest(); xhr.open("GET", "/a"); xhr.send();', "shadowed-client"],
+    ["dynamic method", 'const xhr = new XMLHttpRequest(); xhr.open(method, "/a"); xhr.send();', "dynamic-method"],
+    ["dynamic URL", 'const xhr = new XMLHttpRequest(); xhr.open("GET", target); xhr.send();', "dynamic-url"],
+    ["deferred option", 'const xhr = new XMLHttpRequest(); xhr.open("GET", "/a", maybeAbort()); xhr.send();', "unknown-options"],
+    ["forbidden method", 'const xhr = new XMLHttpRequest(); xhr.open("TRACE", "/a"); xhr.send();', "unsupported-call"],
+  ])("keeps %s XMLHttpRequest evidence unresolved", async (_name, source, reason) => {
+    const result = await scan({ "xhr.js": source }, { backend: [{ method: "GET", uri: "/a" }] });
+    expect(result.usages).toMatchObject([{
+      evidence: { recognizer: "xml-http-request" },
+      confidence: "low",
+      unresolvedReason: reason,
+      correlation: { status: "unknown", candidates: [] },
+    }]);
+    expect(result.counts).toMatchObject({ resolved: 0, unresolved: 1 });
+  });
+
+  it("does not infer XMLHttpRequest from unrelated or aliased receiver names", async () => {
+    const result = await scan({
+      "unrelated.js": 'const xhr = new Client(); xhr.open("GET", "/a"); xhr.send();',
+      "alias.js": 'const xhr = new XMLHttpRequest(); const alias = xhr; alias.open("GET", "/a"); alias.send();',
+    });
+    expect(result.usages).toEqual([]);
+  });
+
   it("recognizes JavaScript, TypeScript, JSX and TSX with static call evidence", async () => {
     const result = await scan({
       "main.js": 'fetch("https://api.example.test:8443/v1/items?q=2#part");',
