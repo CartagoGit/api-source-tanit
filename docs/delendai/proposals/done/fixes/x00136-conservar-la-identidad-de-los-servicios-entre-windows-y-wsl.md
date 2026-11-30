@@ -2,14 +2,14 @@
 id: x00136
 title: "Conservar la identidad de los servicios entre Windows y WSL"
 kind: fix
-status: review
+status: done
 type: proposal
 track: general
 date: 2026-11-30
-last-transition-id: ff4848b1-da6e-4913-a56c-cf3cc29d9a02
-last-correlation-id: ff4848b1-da6e-4913-a56c-cf3cc29d9a02
-last-transition-from: in-progress
-last-transition-at: 2026-11-30T15:11:09.825Z
+last-transition-id: 1dcfd04f-6f4c-4305-8204-5ee0067d9c92
+last-correlation-id: 1dcfd04f-6f4c-4305-8204-5ee0067d9c92
+last-transition-from: review
+last-transition-at: 2026-11-30T20:44:12.160Z
 shipped-in:
   - "a9b042a0205f271bfe66b1a8d9685621766153c9"
 ---
