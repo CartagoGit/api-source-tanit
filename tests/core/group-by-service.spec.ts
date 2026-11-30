@@ -17,7 +17,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { deriveServiceId, groupByService } from "../../packages/core/discovery/group-by-service.helper.js";
+import { deriveServiceId, groupByService, legacyServiceIds } from "../../packages/core/discovery/group-by-service.helper.js";
 import type { IProjectMatch, ParsedRoute } from "../../packages/contracts/interfaces/core/scanner.interface.js";
 
 function match(
@@ -50,16 +50,29 @@ describe("deriveServiceId", () => {
     expect(deriveServiceId(match("express", "/repo", "apps/api"))).toBe("apps_api");
   });
 
-  it("falls back to framework@projectRoot without frameworkSearchRoot", () => {
-    expect(deriveServiceId(match("nestjs", "/repo"))).toBe("nestjs_repo");
+  it("keeps the root service identity across paths and platforms", () => {
+    for (const root of ["/repo", "/mnt/c/work/new-name", "C:\\work\\new-name"]) {
+      expect(deriveServiceId(match("nestjs", root))).toBe("root__service-nestjs");
+    }
+  });
+
+  it("recovers historic WSL and Windows IDs for the same service", () => {
+    for (const root of ["/mnt/c/work/api", "C:\\work\\api"]) {
+      expect(legacyServiceIds(match("openapi", root))).toEqual(expect.arrayContaining([
+        "openapi_mnt_c_work_api", "openapi_C_work_api",
+      ]));
+    }
   });
 
   it("normalizes characters outside [A-Za-z0-9_-]", () => {
-    expect(deriveServiceId(match("express", "/repo", "apps/api v2!"))).toBe("apps_api_v2");
+    expect(deriveServiceId(match("express", "/repo", "apps/api v2!"))).toBe("apps_api__000020v2__000021");
   });
 
-  it("returns 'default' when normalization leaves the string empty", () => {
-    expect(deriveServiceId(match("express", "/repo", "!!!"))).toBe("default");
+  it("preserves paths that previously normalized to the same identifier", () => {
+    expect(deriveServiceId(match("express", "/repo", "!!!"))).not.toBe(
+      deriveServiceId(match("express", "/repo", "???")),
+    );
+    expect(deriveServiceId(match("express", "/repo", "apps\\api"))).toBe("apps_api");
   });
 
   it("two workspaces with the same frameworkSearchRoot collide on id (intentional)", () => {
@@ -70,6 +83,24 @@ describe("deriveServiceId", () => {
 });
 
 describe("groupByService", () => {
+  it("keeps both routes when the previous workspace IDs were ambiguous", () => {
+    const nested = match("express", "/repo", "apps/api");
+    const literal = match("express", "/repo", "apps_api");
+    const graph = groupByService({
+      matches: [nested, literal],
+      detectedMonorepo: true,
+      routesByMatch: new Map([
+        [deriveServiceId(nested), [route("GET", "/nested")]],
+        [deriveServiceId(literal), [route("GET", "/literal")]],
+      ]),
+    });
+    expect(new Set(graph.services.map(({ serviceId }) => serviceId)).size).toBe(2);
+    expect(graph.services.map(({ serviceId }) => serviceId)).not.toContain("apps_api");
+    expect(graph.services.map(({ endpoints }) => endpoints.map(({ uri }) => uri))).toEqual([
+      ["/nested"], ["/literal"],
+    ]);
+  });
+
   it("produces a one-service graph when the project is not a monorepo", () => {
     const m = match("express", "/repo/apps/api", "apps/api");
     const graph = groupByService({
@@ -223,13 +254,13 @@ describe("groupByService", () => {
     const graph = groupByService({
       matches: [match("express", "/repo"), match("graphql", "/repo")],
       routesByMatch: new Map([
-        ["express_repo", [route("GET", "/users")]],
-        ["graphql_repo", [route("POST", "/graphql")]],
+        ["root__service-express", [route("GET", "/users")]],
+        ["root__service-graphql", [route("POST", "/graphql")]],
       ]),
       detectedMonorepo: false,
     });
     expect(graph.services).toHaveLength(1);
-    expect(graph.services[0]?.serviceId).toBe("repo");
+    expect(graph.services[0]?.serviceId).toBe("root__service");
     expect(graph.services[0]?.frameworks).toEqual(["express", "graphql"]);
     // La suma de las rutas de ambos frameworks debe aparecer en el
     // descriptor único. Antes del fix daba 0; tras el fix, 2.
@@ -246,8 +277,8 @@ describe("groupByService", () => {
     const graph = groupByService({
       matches: [match("express", "/repo"), match("graphql", "/repo")],
       routesByMatch: new Map([
-        ["express_repo", [route("GET", "/health")]],
-        ["graphql_repo", [route("GET", "/health")]],
+        ["root__service-express", [route("GET", "/health")]],
+        ["root__service-graphql", [route("GET", "/health")]],
       ]),
       detectedMonorepo: false,
     });
@@ -263,8 +294,8 @@ describe("groupByService", () => {
     const graph = groupByService({
       matches: [match("express", "/repo"), match("graphql", "/repo")],
       routesByMatch: new Map([
-        ["express_repo", [route("GET", "/a"), route("GET", "/b")]],
-        ["graphql_repo", []],
+        ["root__service-express", [route("GET", "/a"), route("GET", "/b")]],
+        ["root__service-graphql", []],
       ]),
       detectedMonorepo: false,
     });
