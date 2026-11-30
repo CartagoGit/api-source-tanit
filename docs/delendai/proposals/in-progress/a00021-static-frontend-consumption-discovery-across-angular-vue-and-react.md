@@ -33,6 +33,7 @@ shipped-in:
   - "17571de1e02e9f4379bb6fcdb65bccf92103019f"
   - "a2f8c8c87db248e722e22c0809a144c529e7f58c"
   - "aab6f91bc7de2083a0da6c3748c253ee8f94c92e"
+  - "7eacc0df6f0115d7b6f8bcc63ffcf56286321ee6"
 ---
 
 # a00021 — Static frontend consumption discovery across Angular, Vue, and React
@@ -382,14 +383,16 @@ coverage in `integrations/delendai/tests/integration/client-workspace.tool.spec.
 - review-log: approved by openai-gpt-5.6-luna — verified at aab6f91bc7de, validate exit 0 and tests 150/150 claimed, no recorded run cited; acceptance 3/3: (1) ed6064d4 source review; /tmp/tanit30-s22-focused.log 34/34; /tmp/tanit30-s22-brand-proof.json proved=true (2) ed6064d4 source review; /tmp/tanit30-s22-focused.log 34/34; /tmp/tanit30-s22-brand-browser.json call=true service=true endpoint=true (3) /tmp/tanit30-s22-brand-browser.json carrier=http project=true service=true endpoint=true call=true keyboard=true mobileFits=true reducedMotion=true deepLinkRel… — Independent review at exact merged PR #284 head aab6f91bc7de2083a0da6c3748c253ee8f94c92e; implementation source ed6064d4427318a26c85d948e034c6be45f4662b. AngularJS text fallback is accepted as instructed; native viewport/reduced-motion null flags remain unclaimed.
 
 ### S23 — Recognize native XMLHttpRequest calls
-- **Status**: review
+- **Status**: done
 - **Files**: shared frontend call recognizer and native XMLHttpRequest fixtures.
 - **Gate**: positive, shadowing and lifecycle fixtures plus `bun run validate`
 - **Acceptance**:
   - Report a static method and URL when a native XMLHttpRequest instance and its open/send sequence can be proved.
   - Keep reassigned receivers, uncertain sequencing and dynamic method or URL values unresolved.
-- review-state: in_review
+- review-state: done
 - review-implementer: openai-gpt-6.2-sol
+- review-reviewer: openai-gpt-5.6-luna
+- review-log: approved by openai-gpt-5.6-luna — verified at 7eacc0df6f01, validate exit 0 and tests 57/57 claimed, no recorded run cited; acceptance 2/2: (1) implementation source 8b17e679; /tmp/tanit30-s23-final-proof.json proved=true; /tmp/tanit30-s23-final-focused.log 57/57; /tmp/tanit30-s23-wire.json parity=true… (2) source review 8b17e679; focused 57/57 includes reassignment/sequence/dynamic fixtures; /tmp/tanit30-s23-wire.json verdicts include unknown; /tmp/tanit30-s23-fi… — Independent review at exact merged PR #286 head 7eacc0df6f0115d7b6f8bcc63ffcf56286321ee6; implementation source 8b17e67961eea26199bb4374ca8d560404f6bc45. No material source or transport-contract issue found. Reused /tmp/tanit30-s23-final-integration.log 162/162 with typecheck, /tmp/tanit30-s23-wire.json CLI/Application API/stable MCP parity, Chromium HTTP receipt, CI validate 46328681703 success. Native optional viewport/reduced-motion flags were not claimed.
 
 ### S24 — Verify AngularJS HTTP service calls
 - **Status**: pending
