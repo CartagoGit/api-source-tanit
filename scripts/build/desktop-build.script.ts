@@ -34,11 +34,12 @@
  * falla con «resource path ... doesn't exist» y nadie sabe por qué: el
  * fichero está, pero donde Tauri no lo busca.
  */
+import { spawn } from "node:child_process";
 import { copyFile, mkdir, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { REPO_ROOT, CLI_ENTRYPOINT } from "../helpers/root.helper.js";
+import { CLI_ENTRYPOINT, DIST_DIR, REPO_ROOT } from "../helpers/root.helper.js";
 import { CLI_VERSION } from "../../packages/contracts/constants/cli/cli-version.constant.js";
 import {
   DESKTOP_PLATFORMS,
@@ -47,6 +48,13 @@ import {
 
 /** Dónde vive el proyecto de la ventana. */
 const DESKTOP = join(REPO_ROOT, "packages", "desktop");
+const WINDOWS_PORTABLE = join(DIST_DIR, "desktop", "windows");
+
+/** The GUI needs its sidecar to open projects and display their APIs. */
+export function findPortableWindowsApp(directory: string): string | undefined {
+  const app = join(directory, "Tanit.exe");
+  return existsSync(app) && existsSync(join(directory, "apisrc.exe")) ? app : undefined;
+}
 
 /** La plataforma que corresponde a esta máquina. */
 function plataformaActual(): IDesktopPlatform | undefined {
@@ -81,6 +89,24 @@ async function ejecutar(cmd: string[], cwd: string): Promise<void> {
   if (code !== 0) {
     throw new Error(`\`${cmd.join(" ")}\` failed (exit ${code}).`);
   }
+}
+
+function launchWindowsApp(app: string): Promise<void> {
+  // WSL's interop process can keep the shell attached even after WebView2 exits.
+  return new Promise((resolve, reject) => {
+    const options = {
+      cwd: WINDOWS_PORTABLE,
+      detached: true,
+      stdio: "ignore",
+      windowsHide: true,
+    } as const;
+    const child = spawn(app, [], options);
+    child.once("error", reject);
+    child.once("spawn", () => {
+      child.unref();
+      resolve();
+    });
+  });
 }
 
 /**
@@ -124,8 +150,29 @@ function resolverPlataforma(argv: string[]): IDesktopPlatform {
 async function main(): Promise<number> {
   try {
     const argv = process.argv.slice(2);
-    const objetivo = resolverPlataforma(argv);
     const portable = argv.includes("--portable");
+    const launch = argv.includes("--launch");
+    if (launch) {
+      const platformIndex = argv.indexOf("--platform");
+      if (!portable || platformIndex === -1 || argv[platformIndex + 1] !== "windows") {
+        throw new Error("Use bun run ui:binary:windows to open the Windows desktop app.");
+      }
+      const wsl = process.platform === "linux" && Boolean(process.env.WSL_INTEROP || process.env.WSL_DISTRO_NAME);
+      if (process.platform === "win32" || wsl) {
+        const app = findPortableWindowsApp(WINDOWS_PORTABLE);
+        if (app) {
+          await launchWindowsApp(app);
+          return 0;
+        }
+      }
+      if (wsl) {
+        throw new Error(
+          `Tanit.exe and apisrc.exe are required together in ${WINDOWS_PORTABLE}.\n` +
+          "Build the pair from Windows with bun run desktop:portable:windows.",
+        );
+      }
+    }
+    const objetivo = resolverPlataforma(argv);
     if (portable && process.platform !== "win32") {
       throw new Error("The portable desktop build requires a Windows toolchain.");
     }
@@ -179,12 +226,12 @@ async function main(): Promise<number> {
     if (portable) {
       const app = join(targetDir, "release", "tanit-desktop.exe");
       if (!existsSync(app)) throw new Error(`The Windows application did not appear at ${app}`);
-      const output = join(REPO_ROOT, "dist", "desktop", "windows");
-      await mkdir(output, { recursive: true });
-      await copyFile(sidecar, join(output, "apisrc.exe"));
-      const executable = join(output, "Tanit.exe");
+      await mkdir(WINDOWS_PORTABLE, { recursive: true });
+      await copyFile(sidecar, join(WINDOWS_PORTABLE, "apisrc.exe"));
+      const executable = join(WINDOWS_PORTABLE, "Tanit.exe");
       await copyFile(app, executable);
       console.log(`\n✔ Open ${executable}`);
+      if (launch) await launchWindowsApp(executable);
       return 0;
     }
 
