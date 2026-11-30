@@ -382,12 +382,14 @@ coverage in `integrations/delendai/tests/integration/client-workspace.tool.spec.
 - review-log: approved by openai-gpt-5.6-luna — verified at aab6f91bc7de, validate exit 0 and tests 150/150 claimed, no recorded run cited; acceptance 3/3: (1) ed6064d4 source review; /tmp/tanit30-s22-focused.log 34/34; /tmp/tanit30-s22-brand-proof.json proved=true (2) ed6064d4 source review; /tmp/tanit30-s22-focused.log 34/34; /tmp/tanit30-s22-brand-browser.json call=true service=true endpoint=true (3) /tmp/tanit30-s22-brand-browser.json carrier=http project=true service=true endpoint=true call=true keyboard=true mobileFits=true reducedMotion=true deepLinkRel… — Independent review at exact merged PR #284 head aab6f91bc7de2083a0da6c3748c253ee8f94c92e; implementation source ed6064d4427318a26c85d948e034c6be45f4662b. AngularJS text fallback is accepted as instructed; native viewport/reduced-motion null flags remain unclaimed.
 
 ### S23 — Recognize native XMLHttpRequest calls
-- **Status**: pending
+- **Status**: review
 - **Files**: shared frontend call recognizer and native XMLHttpRequest fixtures.
 - **Gate**: positive, shadowing and lifecycle fixtures plus `bun run validate`
 - **Acceptance**:
   - Report a static method and URL when a native XMLHttpRequest instance and its open/send sequence can be proved.
   - Keep reassigned receivers, uncertain sequencing and dynamic method or URL values unresolved.
+- review-state: in_review
+- review-implementer: openai-gpt-6.2-sol
 
 ### S24 — Verify AngularJS HTTP service calls
 - **Status**: pending
