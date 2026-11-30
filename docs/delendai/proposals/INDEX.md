@@ -7,6 +7,7 @@ any change will be detected by `bun run lint:proposals` and rejected.
 
 | id | kind | path |
 | --- | --- | --- |
+| `x00136` | `fix` | [`ready/fixes/x00136-conservar-la-identidad-de-los-servicios-entre-windows-y-wsl.md`](ready/fixes/x00136-conservar-la-identidad-de-los-servicios-entre-windows-y-wsl.md) |
 
 ## Bloqueadas
 
