@@ -2,10 +2,14 @@
 id: x00136
 title: "Conservar la identidad de los servicios entre Windows y WSL"
 kind: fix
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-11-30
+last-transition-id: 526d8445-f3d4-4883-8771-318b4d829afe
+last-correlation-id: 526d8445-f3d4-4883-8771-318b4d829afe
+last-transition-from: ready
+last-transition-at: 2026-11-30T14:53:32.060Z
 ---
 
 # x00136 — Conservar la identidad de los servicios entre Windows y WSL
