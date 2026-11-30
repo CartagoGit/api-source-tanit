@@ -30,10 +30,9 @@ const runDoctor = vi.hoisted(() =>
 
 vi.mock("node:child_process", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:child_process")>();
-  const { promisify } = await import("node:util");
   return {
     ...actual,
-    execFile: Object.assign(vi.fn(), { [promisify.custom]: runDoctor }),
+    execFile: Object.assign(vi.fn(), { [Symbol.for("nodejs.util.promisify.custom")]: runDoctor }),
   };
 });
 

@@ -538,11 +538,12 @@ async function doctorReport(): Promise<string | undefined> {
   // mediante --workspace mantiene la consulta separada de ese arranque.
   const cwd = await mkdtemp(resolve(tmpdir(), "tanit-work-doctor-")).catch(() => undefined);
   if (cwd === undefined) return undefined;
+  const options = { cwd, timeout: 15_000, maxBuffer: 32 * 1024 * 1024 };
   try {
     const { stdout } = await execFileAsync(
       "delendai",
       [`--workspace=${REPO_ROOT}`, "--json", "work", "doctor"],
-      { cwd, timeout: 15_000, maxBuffer: 32 * 1024 * 1024 },
+      options,
     );
     return stdout;
   } catch (error) {
