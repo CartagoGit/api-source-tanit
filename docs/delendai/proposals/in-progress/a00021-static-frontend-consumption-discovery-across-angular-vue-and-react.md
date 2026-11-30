@@ -421,13 +421,15 @@ coverage in `integrations/delendai/tests/integration/client-workspace.tool.spec.
 - review-log: approved by openai-gpt-5.6-luna — verified at f03683d9d2e5, validate exit 0 and tests 82/82 claimed, no recorded run cited — Independent S25 review at merged PR #291 base fdcbaa5413c276e3e3d5c6baa6afe715d3fb9f68; exact proved source f03683d9d2e538de2e002c0ae5c9a4ce98fbe7cd and submitted head 759476cddf80f54a688f0f105a8fc8658722781e. Prior source audit found no material blocker.
 
 ### S26 — Verify Svelte component source forms
-- **Status**: pending
+- **Status**: review
 - **Files**: `package.json`, `bun.lock`, `packages/contracts/interfaces/core/client-consumption.interface.ts`, `packages/core/discovery/client-consumption.service.ts`, `packages/core/language-frontends/typescript/client-consumption.helper.ts`, `packages/core/language-frontends/typescript/svelte-client-consumption.parser.ts`, `packages/core/language-frontends/typescript/vue-client-consumption.parser.ts`, `tests/core/client-consumption.spec.ts`, `tests/e2e/client-usage.test.ts`, `docs/CLIENT-COVERAGE.md`, `docs/API.md`.
 - **Gate**: version-pinned Svelte fixtures, exact locations and canonical report parity plus `bun run validate`
 - acceptance:
   - "Analyze Svelte 4 and 5 module and instance script forms with existing JS and TS recognizers while retaining exact component source offsets."
   - "Preserve module-import visibility and shadowing. Keep cross-block values without proof, dynamically scoped markup and external scripts uncertain."
   - "Verify equivalent static reports from CLI, Application API and MCP with version-pinned component syntax and backend correlation."
+- review-state: in_review
+- review-implementer: openai-gpt-6.2-sol
 
 ### S27 — Verify Astro frontmatter and component scripts
 - **Status**: pending
