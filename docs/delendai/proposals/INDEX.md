@@ -7,6 +7,7 @@ any change will be detected by `bun run lint:proposals` and rejected.
 
 | id | kind | path |
 | --- | --- | --- |
+| `f00026` | `feat` | [`ready/feats/f00026-analizar-repositorios-git-remotos-y-comparar-ramas.md`](ready/feats/f00026-analizar-repositorios-git-remotos-y-comparar-ramas.md) |
 
 ## Bloqueadas
 
