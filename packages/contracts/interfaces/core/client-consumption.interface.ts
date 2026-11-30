@@ -27,11 +27,15 @@ export type IClientResponseExpectation = ReadonlyMap<string, {
   readonly accepts: readonly ClientResponseType[];
 }>;
 
-/** One independently parsed inline block and its coordinates in the Vue component. */
-export interface IVueClientScript {
+/** One independently parsed inline script and its coordinates in the source component. */
+export interface IClientScriptBlock {
   readonly ast: unknown;
-  readonly setup: boolean;
   readonly mapLocation: (location: ILocation) => ILocation;
+}
+
+/** One Vue script and its module or setup role. */
+export interface IVueClientScript extends IClientScriptBlock {
+  readonly setup: boolean;
 }
 
 export interface IClientConsumptionOptions {

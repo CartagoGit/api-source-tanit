@@ -3,6 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { run } from "../../packages/cli/cli.script";
+import { dispatch } from "../../packages/core/application-api/dispatcher.js";
+import { buildRegistry } from "../../packages/core/application-api/handlers.js";
+import { defaultOrchestrator } from "../../packages/frameworks/framework.registry.js";
 import { CLI_ENTRYPOINT } from "../../scripts/helpers/root.helper";
 import { runProcess } from "../helpers/run-process";
 
@@ -114,6 +117,37 @@ describe("apisrc client-usage", () => {
           method: "GET", path: "/items", evidence: { recognizer: "jquery-ajax" }, correlation: { status: "matched" },
         }],
       });
+    } finally {
+      await rm(frontend, { recursive: true, force: true });
+    }
+  });
+
+  test("returns the same Svelte evidence through the CLI and Application API", async () => {
+    const frontend = await mkdtemp(join(tmpdir(), "tanit-svelte-cli-"));
+    try {
+      await writeFile(join(frontend, "Items.svelte"), [
+        '<script lang="ts">',
+        'const target: string = "/items";',
+        'fetch(target);',
+        '</script>',
+        '<button onclick={() => fetch("/unverified")}>Load</button>',
+      ].join("\n"));
+      const backendRoot = join(workspace, "backend");
+      const { code, stdout, stderr } = await runClientUsage([
+        "--project-root", frontend, "--backend-root", backendRoot, "--format=json",
+      ]);
+      expect(code, stderr).toBe(0);
+      const report = JSON.parse(stdout);
+      expect(report).toMatchObject({
+        usages: [{ method: "GET", path: "/items", location: { file: "Items.svelte", line: 3 },
+          correlation: { status: "matched" } }],
+        diagnostics: [{ file: "Items.svelte", reason: "unsupported-template" }],
+      });
+      const application = await dispatch(buildRegistry(), "client-usage", {
+        projectRoot: frontend, backendRoot,
+      }, { caller: "desktop", orchestrator: defaultOrchestrator() });
+      expect(application.ok).toBe(true);
+      if (application.ok) expect(JSON.parse(JSON.stringify(application.value))).toEqual(report);
     } finally {
       await rm(frontend, { recursive: true, force: true });
     }

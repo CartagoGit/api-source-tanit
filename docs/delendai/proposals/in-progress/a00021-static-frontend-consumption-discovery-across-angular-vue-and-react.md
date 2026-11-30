@@ -422,11 +422,12 @@ coverage in `integrations/delendai/tests/integration/client-workspace.tool.spec.
 
 ### S26 — Verify Svelte component source forms
 - **Status**: pending
-- **Files**: Svelte source carrier and fixtures for JS, TS and component scopes.
+- **Files**: `package.json`, `bun.lock`, `packages/contracts/interfaces/core/client-consumption.interface.ts`, `packages/core/discovery/client-consumption.service.ts`, `packages/core/language-frontends/typescript/client-consumption.helper.ts`, `packages/core/language-frontends/typescript/svelte-client-consumption.parser.ts`, `packages/core/language-frontends/typescript/vue-client-consumption.parser.ts`, `tests/core/client-consumption.spec.ts`, `tests/e2e/client-usage.test.ts`, `docs/CLIENT-COVERAGE.md`, `docs/API.md`.
 - **Gate**: version-pinned Svelte fixtures, exact locations and canonical report parity plus `bun run validate`
-- **Acceptance**:
-  - Analyze supported script forms with the existing JS/TS recognizers and retain source locations in the component.
-  - Verify any supported markup event form against the corresponding compiler version and keep generated or ambiguous scopes unresolved.
+- acceptance:
+  - "Analyze Svelte 4 and 5 module and instance script forms with existing JS and TS recognizers while retaining exact component source offsets."
+  - "Preserve module-import visibility and shadowing. Keep cross-block values without proof, dynamically scoped markup and external scripts uncertain."
+  - "Verify equivalent static reports from CLI, Application API and MCP with version-pinned component syntax and backend correlation."
 
 ### S27 — Verify Astro frontmatter and component scripts
 - **Status**: pending

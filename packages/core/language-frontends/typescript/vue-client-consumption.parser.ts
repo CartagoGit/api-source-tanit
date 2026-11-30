@@ -6,23 +6,11 @@ import type {
 } from "../../../contracts/interfaces/core/client-consumption.interface.js";
 import type { AstCapableLanguage } from "../../../contracts/interfaces/core/index.interface.js";
 import { parseAst } from "../../index/ast-cache.service.js";
-import { offsetToPosition } from "../../language-ir/scanner-bridge.helper.js";
-import { scanVueClientScripts } from "./client-consumption.helper.js";
+import { clientScriptLocation, scanVueClientScripts } from "./client-consumption.helper.js";
 
 function attribute(node: ElementNode, name: string): AttributeNode | undefined {
   return node.props.find((prop): prop is AttributeNode =>
     prop.type === NodeTypes.ATTRIBUTE && prop.name === name);
-}
-
-function sourceMapper(source: string, file: string, offset: number): IVueClientScript["mapLocation"] {
-  const base = offsetToPosition(source, offset);
-  return ({ line, column, start, end }) => ({
-    file,
-    line: base.line + line - 1,
-    column: line === 1 ? base.column + column : column,
-    start: start === undefined ? undefined : offset + start,
-    end: end === undefined ? undefined : offset + end,
-  });
 }
 
 function readTemplateEvents(
@@ -59,7 +47,7 @@ function readTemplateEvents(
         continue;
       }
       const ast = parseAst({ source: exp.content, language, relPath: `${file}.${extension}` });
-      if (ast) events.push({ ast, mapLocation: sourceMapper(source, file, start) });
+      if (ast) events.push({ ast, mapLocation: clientScriptLocation(source, file, start) });
       else partial = true;
     }
     for (const child of node.children) walk(child);
@@ -126,7 +114,7 @@ export function scanVueClientSource(
       if (!ast) throw new SyntaxError("Invalid Vue script content");
       parsed.push({
         ast, setup: attribute(block, "setup") !== undefined,
-        mapLocation: sourceMapper(source, file, content.start.offset),
+        mapLocation: clientScriptLocation(source, file, content.start.offset),
       });
     }
     const template = readTemplateEvents(templates[0], source, file, language, lang);
