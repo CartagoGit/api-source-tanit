@@ -185,6 +185,9 @@ async function handleFetch(
   // Alias for the ambient `IFetchResponse` declared in
   // `runtime.d.ts`. Avoids re-importing a non-module file.
   const { pathname } = new URL(request.url);
+  const { staticDir } = options;
+  const readStaticAsset = options.staticAssetReader ??
+    (staticDir === undefined ? undefined : (path: string) => readAsset(staticDir, path));
   const rejectedOrigin = request.headers.get("origin");
   const sameOrigin = rejectedOrigin === null || rejectedOrigin === browserOrigin;
 
@@ -206,7 +209,7 @@ async function handleFetch(
   // a JSON payload would leave the browser looking at a JSON file
   // instead of the page. `/health` always answers, because that is
   // what a health check asks for.
-  if (request.method === "GET" && (pathname === "/health" || (pathname === "/" && options.staticDir === undefined))) {
+  if (request.method === "GET" && (pathname === "/health" || (pathname === "/" && readStaticAsset === undefined))) {
     return Response.json({ ok: true, bridge: "application-api" });
   }
 
@@ -216,12 +219,12 @@ async function handleFetch(
   // for `POST /api` with a **relative** path, and a relative path
   // means "the origin that served me". Splitting them across two
   // ports would make every call cross-origin.
-  if (options.staticDir !== undefined && request.method === "GET") {
+  if (readStaticAsset !== undefined && request.method === "GET") {
     const navigation = /^\/[a-z][a-z-]*\/?$/.test(pathname) && !/^\/(?:api|assets)\/?$/.test(pathname);
     const file = pathname.split("/").some((segment) => segment.startsWith("."))
       ? "outside-root"
-      : await readAsset(options.staticDir, pathname);
-    const asset = file === null && navigation ? await readAsset(options.staticDir, "/") : file;
+      : await readStaticAsset(pathname);
+    const asset = file === null && navigation ? await readStaticAsset("/") : file;
     if (asset !== null && asset !== "outside-root") {
       const body = asset.isPage ? plantToken(new TextDecoder().decode(asset.contents), token, "html") : asset.contents;
       return new Response(body, {

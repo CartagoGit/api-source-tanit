@@ -23,3 +23,11 @@ export interface IAsset {
 
 /** A missing file may fall back to the SPA. A refused path may not. */
 export type StaticAssetRead = IAsset | "outside-root" | null;
+/** Reads responses from a host-provided static source. */
+export type StaticAssetReader = (pathname: string) => Promise<StaticAssetRead>;
+
+/** An entry in the standalone executable's immutable asset manifest. */
+export interface IEmbeddedStaticFile {
+  readonly name: string;
+  arrayBuffer(): Promise<ArrayBuffer>;
+}

@@ -41,7 +41,9 @@
 import { readFile, stat } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 
-import type { StaticAssetRead, TokenTarget } from "../../contracts/interfaces/core/static-asset.interface.js";
+import type {
+  IAsset, IEmbeddedStaticFile, StaticAssetRead, StaticAssetReader, TokenTarget,
+} from "../../contracts/interfaces/core/static-asset.interface.js";
 import { ensureInside } from "../helpers/path-containment.helper.js";
 
 /** Content type by file extension, for the handful we serve. */
@@ -65,6 +67,37 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
   ".wasm": "application/wasm",
 };
 
+function assetName(pathname: string): string {
+  return pathname === "/" ? "index.html" : pathname.slice(1);
+}
+
+function describeAsset(name: string, contents: Uint8Array<ArrayBuffer>): IAsset {
+  return {
+    contents,
+    type: CONTENT_TYPES[extname(name).toLowerCase()] ?? "application/octet-stream",
+    isPage: name === "index.html",
+  };
+}
+
+/** Reads only named blobs from the executable's immutable asset manifest. */
+export function createEmbeddedAssetReader(
+  directory: string,
+  files: readonly IEmbeddedStaticFile[],
+): StaticAssetReader | undefined {
+  const prefix = `${directory}/`;
+  const entries = new Map<string, IEmbeddedStaticFile>();
+  for (const file of files) {
+    const name = file.name.replaceAll("\\", "/");
+    if (name.startsWith(prefix)) entries.set(name.slice(prefix.length), file);
+  }
+  if (!entries.has("index.html")) return undefined;
+  return async (pathname) => {
+    const name = assetName(pathname);
+    const file = entries.get(name);
+    return file ? describeAsset(name, new Uint8Array(await file.arrayBuffer())) : null;
+  };
+}
+
 /**
  * Whether `pathname` stays inside `directory`.
  *
@@ -76,8 +109,7 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
  */
 export function isInsideRoot(directory: string, pathname: string): boolean {
   const root = resolve(directory);
-  const relative =
-    pathname === "/" || pathname === "/index.html" ? "index.html" : pathname.slice(1);
+  const relative = assetName(pathname);
   const file = resolve(root, relative);
   return file === root || file.startsWith(`${root}${sep}`);
 }
@@ -100,7 +132,7 @@ export async function readAsset(
 ): Promise<StaticAssetRead> {
   if (!isInsideRoot(directory, pathname)) return "outside-root";
   const root = resolve(directory);
-  const relative = pathname === "/" || pathname === "/index.html" ? "index.html" : pathname.slice(1);
+  const relative = assetName(pathname);
   const file = resolve(root, relative);
   try {
     const contained = await ensureInside(root, file);
@@ -110,11 +142,7 @@ export async function readAsset(
     const contents = bytes.buffer instanceof ArrayBuffer
       ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
       : new Uint8Array(bytes);
-    return {
-      contents,
-      type: CONTENT_TYPES[extname(relative).toLowerCase()] ?? "application/octet-stream",
-      isPage: relative === "index.html",
-    };
+    return describeAsset(relative, contents);
   } catch {
     return null;
   }

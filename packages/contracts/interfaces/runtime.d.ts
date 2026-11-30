@@ -493,6 +493,8 @@ declare const __dirname: string;
 declare const Bun: {
   /** Standard input stream, used by the interactive assistant. */
   readonly stdin: { stream(): AsyncIterable<Uint8Array> };
+  /** Files from the immutable asset manifest of a standalone executable. */
+  readonly embeddedFiles?: readonly import("./core/static-asset.interface.js").IEmbeddedStaticFile[];
   spawn(
     command: string[],
     options?: {

@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 486 símbolos en 196 módulos.
+> 487 símbolos en 196 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -5850,6 +5850,12 @@ export function operationIdFor( transport: Transport, context: IOperationIdConte
 ```
 
 ### `packages/core/transport/static-asset.server.ts`
+
+#### `createEmbeddedAssetReader`
+
+```ts
+export function createEmbeddedAssetReader( directory: string, files: readonly IEmbeddedStaticFile[], ): StaticAssetReader | undefined
+```
 
 #### `isInsideRoot`
 
