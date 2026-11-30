@@ -1,4 +1,4 @@
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
@@ -86,6 +86,39 @@ describe("client-usage Application API", () => {
       value: await analyzeClientProjects({ projectRoot }, orchestrator),
     });
     expect(result.ok && result.value.operationsWithoutConfirmedConsumer).toBeUndefined();
+  });
+
+  test("resolves a legacy absolute service ID and reports the canonical service identity", async () => {
+    const canonicalRoot = await realpath(backendRoot);
+    const oldId = (`openapi@${canonicalRoot}`).replace(/[^A-Za-z0-9_-]/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
+    const result = await dispatch(registry, "client-links", {
+      frontends: [{ root: projectRoot, aliases: [{ receiver: "http", source: "./transport" }] }],
+      links: [{ frontendRoot: projectRoot, backendRoot, serviceId: oldId }],
+    }, { caller: "desktop", orchestrator });
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: { frontends: [{ backends: [{ serviceId: "root__service-openapi" }] }] },
+    });
+  });
+
+  test("keeps folders with an ambiguous legacy ID separate", async () => {
+    const shared = join(root, "ambiguous-backend");
+    await mkdir(shared);
+    await writeFile(join(shared, "package.json"), JSON.stringify({ workspaces: ["apps/api", "apps_api"] }));
+    for (const [folder, name] of [["apps/api", "nested-api"], ["apps_api", "literal-api"]] as const) {
+      const service = join(shared, folder);
+      await cp(smokeFixtureDir("openapi"), service, { recursive: true });
+      await writeFile(join(service, "package.json"), JSON.stringify({ name }));
+    }
+    const result = await dispatch(registry, "client-links", {
+      frontends: [{ root: projectRoot }],
+      links: [{ frontendRoot: projectRoot, backendRoot: shared, serviceId: "apps_api" }],
+    }, { caller: "desktop", orchestrator });
+    expect(result).toMatchObject({
+      ok: false,
+      error: { message: expect.stringContaining('Legacy backend service "apps_api" is ambiguous') },
+    });
   });
 
   test.each([

@@ -26,6 +26,7 @@ import { compareJsonRequestBody, compareJsonResponseBody } from "../schema/json-
 import { correlateClientUsageLinks } from "./client-correlation.helper.js";
 import { scanClientConsumption } from "./client-consumption.service.js";
 import { generateCollections } from "./generation.pipeline.js";
+import { legacyServiceIds } from "./group-by-service.helper.js";
 import { detectMonorepo } from "./monorepo-detector.helper.js";
 import { inspectProjectTechnologies } from "./project-technology.service.js";
 
@@ -225,23 +226,34 @@ export async function analyzeClientProjectLinks(
 
   const cachedSnapshot = input.compareRequestBodies || input.compareResponseBodies ? undefined : snapshot;
   const snapshotRoot = cachedSnapshot && await resolveDirectory(cachedSnapshot.projectRoot, "Backend");
-  const catalogs = new Map<string, Map<string, readonly IClientBackendOperation[]>>();
+  const catalogs = new Map<string, {
+    services: Map<string, readonly IClientBackendOperation[]>;
+    legacyIds: Map<string, Set<string>>;
+  }>();
   const declarations = new WeakMap<IClientBackendOperation, IDeclaredJsonRequestContract>();
   const responses = new WeakMap<IClientBackendOperation, IDeclaredJsonResponseContract>();
   const prepared = [];
   for (const [root, { aliases, links }] of frontends) {
     const backends: ISelectedClientBackend[] = [];
-    for (const [id, { backendRoot, serviceId, host }] of links) {
-      let services = catalogs.get(backendRoot);
-      if (!services) {
-        services = new Map();
+    const selectedLinks = new Map<string, Omit<IClientProjectLinksInput["links"][number], "frontendRoot">>();
+    for (const { backendRoot, serviceId, host } of links.values()) {
+      let catalog = catalogs.get(backendRoot);
+      if (!catalog) {
+        catalog = { services: new Map(), legacyIds: new Map() };
         const results = cachedSnapshot !== undefined && backendRoot === snapshotRoot
           ? cachedSnapshot.results
           : await readBackendServices(backendRoot, orchestrator, input.compareRequestBodies, input.compareResponseBodies);
         for (const service of results) {
           if (service.serviceId === undefined) continue;
           const discovered = readServiceOperations(service);
-          services.set(service.serviceId, discovered);
+          catalog.services.set(service.serviceId, discovered);
+          if (service.match) {
+            for (const oldId of legacyServiceIds(service.match)) {
+              const matches = catalog.legacyIds.get(oldId) ?? new Set();
+              matches.add(service.serviceId);
+              catalog.legacyIds.set(oldId, matches);
+            }
+          }
           if (input.compareRequestBodies) {
             indexJsonDeclarations(service.jsonRequestContractRoutes, discovered, (route) => route[DECLARED_JSON_REQUEST], declarations);
           }
@@ -249,16 +261,28 @@ export async function analyzeClientProjectLinks(
             indexJsonDeclarations(service.jsonResponseContractRoutes, discovered, (route) => route[DECLARED_JSON_RESPONSE], responses);
           }
         }
-        catalogs.set(backendRoot, services);
+        catalogs.set(backendRoot, catalog);
       }
-      const operations = services.get(serviceId);
-      if (!operations) {
+      const { services, legacyIds } = catalog;
+      const knownAliases = legacyIds.get(serviceId);
+      if (!services.has(serviceId) && knownAliases && knownAliases.size > 1) {
+        throw new Error(`Legacy backend service ${JSON.stringify(serviceId)} is ambiguous at ${backendRoot}. `
+          + `Available matches: ${[...knownAliases].join(", ")}`);
+      }
+      const canonicalId = services.has(serviceId) ? serviceId : knownAliases?.values().next().value;
+      const operations = canonicalId === undefined ? undefined : services.get(canonicalId);
+      if (canonicalId === undefined || operations === undefined) {
         throw new Error(`Backend service ${JSON.stringify(serviceId)} unavailable at ${backendRoot}. `
           + `Available service IDs: ${[...services.keys()].join(", ")}`);
       }
+      const id = JSON.stringify([backendRoot, canonicalId]);
+      if (selectedLinks.has(id)) {
+        throw new Error(`Duplicate link for ${root} to service ${canonicalId} at ${backendRoot}`);
+      }
+      selectedLinks.set(id, { backendRoot, serviceId: canonicalId, host });
       backends.push({ id, host, operations });
     }
-    prepared.push({ root, aliases, links, backends });
+    prepared.push({ root, aliases, links: selectedLinks, backends });
   }
 
   const reports: IClientProjectLinksReport["frontends"][number][] = [];

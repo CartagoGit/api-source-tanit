@@ -72,11 +72,11 @@ describe("toServiceGraph", () => {
     expect(graph.services[0]?.endpoints).toHaveLength(1);
   });
 
-  it("single-service without frameworkSearchRoot falls back to framework@projectRoot", () => {
+  it("uses the portable root service identity without a workspace path", () => {
     const m = match("nestjs", "/repo");
     const graph = toServiceGraph({ matches: [m], routesByService: new Map() });
     expect(graph.services).toHaveLength(1);
-    expect(graph.services[0]?.serviceId).toBe("nestjs_repo");
+    expect(graph.services[0]?.serviceId).toBe("root__service-nestjs");
   });
 
   it("multi-service preserves identity even when the routes are identical", () => {

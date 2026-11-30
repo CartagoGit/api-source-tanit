@@ -315,7 +315,7 @@ async function buildFor(
     routesByService: discovery.routesByService,
     monorepoDetection: discovery.monorepoDetection,
     combined,
-    ...(await serviceOverridesFromWorkspaces(discovery.matches)),
+    ...(await serviceOverridesFromWorkspaces(discovery.matches, discovery.monorepoDetection?.isMonorepo === true)),
   });
 
   if (graph.services.length === 1) {
@@ -426,12 +426,14 @@ interface IServiceOverrides {
 
 async function serviceOverridesFromWorkspaces(
   matches: ReadonlyArray<IProjectMatch>,
+  detectedMonorepo: boolean,
 ): Promise<IServiceOverrides> {
   const baseUrlByService = new Map<string, string | null>();
   const authByService = new Map<string, IEndpointAuth | undefined>();
+  const { flatHybrid, idFor, scannerIdFor } = resolveServiceIdentity(matches, detectedMonorepo);
 
   for (const match of matches) {
-    const serviceId = deriveServiceId(match);
+    const serviceId = flatHybrid ? scannerIdFor(match) : idFor(match);
     const root = match.frameworkSearchRoot
       ? join(match.projectRoot, match.frameworkSearchRoot)
       : match.projectRoot;
@@ -591,7 +593,8 @@ async function buildForService(
     collection.variable = localConfig.variables;
   }
 
-  const comparisonIds = new Set([service.match, ...service.additionalMatches].map(deriveServiceId));
+  const { scannerIdFor } = resolveServiceIdentity(discovery.matches, discovery.monorepoDetection?.isMonorepo === true);
+  const comparisonIds = new Set([service.match, ...service.additionalMatches].map(scannerIdFor));
   const combinedComparison = options.combineServices === true && service.serviceId === "";
   const comparisonScans = discovery.contractScans?.filter(scan => combinedComparison || comparisonIds.has(scan.source.serviceId))
     .map(scan => ({ ...scan, source: { ...scan.source, serviceId: combinedComparison ? scan.source.serviceId : service.serviceId } }));
@@ -1151,10 +1154,10 @@ async function discoverSpecs(
     const perScanner: IPerScanner[] = [];
     const contractScans: IContractScan[] = [];
     const matches = usable.map(candidate => candidate.match);
-    const { idFor } = resolveServiceIdentity(matches, monorepoDetection?.isMonorepo === true);
+    const { flatHybrid, idFor, scannerIdFor } = resolveServiceIdentity(matches, monorepoDetection?.isMonorepo === true);
 
     for (const candidate of usable) {
-      const scannerServiceId = deriveServiceId(candidate.match);
+      const scannerServiceId = scannerIdFor(candidate.match);
       const result = await buildSpecsFromScanner(
         candidate.scanner!,
         candidate.match,
@@ -1216,7 +1219,7 @@ async function discoverSpecs(
         scannerSpecs.map((spec) => ({
           framework,
           scannerScore,
-          serviceId: (spec.transport ?? "http") === "http" ? httpServiceId : scannerServiceId,
+          serviceId: !flatHybrid || (spec.transport ?? "http") === "http" ? httpServiceId : scannerServiceId,
           method: spec.method,
           uri: spec.uri,
           ...(spec.name !== undefined && spec.name !== ""
