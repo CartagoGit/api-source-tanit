@@ -9,12 +9,16 @@
 .workflow-panel h3 { font-size: 1rem; }
 .workflow-status, .workflow-error {
   padding: var(--space-3);
-  border-inline-start: 3px solid var(--color-focus);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   overflow-wrap: anywhere;
 }
-.workflow-error { border-color: var(--color-danger); color: var(--color-danger); }
+.workflow-error {
+  border-color: color-mix(in srgb, var(--color-danger) 32%, var(--color-border));
+  background: color-mix(in srgb, var(--color-danger) 7%, var(--color-surface));
+  color: var(--color-danger);
+}
 
 .workflow-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .workflow :is(button, input):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
