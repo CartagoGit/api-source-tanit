@@ -8,7 +8,7 @@ export const DECLARED_JSON_RESPONSE = Symbol("declared-json-response");
 const ClientAliasSchema = z.strictObject({
   receiver: z.string().trim().min(1),
   source: z.string().min(1).optional(),
-  kind: z.enum(["http", "unsupported"]).optional(),
+  kind: z.enum(["http", "jquery", "unsupported"]).optional(),
 }) satisfies z.ZodType<IClientAlias>;
 
 export const ClientAnalysisInputSchema = z.strictObject({

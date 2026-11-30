@@ -58,6 +58,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
         "project-root": { type: "string" },
         "backend-root": { type: "string" },
         "client-alias": { type: "string", multiple: true },
+        "jquery-global": { type: "string", multiple: true },
         format: { type: "string", default: "text" },
         help: { type: "boolean", short: "h" },
       },
@@ -65,7 +66,8 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
     if (values.help) {
       console.log(
         "Usage: apisrc client-usage [--project-root <frontend>] [--backend-root <backend>]\n" +
-          "                          [--format text|json] [--client-alias <receiver[=module]> ...]",
+          "                          [--format text|json] [--client-alias <receiver[=module]> ...]\n" +
+          "                          [--jquery-global <receiver> ...]",
       );
       return 0;
     }
@@ -78,11 +80,16 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
 
     const { root: projectRoot } = resolveRoot({ argv });
     const backendRoot = values["backend-root"];
-    const aliases = values["client-alias"]?.map(parseAlias);
+    const jqueryGlobals = values["jquery-global"]?.map((value): IClientAlias => {
+      const receiver = value.trim();
+      if (!receiver) throw new Error("--jquery-global requires a receiver");
+      return { receiver, kind: "jquery" };
+    });
+    const aliases = [...(values["client-alias"]?.map(parseAlias) ?? []), ...(jqueryGlobals ?? [])];
     const result = await analyzeClientProjects({
       projectRoot,
       ...(backendRoot === undefined ? {} : { backendRoot: resolve(backendRoot) }),
-      ...(aliases === undefined ? {} : { aliases }),
+      ...(aliases.length === 0 ? {} : { aliases }),
     }, defaultOrchestrator());
     console.log(values.format === "json" ? JSON.stringify(result) : formatReport(result));
     return 0;

@@ -28,6 +28,105 @@ async function scan(
 }
 
 describe("client consumption", () => {
+  it("proves jQuery AJAX requests from default imports, const aliases and CommonJS bindings", async () => {
+    const result = await scan({
+      "package.json": JSON.stringify({ dependencies: { jquery: "3.7.1" } }),
+      "01-import.ts": [
+        'import jquery from "jquery";',
+        "const client = jquery;",
+        'client.ajax({ url: "/items", type: "post", method: "POST" });',
+        'client.ajax("/items/4", { method: "PATCH" });',
+        'client["get"]("/items");',
+      ].join("\n"),
+      "02-commonjs.js": [
+        'const jq = require("jquery");',
+        'jq.post("/items");',
+      ].join("\n"),
+    }, { backend: [
+      { method: "POST", uri: "/items" },
+      { method: "PATCH", uri: "/items/{id}" },
+      { method: "GET", uri: "/items" },
+    ] });
+    expect(result.usages).toMatchObject([
+      { method: "POST", path: "/items", correlation: { status: "matched" }, evidence: { recognizer: "jquery-ajax", callee: "client.ajax" } },
+      { method: "PATCH", path: "/items/4", correlation: { status: "matched" }, evidence: { recognizer: "jquery-ajax" } },
+      { method: "GET", path: "/items", correlation: { status: "matched" }, evidence: { recognizer: "jquery-ajax", callee: "client.get" } },
+      { method: "POST", path: "/items", correlation: { status: "matched" }, evidence: { recognizer: "jquery-ajax", callee: "jq.post" } },
+    ]);
+  });
+
+  it("requires an explicit browser global and keeps shadowed jQuery evidence unresolved", async () => {
+    const source = [
+      'jQuery.ajax({ url: "/items", type: "GET" });',
+      'function custom(jQuery) { return jQuery.ajax({ url: "/items" }); }',
+      'function customRequire(require) { const jq = require("jquery"); return jq.ajax("/ignore"); }',
+    ].join("\n");
+    const backend = [{ method: "GET", uri: "/items" }] as const;
+    const sources = {
+      "package.json": JSON.stringify({ dependencies: { jquery: "1.12.4" } }),
+      "legacy.js": source,
+    };
+    expect((await scan(sources, { backend })).usages).toMatchObject([
+      { correlation: { status: "unknown" }, unresolvedReason: "unresolved-alias" },
+      { correlation: { status: "unknown" }, unresolvedReason: "shadowed-client" },
+      { correlation: { status: "unknown" }, unresolvedReason: "shadowed-client" },
+    ]);
+    expect((await scan(sources, {
+      backend,
+      aliases: [{ receiver: "jQuery", kind: "jquery" }],
+    })).usages).toMatchObject([
+      { correlation: { status: "matched" }, evidence: { recognizer: "jquery-ajax" } },
+      { correlation: { status: "unknown" }, unresolvedReason: "shadowed-client" },
+      { correlation: { status: "unknown" }, unresolvedReason: "shadowed-client" },
+    ]);
+  });
+
+  it("reads an observed AJAX request from jQuery 4 package evidence", async () => {
+    const result = await scan({
+      "package.json": JSON.stringify({ dependencies: { jquery: "4.0.0" } }),
+      "modern.ts": 'import jq from "jquery"; jq.ajax("/items", { method: "POST" });',
+    });
+    expect(result.usages).toMatchObject([
+      { method: "POST", path: "/items", evidence: { recognizer: "jquery-ajax" } },
+    ]);
+  });
+
+  it("does not confirm conflicting, mutable or alternate jQuery transport requests", async () => {
+    const result = await scan({
+      "package.json": JSON.stringify({ dependencies: { jquery: "4.0.0" } }),
+      "01-options.js": [
+        'import jq from "jquery";',
+        'jq.ajax({ url: "/items", type: "GET", method: "POST" });',
+        'jq.ajax({ url: "/items", url: "/overwritten" });',
+        'jq.ajax("/items", { url: "/alternate" });',
+        'jq.ajax("/items", { method: runtimeMethod });',
+        'jq.ajax(runtimeUrl);',
+        'jq.post("/items?callback=?");',
+        'jq.ajax("/items", { method: "POST", dataType: "json", data: "callback=?" });',
+        'jq.post("/items", onSuccess, "jsonp");',
+        'jq.get({ url: "/items", type: "POST" });',
+        'function shadow(jq) { return jq.get("/items"); }',
+      ].join("\n"),
+      "02-settings.js": [
+        'import { default as jq } from "jquery";',
+        "const transport = jq;",
+        'transport.ajaxSettings.type = "POST";',
+        'jq.get("/items");',
+      ].join("\n"),
+      "03-setup.js": [
+        'import jq from "jquery";',
+        'jq.ajaxPrefilter(rewrite);',
+        'jq.ajax("/items");',
+      ].join("\n"),
+    }, { backend: [{ method: "GET", uri: "/items" }] });
+    expect(result.usages.map(({ unresolvedReason }) => unresolvedReason)).toEqual([
+      "unknown-options", "unknown-options", "unknown-options", "dynamic-method", "dynamic-url",
+      "unsupported-call", "unsupported-call", "unknown-options", "unknown-options", "shadowed-client",
+      "unknown-options", "unknown-options",
+    ]);
+    expect(result.usages.every(({ correlation }) => correlation?.status === "unknown")).toBe(true);
+  });
+
   it("proves a direct native XMLHttpRequest lifecycle with the open call as evidence", async () => {
     const result = await scan({
       "legacy.js": [

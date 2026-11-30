@@ -55,6 +55,11 @@ interface IRequest {
   readonly reason?: ClientUnresolvedReason;
 }
 
+interface IWriteSite {
+  readonly target: Node;
+  readonly scope: IScope;
+}
+
 function bindings(scope: IScope | undefined, name: string): readonly IBinding[] {
   for (let current = scope; current; current = current.parent) {
     const found = current.bindings.get(name);
@@ -69,11 +74,11 @@ function bind(scope: IScope, name: string, binding: IBinding): void {
   scope.bindings.set(name, found);
 }
 
-function isAxiosRequire(node: Node | undefined): boolean {
+function isModuleRequire(node: Node | undefined, source: string): boolean {
   return node?.type === "CallExpression" &&
     node.callee.type === "Identifier" && node.callee.name === "require" &&
     node.arguments.length === 1 &&
-    node.arguments[0]?.type === "StringLiteral" && node.arguments[0].value === "axios";
+    node.arguments[0]?.type === "StringLiteral" && node.arguments[0].value === source;
 }
 
 function bindPattern(scope: IScope, pattern: Node, binding: IBinding): void {
@@ -117,7 +122,7 @@ function registerDeclarations(node: Node, scope: IScope, axiosNames: Set<string>
           ? declaration.init ?? undefined
           : undefined;
         bindPattern(target, declaration.id, { node: declaration, init });
-        if (declaration.id.type === "Identifier" && isAxiosRequire(init)) {
+        if (declaration.id.type === "Identifier" && isModuleRequire(init, "axios")) {
           axiosNames.add(declaration.id.name);
         }
       }
@@ -213,7 +218,7 @@ function trustedAngularJsModule(
 
 function angularJsBindingEvidence(
   registrations: readonly IAngularJsRegistration[],
-  writes: readonly { readonly target: Node; readonly scope: IScope }[],
+  writes: readonly IWriteSite[],
 ): Map<Node, boolean> {
   if (registrations.length === 0) return new Map();
   const modified = new Set<Node>();
@@ -244,10 +249,11 @@ function callSites(
   nativeXhrModified: boolean;
   angularJsGlobalModified: boolean;
   angularJsBindings: ReadonlyMap<Node, boolean>;
+  writes?: readonly IWriteSite[];
 } {
   const sites: ICallSite[] = [];
   const angularJsRegistrations: IAngularJsRegistration[] = [];
-  const writes: Array<{ target: Node; scope: IScope }> = [];
+  const writes: IWriteSite[] = [];
   let nativeXhrModified = false;
   let angularJsGlobalModified = false;
   let scope = rootScope;
@@ -259,6 +265,9 @@ function callSites(
         writes.push({ target, scope });
         nativeXhrModified ||= writesGlobalSlot(target, "XMLHttpRequest");
         angularJsGlobalModified ||= writesGlobalSlot(target, "angular");
+      }
+      if (node.type === "UnaryExpression" && node.operator === "delete") {
+        writes.push({ target: node.argument, scope });
       }
       if (!hoisted?.has(node)) registerDeclarations(node, scope, axiosNames);
       const functionBoundary = isFunction(node) || node.type === "StaticBlock" || node.type === "TSModuleBlock";
@@ -297,7 +306,7 @@ function callSites(
   });
   const angularJsBindings = angularJsGlobalModified ? new Map<Node, boolean>()
     : angularJsBindingEvidence(angularJsRegistrations, writes);
-  return { sites, axiosNames, nativeXhrModified, angularJsGlobalModified, angularJsBindings };
+  return { sites, axiosNames, nativeXhrModified, angularJsGlobalModified, angularJsBindings, writes };
 }
 
 function bindingScope(scope: IScope, name: string): IScope {
@@ -348,24 +357,24 @@ function staticString(expression: Node | undefined, scope: IScope, depth = 0): s
   return undefined;
 }
 
-function objectFields(node: ObjectExpression, scope: IScope): Map<string, Node> | undefined {
+function objectFields(node: ObjectExpression, scope: IScope, unique = false): Map<string, Node> | undefined {
   const fields = new Map<string, Node>();
   for (const property of node.properties) {
     if (property.type !== "ObjectProperty") return undefined;
     const key = !property.computed && property.key.type === "Identifier"
       ? property.key.name
       : staticString(property.key, scope);
-    if (key === undefined || key === "__proto__") return undefined;
+    if (key === undefined || key === "__proto__" || (unique && fields.has(key))) return undefined;
     fields.set(key, property.value);
   }
   return fields;
 }
 
-function optionsFields(node: Node | undefined, scope: IScope): Map<string, Node> | undefined {
+function optionsFields(node: Node | undefined, scope: IScope, unique = false): Map<string, Node> | undefined {
   const value = unwrap(node);
   if (!value || (value.type === "Identifier" && value.name === "undefined" &&
     bindings(scope, "undefined").length === 0)) return new Map();
-  return value.type === "ObjectExpression" ? objectFields(value, scope) : undefined;
+  return value.type === "ObjectExpression" ? objectFields(value, scope, unique) : undefined;
 }
 
 function requestMethod(node: Node | undefined, scope: IScope): string | undefined {
@@ -562,6 +571,131 @@ function angularJsCall(site: ICallSite, evidence: ReadonlyMap<Node, boolean>): {
   };
 }
 
+const JQUERY_REQUESTS = ["ajax", "get", "post"];
+const JQUERY_CONFIGURATION = ["ajaxSetup", "ajaxPrefilter", "ajaxTransport"];
+const JQUERY_DATA_TYPES = ["json", "text", "html", "xml"];
+type ClientAliases = IClientConsumptionOptions["aliases"];
+
+function jqueryReceiver(node: Node | undefined, scope: IScope, aliases: ClientAliases, depth = 0): boolean {
+  const receiver = unwrap(node);
+  if (receiver?.type !== "Identifier" || depth > 24) return false;
+  const [binding, duplicate] = bindings(scope, receiver.name);
+  if (duplicate) return false;
+  if (!binding) {
+    const declarations = aliases?.filter(({ receiver: name }) => name === receiver.name);
+    return !!declarations?.length && declarations.every(({ kind, source }) => kind === "jquery" && source === undefined);
+  }
+  if (binding.source === "jquery" &&
+      (binding.node.type === "ImportDefaultSpecifier" || isNamedImport(receiver, scope, "jquery", "default"))) return true;
+  if (!binding.init || (binding.node.end ?? Infinity) > (receiver.start ?? -1)) return false;
+  const owner = bindingScope(scope, receiver.name);
+  if (isModuleRequire(binding.init, "jquery")) return bindings(owner, "require").length === 0;
+  return jqueryReceiver(binding.init, owner, aliases, depth + 1);
+}
+
+function jqueryMember(node: Node, scope: IScope) {
+  if (node.type !== "MemberExpression" && node.type !== "OptionalMemberExpression") return undefined;
+  if (node.object.type !== "Identifier") return undefined;
+  const member = node.computed ? staticString(node.property, scope)
+    : node.property.type === "Identifier" ? node.property.name : undefined;
+  return { receiver: node.object, member };
+}
+
+function jqueryModified(sites: readonly ICallSite[], writes: readonly IWriteSite[], aliases: ClientAliases): boolean {
+  const ambient = aliases?.filter(({ kind, source }) => kind === "jquery" && source === undefined) ?? [];
+  return writes.some(({ target, scope }) => {
+    let root = target;
+    while (root.type === "MemberExpression" && root.object.type === "MemberExpression") root = root.object;
+    const member = jqueryMember(root, scope);
+    if (member && (member.member === undefined || member.member === "ajaxSettings" ||
+        JQUERY_REQUESTS.includes(member.member) || JQUERY_CONFIGURATION.includes(member.member)) &&
+        jqueryReceiver(member.receiver, scope, aliases)) return true;
+    if (Object.keys(getBindingIdentifiers(target)).some((name) =>
+      bindings(scope, name).some(({ init }) => init && (isModuleRequire(init, "jquery") ||
+        jqueryReceiver(init, bindingScope(scope, name), aliases))))) return true;
+    return ambient.some(({ receiver }) => writesGlobalSlot(target, receiver));
+  }) || sites.some(({ node, scope }) => {
+    const member = jqueryMember(node.callee, scope);
+    return member?.member !== undefined && JQUERY_CONFIGURATION.includes(member.member) &&
+      jqueryReceiver(member.receiver, scope, aliases);
+  });
+}
+
+function jqueryCall(site: ICallSite, aliases: ClientAliases, modified: boolean): {
+  recognizer: "jquery-ajax"; callee: string; member?: string; reason?: ClientUnresolvedReason;
+} | undefined {
+  const { node, scope } = site;
+  const target = jqueryMember(node.callee, scope);
+  if (!target || (target.member !== undefined && !JQUERY_REQUESTS.includes(target.member))) return;
+  const { receiver, member } = target;
+  const configured = aliases?.filter(({ receiver: name }) => name === receiver.name);
+  const valid = jqueryReceiver(receiver, scope, aliases);
+  const outer = bindingScope(scope, receiver.name).parent;
+  const shadowed = !valid && outer && jqueryReceiver(receiver, outer, aliases);
+  const defaultSpelling = !configured?.length && member === "ajax" && ["$", "jQuery"].includes(receiver.name);
+  const declaredRequire = bindings(scope, receiver.name).some(({ init }) => isModuleRequire(init, "jquery"));
+  if (!valid && !shadowed && !defaultSpelling && !declaredRequire &&
+      !configured?.some(({ kind }) => kind === "jquery")) return;
+
+  let reason: ClientUnresolvedReason | undefined;
+  if (!valid) reason = bindings(scope, receiver.name).length ? "shadowed-client" : "unresolved-alias";
+  else if (modified) reason = "unknown-options";
+  else if (!member || node.type === "OptionalCallExpression" || node.callee.type === "OptionalMemberExpression") {
+    reason = "unsupported-call";
+  }
+  return { recognizer: "jquery-ajax", callee: member ? receiver.name + "." + member : receiver.name, member, reason };
+}
+
+function jqueryRequest(site: ICallSite, member: string | undefined): IRequest {
+  const { node, scope } = site;
+  const [first, second, third, fourth] = node.arguments;
+  if (!first || node.arguments.some((argument) => argument.type === "SpreadElement")) {
+    return { reason: "unknown-options" };
+  }
+  if (member === "get" || member === "post") {
+    const data = unwrap(second);
+    const callback = unwrap(third);
+    const definiteData = data && ["ObjectExpression", "ArrayExpression", "StringLiteral",
+      "NumericLiteral", "BooleanLiteral", "NullLiteral"].includes(data.type);
+    const definiteCallback = callback && (isFunction(callback) || callback.type === "NullLiteral");
+    // With the data argument omitted, jQuery shifts the callback and data type.
+    const dataType = fourth ?? (definiteData || definiteCallback ? undefined : third);
+    if (node.arguments.length > 4 || unwrap(first)?.type === "ObjectExpression" ||
+        dataType !== undefined && !JQUERY_DATA_TYPES.includes(staticString(dataType, scope) ?? "")) {
+      return { reason: "unknown-options" };
+    }
+    return {
+      url: first,
+      method: member.toUpperCase(),
+      reason: jqueryJsonpPlaceholder(first, scope) || jqueryJsonpPlaceholder(second, scope) ? "unsupported-call" : undefined,
+    };
+  }
+  const configOnly = unwrap(first)?.type === "ObjectExpression";
+  const fields = optionsFields(configOnly ? first : second, scope, true);
+  const url = configOnly ? fields?.get("url") : first;
+  if (!fields || !url || (configOnly ? second !== undefined : node.arguments.length > 2 || fields.has("url")) ||
+      ["beforeSend", "jsonp", "jsonpCallback", "xhr"].some((key) => fields.has(key))) {
+    return { url, reason: "unknown-options" };
+  }
+  const dataType = fields.get("dataType");
+  if (dataType && !JQUERY_DATA_TYPES.includes(staticString(dataType, scope) ?? "")) return { url, reason: "unknown-options" };
+  const explicitMethod = fields.get("method");
+  const legacyMethod = fields.get("type");
+  const method = requestMethod(explicitMethod ?? legacyMethod, scope);
+  if (explicitMethod && legacyMethod && method !== requestMethod(legacyMethod, scope)) {
+    return { url, reason: "unknown-options" };
+  }
+  if (jqueryJsonpPlaceholder(url, scope) || jqueryJsonpPlaceholder(fields.get("data"), scope) ||
+      (method && ["CONNECT", "TRACE", "TRACK"].includes(method))) {
+    return { url, reason: "unsupported-call" };
+  }
+  return { url, method, reason: method ? undefined : "dynamic-method" };
+}
+
+function jqueryJsonpPlaceholder(value: Node | undefined, scope: IScope): boolean {
+  return /=\?(?=&|$)|\?\?/u.test(staticString(value, scope) ?? "");
+}
+
 function request(
   site: ICallSite,
   recognizer: IClientUsage["evidence"]["recognizer"],
@@ -571,6 +705,7 @@ function request(
   const [first, second, third] = site.node.arguments;
   const { scope } = site;
   if (first?.type === "SpreadElement") return { reason: "unknown-options" };
+  if (recognizer === "jquery-ajax") return jqueryRequest(site, member);
 
   if (recognizer === "xml-http-request") {
     const { arguments: args } = site.node;
@@ -689,7 +824,7 @@ function recognize(
   const active = bindings(scope, receiver);
   if (axiosNames.has(receiver) || receiver === "axios") {
     const binding = active.length === 1 ? active[0] : undefined;
-    const localRequire = isAxiosRequire(binding?.init) &&
+    const localRequire = isModuleRequire(binding?.init, "axios") &&
       bindings(bindingScope(scope, receiver), "require").length === 0 &&
       (binding?.node.end ?? Infinity) <= (node.start ?? -1);
     if (binding?.axios || localRequire) {
@@ -789,15 +924,17 @@ function scanProgram(
     node.type === "ImportDeclaration" && node.source.value === "@angular/core")
     ? []
     : undefined;
-  const { sites, axiosNames, nativeXhrModified, angularJsBindings } = collected ?? callSites(program, templateScopes);
+  const { sites, axiosNames, nativeXhrModified, angularJsBindings, writes } = collected ?? callSites(program, templateScopes);
   if (templateScopes && collectTemplate) collectAngularTemplates(templateScopes, collectTemplate);
   const usages: IClientUsage[] = [];
   const angularClasses = program.body.some((node) =>
     node.type === "ImportDeclaration" && node.source.value === "@angular/common/http")
     ? new Map<IScope, ReadonlySet<string>>()
     : undefined;
+  const jqueryUnsafe = writes !== undefined && jqueryModified(sites, writes, options.aliases);
   for (const site of sites) {
     const found = xhrCall(site, nativeXhrModified) ?? angularJsCall(site, angularJsBindings) ??
+      (writes === undefined ? undefined : jqueryCall(site, options.aliases, jqueryUnsafe)) ??
       recognize(site, members, axiosNames, options.aliases, angularClasses);
     const { start, end, loc } = site.node;
     if (!found || !loc) continue;

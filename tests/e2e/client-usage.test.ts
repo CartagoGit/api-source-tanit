@@ -101,6 +101,24 @@ describe("apisrc client-usage", () => {
     expect(stdout).toContain("Backend operations without a confirmed consumer:\n  GET /unused");
   });
 
+  test("opts in to a jQuery browser global and reports the shared transport evidence", async () => {
+    const frontend = await mkdtemp(join(tmpdir(), "tanit-jquery-cli-"));
+    try {
+      await writeFile(join(frontend, "legacy.js"), '$.ajax("/items", { type: "GET" });');
+      const { code, stdout, stderr } = await runClientUsage([
+        "--project-root", frontend, "--backend-root", "backend", "--jquery-global", "$", "--format", "json",
+      ]);
+      expect(code, stderr).toBe(0);
+      expect(JSON.parse(stdout)).toMatchObject({
+        usages: [{
+          method: "GET", path: "/items", evidence: { recognizer: "jquery-ajax" }, correlation: { status: "matched" },
+        }],
+      });
+    } finally {
+      await rm(frontend, { recursive: true, force: true });
+    }
+  });
+
   test("dispatches in-process and reports input errors without printing a report", async () => {
     const stdout = vi.spyOn(console, "log").mockImplementation(() => {});
     const stderr = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -111,9 +129,10 @@ describe("apisrc client-usage", () => {
 
       expect(await run(["client-usage", "--format", "xml"])).toBe(1);
       expect(await run(["client-usage", "--client-alias", "=./transport"])).toBe(1);
+      expect(await run(["client-usage", "--jquery-global="])).toBe(1);
       expect(await run(["client-usage", "--project-root="])).toBe(1);
       expect(await run(["client-usage", "--backend-root", join(workspace, "absent")])).toBe(1);
-      expect(stderr).toHaveBeenCalledTimes(4);
+      expect(stderr).toHaveBeenCalledTimes(5);
       expect(stdout).not.toHaveBeenCalled();
 
       expect(await run([
