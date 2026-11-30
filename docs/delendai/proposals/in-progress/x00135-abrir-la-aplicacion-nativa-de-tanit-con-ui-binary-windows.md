@@ -2,10 +2,14 @@
 id: x00135
 title: "Abrir la aplicación nativa de Tanit con ui:binary:windows"
 kind: fix
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-11-30
+last-transition-id: 6763b797-f7e3-43c1-9cd1-e1a514ed6a02
+last-correlation-id: 6763b797-f7e3-43c1-9cd1-e1a514ed6a02
+last-transition-from: ready
+last-transition-at: 2026-11-30T07:55:08.713Z
 ---
 
 # x00135 — Abrir la aplicación nativa de Tanit con ui:binary:windows
