@@ -89,7 +89,12 @@ prueba ambos ejecutables juntos en una carpeta de Windows. El logotipo
 está incrustado en `Tanit.exe` y el Explorador puede leerlo desde esa copia.
 
 En una máquina Windows con el toolchain de Tauri, genera la carpeta
-portable con `bun run desktop:portable:windows`. El script de CLI
+portable con `bun run desktop:portable:windows`. Ejecuta
+`bun run ui:binary:windows` desde Windows o WSL para abrir esa ventana.
+En Windows, el comando construye primero la pareja si falta alguno de
+los ejecutables. En WSL, ambos deben estar en `dist/desktop/windows/`.
+
+El script de CLI
 `bun run build:binary:windows` genera `dist/apisrc-windows-x64.exe` para
 usar desde PowerShell o una terminal.
 
