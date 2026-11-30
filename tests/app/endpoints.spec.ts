@@ -185,6 +185,27 @@ describe("EndpointsClient", () => {
     panel.detectChanges();
     const root: HTMLElement = panel.nativeElement;
     expect(root.querySelector('tanit-badge[data-method="GET"]')?.textContent?.trim()).toBe("GET");
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    expect(tabs.map(({ tabIndex }) => tabIndex)).toEqual([0, -1, -1, -1, -1, -1]);
+    function press(tab: HTMLButtonElement, key: string): void {
+      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+      tab.dispatchEvent(event);
+      panel.detectChanges();
+      expect(event.defaultPrevented).toBe(true);
+    }
+    press(tabs[0]!, "ArrowLeft");
+    expect(document.activeElement).toBe(tabs[5]);
+    expect(tabs[5]?.getAttribute("aria-selected")).toBe("true");
+    const locationPanel = root.querySelector<HTMLElement>("#endpoint-panel-location");
+    expect(locationPanel?.hidden).toBe(false);
+    expect(locationPanel?.getAttribute("aria-labelledby")).toBe(tabs[5]?.id);
+    press(tabs[5]!, "Home");
+    press(tabs[0]!, "ArrowRight");
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(root.querySelector<HTMLElement>("#endpoint-panel-request")?.hidden).toBe(false);
+    press(tabs[1]!, "End");
+    expect(document.activeElement).toBe(tabs[5]);
+    expect(root.querySelectorAll('[role="tabpanel"]:not([hidden])')).toHaveLength(1);
   });
 });
 
