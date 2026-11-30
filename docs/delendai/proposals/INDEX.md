@@ -7,6 +7,7 @@ any change will be detected by `bun run lint:proposals` and rejected.
 
 | id | kind | path |
 | --- | --- | --- |
+| `x00135` | `fix` | [`ready/fixes/x00135-abrir-la-aplicacion-nativa-de-tanit-con-ui-binary-windows.md`](ready/fixes/x00135-abrir-la-aplicacion-nativa-de-tanit-con-ui-binary-windows.md) |
 
 ## Bloqueadas
 
