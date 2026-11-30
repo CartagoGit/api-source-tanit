@@ -725,7 +725,7 @@ function scanVueEvents(
     const scope: IScope = { bindings: new Map([[name, [binding]]]), functionBoundary: true };
     const axiosNames = new Set(binding.axios ? [name] : []);
     usages.push(...scanProgram(program, file, options, undefined, event.mapLocation, {
-      sites: [{ node, scope }], axiosNames,
+      sites: [{ node, scope }], axiosNames, nativeXhrModified: false,
     }));
   }
   return usages;
