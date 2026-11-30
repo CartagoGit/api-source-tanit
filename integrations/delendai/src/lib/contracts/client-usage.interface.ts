@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ClientHttpMechanismSchema, ProjectTechnologyInventorySchema } from "../../../../../packages/contracts/constants/core/project-technology.constant.js";
+import { ClientHttpMechanismSchema, ClientUnresolvedReasonSchema, ProjectTechnologyInventorySchema } from "../../../../../packages/contracts/constants/core/project-technology.constant.js";
 import { ClientAnalysisInputSchema, ClientProjectCandidatesInputSchema } from "../../../../../packages/contracts/constants/core/client-consumption.constant.js";
 import type { IClientConsumptionResult, IClientProjectLinksReport } from "../../../../../packages/contracts/interfaces/core/client-consumption.interface";
 
@@ -40,16 +40,7 @@ const UsageSchema = z.strictObject({
     staticUrl: z.enum(["literal", "expression"]).optional(),
   }),
   confidence: z.enum(["high", "medium", "low"]),
-  unresolvedReason: z.enum([
-    "shadowed-client",
-    "unresolved-alias",
-    "unsupported-call",
-    "dynamic-url",
-    "invalid-url",
-    "relative-url",
-    "dynamic-method",
-    "unknown-options",
-  ]).optional(),
+  unresolvedReason: ClientUnresolvedReasonSchema.optional(),
   correlation: z.strictObject({
     status: CorrelationStatusSchema,
     candidates: z.array(BackendOperationSchema),

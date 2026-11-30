@@ -147,3 +147,17 @@ test("uses npm v1 lock evidence for its own workspace and rejects inheritance th
     await fixture.cleanup();
   }
 });
+
+test("lists native HTTP only in the workspace where its lifecycle can be proved", async () => {
+  const fixture = await createTempProject({
+    "apps/known/client.js": 'const xhr = new XMLHttpRequest(); xhr.open("GET", "/a"); xhr.send();',
+    "apps/unknown/client.js": 'const xhr = new XMLHttpRequest(); xhr.open("GET", "/a"); run(() => xhr.send());',
+  });
+  try {
+    const [, known, unknown] = await inspectProjectTechnologies(fixture.root, ["apps/known", "apps/unknown"]);
+    expect(known?.observedHttp).toMatchObject([{ id: "xml-http-request", file: "apps/known/client.js" }]);
+    expect(unknown?.observedHttp).toEqual([]);
+  } finally {
+    await fixture.cleanup();
+  }
+});

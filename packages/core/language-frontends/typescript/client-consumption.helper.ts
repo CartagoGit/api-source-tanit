@@ -6,6 +6,7 @@ import type {
   ObjectExpression,
   OptionalCallExpression,
   Program,
+  TraversalAncestors,
 } from "@babel/types";
 
 import { SUPPORTED_METHODS } from "../../../contracts/constants/core/postman.constant.js";
@@ -44,6 +45,7 @@ interface IScope {
 interface ICallSite {
   readonly node: CallExpression | OptionalCallExpression;
   readonly scope: IScope;
+  readonly neighbors?: { readonly previous?: Node; readonly next?: Node };
 }
 
 interface IRequest {
@@ -124,18 +126,39 @@ function registerDeclarations(node: Node, scope: IScope, axiosNames: Set<string>
   }
 }
 
+function statementNeighbors(ancestors: TraversalAncestors): ICallSite["neighbors"] {
+  const statement = ancestors.at(-1);
+  const block = ancestors.at(-2);
+  if (statement?.node.type !== "ExpressionStatement" || block?.key !== "body" || block.index === undefined) return;
+  if (block.node.type !== "Program" && block.node.type !== "BlockStatement") return;
+  return { previous: block.node.body[block.index - 1], next: block.node.body[block.index + 1] };
+}
+
+function writesNativeXhr(node: Node): boolean {
+  const target = node.type === "AssignmentExpression" ? node.left
+    : node.type === "UpdateExpression" ? node.argument : undefined;
+  if (!target) return false;
+  if (target.type !== "MemberExpression") return Object.hasOwn(getBindingIdentifiers(target), "XMLHttpRequest");
+  const property = target.property;
+  return target.object.type === "Identifier" && ["window", "globalThis", "self"].includes(target.object.name) &&
+    (target.computed ? property.type === "StringLiteral" && property.value === "XMLHttpRequest"
+      : property.type === "Identifier" && property.name === "XMLHttpRequest");
+}
+
 function callSites(
   program: Program,
   templateScopes?: IScope[],
   rootScope: IScope = { bindings: new Map(), functionBoundary: true },
   axiosNames = new Set<string>(),
   hoisted?: ReadonlySet<Node>,
-): { sites: ICallSite[]; axiosNames: Set<string> } {
+): { sites: ICallSite[]; axiosNames: Set<string>; nativeXhrModified: boolean } {
   const sites: ICallSite[] = [];
+  let nativeXhrModified = false;
   let scope = rootScope;
 
   traverse(program, {
-    enter(node) {
+    enter(node, ancestors) {
+      if (!nativeXhrModified && writesNativeXhr(node)) nativeXhrModified = true;
       if (!hoisted?.has(node)) registerDeclarations(node, scope, axiosNames);
       const functionBoundary = isFunction(node) || node.type === "StaticBlock" || node.type === "TSModuleBlock";
       const block = ["BlockStatement", "CatchClause", "ClassDeclaration", "ClassExpression", "ForStatement",
@@ -151,13 +174,18 @@ function callSites(
       }
       if (node.type === "ClassExpression" && node.id) bind(scope, node.id.name, { node });
       if (node.type === "CatchClause" && node.param) bindPattern(scope, node.param, { node: node.param });
-      if (node.type === "CallExpression" || node.type === "OptionalCallExpression") sites.push({ node, scope });
+      if (node.type === "CallExpression" || node.type === "OptionalCallExpression") {
+        const callee = node.callee;
+        const possibleXhr = callee.type === "MemberExpression" && callee.object.type === "Identifier" &&
+          (callee.computed || (callee.property.type === "Identifier" && callee.property.name === "open"));
+        sites.push({ node, scope, neighbors: possibleXhr ? statementNeighbors(ancestors) : undefined });
+      }
     },
     exit(node) {
       if (scope.node === node && scope.parent) scope = scope.parent;
     },
   });
-  return { sites, axiosNames };
+  return { sites, axiosNames, nativeXhrModified };
 }
 
 function bindingScope(scope: IScope, name: string): IScope {
@@ -359,6 +387,47 @@ function fetchJsonBody(fields: ReadonlyMap<string, Node>, scope: IScope): string
   return /^application\/json(?:\s*;\s*charset\s*=\s*utf-8)?$/iu.test(value ?? "") ? body.value : undefined;
 }
 
+function xhrReceiver(node: Node, name: "open" | "send", scope: IScope): string | undefined {
+  if (node.type !== "CallExpression" || node.optional || node.callee.type !== "MemberExpression") return;
+  const { object, property, computed } = node.callee;
+  const member = !computed && property.type === "Identifier" ? property.name : staticString(property, scope);
+  return object.type === "Identifier" && member === name ? object.name : undefined;
+}
+
+function literalXhrArgument(node: Node, scope: IScope): boolean {
+  const value = unwrap(node);
+  return value?.type === "NullLiteral" || value?.type === "BooleanLiteral" || staticString(node, scope) !== undefined;
+}
+
+/** Prove a direct declaration, initialization and send in adjacent statements. */
+function xhrCall(site: ICallSite, nativeXhrModified: boolean): {
+  recognizer: "xml-http-request"; callee: string; member?: string; reason?: ClientUnresolvedReason;
+} | undefined {
+  const { node, scope, neighbors } = site;
+  const receiver = xhrReceiver(node, "open", scope);
+  if (receiver === undefined) return;
+  const [binding, duplicate] = bindings(scope, receiver);
+  const declaration = binding?.node;
+  if (duplicate || declaration?.type !== "VariableDeclarator" || declaration.id.type !== "Identifier") return;
+  const initializer = unwrap(declaration.init ?? undefined);
+  if (initializer?.type !== "NewExpression" || initializer.callee.type !== "Identifier" ||
+    initializer.callee.name !== "XMLHttpRequest" || initializer.arguments.length !== 0) return;
+
+  const recognized = { recognizer: "xml-http-request" as const, callee: `${receiver}.open` };
+  if (nativeXhrModified || bindings(scope, "XMLHttpRequest").length > 0) {
+    return { ...recognized, reason: "shadowed-client" };
+  }
+  const { previous, next } = neighbors ?? {};
+  const send = next?.type === "ExpressionStatement" ? next.expression : undefined;
+  if (previous?.type !== "VariableDeclaration" || previous.declarations.length !== 1 ||
+    previous.declarations[0] !== declaration || send?.type !== "CallExpression" ||
+    xhrReceiver(send, "send", scope) !== receiver || send.arguments.length > 1 ||
+    !send.arguments.every((argument) => literalXhrArgument(argument, scope))) {
+    return { ...recognized, reason: "uncertain-lifecycle" };
+  }
+  return recognized;
+}
+
 function request(
   site: ICallSite,
   recognizer: IClientUsage["evidence"]["recognizer"],
@@ -368,6 +437,20 @@ function request(
   const [first, second, third] = site.node.arguments;
   const { scope } = site;
   if (first?.type === "SpreadElement") return { reason: "unknown-options" };
+
+  if (recognizer === "xml-http-request") {
+    const { arguments: args } = site.node;
+    const options = args.slice(2);
+    if (!first || !second || second.type === "SpreadElement" || args.length > 5 ||
+      (third !== undefined && unwrap(third)?.type !== "BooleanLiteral") ||
+      !options.slice(1).every((argument) => unwrap(argument)?.type === "NullLiteral" ||
+        staticString(argument, scope) !== undefined)) {
+      return { reason: "unknown-options" };
+    }
+    const method = requestMethod(first, scope);
+    if (method && ["CONNECT", "TRACE", "TRACK"].includes(method)) return { reason: "unsupported-call" };
+    return { url: second, method, reason: method ? undefined : "dynamic-method" };
+  }
 
   if (recognizer === "fetch") {
     const fields = optionsFields(second, scope);
@@ -555,7 +638,7 @@ function scanProgram(
     node.type === "ImportDeclaration" && node.source.value === "@angular/core")
     ? []
     : undefined;
-  const { sites, axiosNames } = collected ?? callSites(program, templateScopes);
+  const { sites, axiosNames, nativeXhrModified } = collected ?? callSites(program, templateScopes);
   if (templateScopes && collectTemplate) collectAngularTemplates(templateScopes, collectTemplate);
   const usages: IClientUsage[] = [];
   const angularClasses = program.body.some((node) =>
@@ -563,7 +646,8 @@ function scanProgram(
     ? new Map<IScope, ReadonlySet<string>>()
     : undefined;
   for (const site of sites) {
-    const found = recognize(site, members, axiosNames, options.aliases, angularClasses);
+    const found = xhrCall(site, nativeXhrModified) ??
+      recognize(site, members, axiosNames, options.aliases, angularClasses);
     const { start, end, loc } = site.node;
     if (!found || !loc) continue;
     const observed = found.reason ? { reason: found.reason }
@@ -719,9 +803,10 @@ export function scanVueClientScripts(
   const setupRoot: IScope = { parent: setupParent, bindings: new Map(), functionBoundary: true };
   const setupSites = callSites(setupProgram, undefined, setupRoot, new Set(moduleAxios), imports);
 
+  const nativeXhrModified = classicSites.nativeXhrModified || setupSites.nativeXhrModified;
   return combine([
-    ...scanProgram(classicProgram, file, options, undefined, classic.mapLocation, classicSites),
-    ...scanProgram(setupProgram, file, options, undefined, setup.mapLocation, setupSites),
+    ...scanProgram(classicProgram, file, options, undefined, classic.mapLocation, { ...classicSites, nativeXhrModified }),
+    ...scanProgram(setupProgram, file, options, undefined, setup.mapLocation, { ...setupSites, nativeXhrModified }),
   ], setupRoot);
 }
 

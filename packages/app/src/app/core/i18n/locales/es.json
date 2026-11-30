@@ -91,6 +91,7 @@
   "clientUsage.reasons.parse-failed": "Tanit no pudo interpretar el código fuente.",
   "clientUsage.reasons.relative-url": "La URL relativa necesita una ruta base.",
   "clientUsage.reasons.shadowed-client": "El cliente HTTP se redefine en este ámbito.",
+  "clientUsage.reasons.uncertain-lifecycle": "No se pudo confirmar la secuencia open/send.",
   "clientUsage.reasons.unknown-options": "No se pudieron resolver las opciones de la solicitud.",
   "clientUsage.reasons.unresolved-alias": "No se pudo resolver el alias del cliente HTTP.",
   "clientUsage.reasons.unsupported-call": "El patrón de llamada HTTP aún no está cubierto.",

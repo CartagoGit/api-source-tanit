@@ -1,3 +1,4 @@
+import type { ClientUnresolvedReason } from "../../constants/core/project-technology-registry.constant.js";
 import type { ClientHttpMechanism, ProjectTechnologyInventory } from "../../constants/core/project-technology.constant.js";
 import type { ILocation } from "../language-ir/location.interface.js";
 import type { EndpointSpec } from "./endpoint-legacy.interface.js";
@@ -163,15 +164,7 @@ export type ClientProjectCandidates = { readonly technologyInventory?: ProjectTe
     }
 );
 
-export type ClientUnresolvedReason =
-  | "shadowed-client"
-  | "unresolved-alias"
-  | "unsupported-call"
-  | "dynamic-url"
-  | "invalid-url"
-  | "relative-url"
-  | "dynamic-method"
-  | "unknown-options";
+export type { ClientUnresolvedReason } from "../../constants/core/project-technology-registry.constant.js";
 
 export interface IClientUsage {
   readonly method?: string;

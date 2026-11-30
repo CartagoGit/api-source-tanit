@@ -91,6 +91,7 @@
   "clientUsage.reasons.parse-failed": "Tanit could not parse the source.",
   "clientUsage.reasons.relative-url": "The relative URL needs a base path.",
   "clientUsage.reasons.shadowed-client": "The HTTP client name is redefined in this scope.",
+  "clientUsage.reasons.uncertain-lifecycle": "The open/send sequence could not be confirmed.",
   "clientUsage.reasons.unknown-options": "The request options could not be resolved.",
   "clientUsage.reasons.unresolved-alias": "The HTTP client alias could not be resolved.",
   "clientUsage.reasons.unsupported-call": "This HTTP call pattern is unsupported.",
