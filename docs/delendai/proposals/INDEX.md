@@ -215,6 +215,7 @@ propuesta con sus SHAs (`shipped-in` y el alias histórico `shippedIn`).
 - `x00112` — Proyectar en el índice las entregas canónicas de propuestas — `9b801474d2489138d4497db1e417e84ef608930a`
 - `x00130` — Explorar proyectos backend con errores recuperables — `0d211bd064221ee796cde34bcb34b3a5025500fe`
 - `x00132` — Correlate concrete HTTP calls with parameterized backend routes — `d53d0c2c9fece368b6c9ef8ff75d025ee1ffe969`
+- `x00134` — Mantener el lint de refs en solo lectura con DelendAI estable — `4536871fbb11132015756b3ec8e1e25afd229867`
 
 ### infra
 
