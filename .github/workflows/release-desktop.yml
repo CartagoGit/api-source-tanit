@@ -583,7 +583,7 @@ jobs:
       # conserva, así que los manifest siguen apuntando a rutas que
       # existen.
       - name: Recoger los artefactos
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: release-*
           path: ${{ env.STAGE }}
