@@ -51,7 +51,7 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 ### S2 — Aislar la escritura de entornos y colecciones Postman por workspace
 - **Status**: pending
 - **DependsOn**: [S1]
-- **Files**: `packages/core/domain/postman-api.service.ts`, `tests/core/postman-api.service.spec.ts`, `packages/contracts/interfaces/core/domain.interface.ts`
+- **Files**: `packages/core/domain/postman-api.service.ts`, `tests/core/postman-api.service.spec.ts`, `tests/cli/remaining-command-branches.spec.ts`, `packages/contracts/interfaces/core/domain.interface.ts`
 - **Gate**: type
 - acceptance:
   - "Buscar entornos y colecciones del workspace solicitado según el parámetro oficial y actualizar por UID únicamente si la coincidencia por nombre o ID, respectivamente, es inequívoca. Con coincidencia duplicada o destino no verificable, mostrar error y evitar un PUT. La actualización requiere seleccionar workspace; una creación inequívoca puede usar el predeterminado."
