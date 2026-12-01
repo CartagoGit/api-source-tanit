@@ -2,14 +2,14 @@
 id: x00137
 title: "Dar estados claros a navegación, pestañas y avisos"
 kind: fix
-status: review
+status: done
 type: proposal
 track: general
 date: 2026-11-30
-last-transition-id: aa49e83b-3835-489e-bade-0eaee0b65fca
-last-correlation-id: aa49e83b-3835-489e-bade-0eaee0b65fca
-last-transition-from: in-progress
-last-transition-at: 2026-11-30T22:50:42.890Z
+last-transition-id: 73092047-2e2c-4c25-a99c-ade956cb8c74
+last-correlation-id: 73092047-2e2c-4c25-a99c-ade956cb8c74
+last-transition-from: review
+last-transition-at: 2026-12-01T03:49:37.914Z
 shipped-in:
   - "cc1594023db5220ab2f9236eebba77ad27d60796"
 ---
