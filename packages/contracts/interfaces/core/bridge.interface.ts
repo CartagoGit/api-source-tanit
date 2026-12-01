@@ -1,3 +1,5 @@
+import type { StaticAssetReader } from "./static-asset.interface.js";
+
 /** Options and runtime handle exposed by the HTTP application bridge. */
 export interface IHttpBridgeOptions {
   readonly registry: Readonly<Record<string, unknown>>;
@@ -27,6 +29,8 @@ export interface IHttpBridgeOptions {
    * having to hand it out anywhere else.
    */
   readonly staticDir?: string;
+  /** A static asset source supplied by the host, such as a compiled bundle. */
+  readonly staticAssetReader?: StaticAssetReader;
 }
 
 /** Observable state of a started HTTP application bridge. */

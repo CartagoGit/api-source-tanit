@@ -2,10 +2,14 @@
 id: a00022
 title: "Verificar los requisitos de la siguiente minor de Tanit"
 kind: audit
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-11-30
+last-transition-id: 83d0019b-b6c9-4f1f-9388-83ef296e166f
+last-correlation-id: 83d0019b-b6c9-4f1f-9388-83ef296e166f
+last-transition-from: ready
+last-transition-at: 2026-11-30T23:05:50.016Z
 ---
 
 # a00022 — Verificar los requisitos de la siguiente minor de Tanit
@@ -30,22 +34,24 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 - global_gate: e2e
 
 ### S1 — Entregar assets intactos y conservar el confinamiento del bridge
-- **Status**: pending
-- **Files**: `packages/contracts/interfaces/core/static-asset.interface.ts`, `packages/core/transport/static-asset.server.ts`, `packages/core/transport/http-bridge.server.ts`, `tests/transport/http-bridge.spec.ts`, `tests/cli/ui-static-assets.spec.ts`, `docs/API.md`
+- **Status**: review
+- **Files**: `packages/cli/commands/ui.script.ts`, `packages/contracts/interfaces/core/bridge.interface.ts`, `packages/contracts/interfaces/core/static-asset.interface.ts`, `packages/contracts/interfaces/runtime.d.ts`, `packages/core/transport/static-asset.server.ts`, `packages/core/transport/http-bridge.server.ts`, `tests/transport/http-bridge.spec.ts`, `tests/cli/ui-static-assets.spec.ts`, `tests/cli/compiled-binary.test.ts`, `docs/API.md`
 - **Gate**: e2e
 - acceptance:
-  - "Los recursos estáticos se sirven byte a byte con MIME correcto. Solo la página HTML recibe el token y su CSP existente. Las recargas de rutas Angular y la separación de errores y recursos ausentes se conservan."
+  - "Los recursos estáticos se sirven byte a byte con MIME correcto. Solo la página HTML recibe el token y su CSP existente. Las recargas de rutas Angular y la separación de errores y recursos ausentes se conservan. El ejecutable autocontenido resuelve su navegador desde el manifiesto embebido y conserva el confinamiento real para carpetas externas."
   - "Usar el confinamiento de rutas común y comprobar el destino real antes de leer. Validar que un destino no permitido se rechaza, sin leer datos externos, con fixtures controlados e inmovilizados. Un archivo legítimo bajo raíz y la página raíz siguen sirviéndose."
   - "Mapear los parámetros RPC inválidos a HTTP 400 y el método inexistente a 404, conservando el cuerpo JSON-RPC. Ejecutar las pruebas reales del servidor y no sustituir la validación del token y origen."
+- review-state: in_review
+- review-implementer: openai-gpt-6.2-sol
 
-### S2 — Aislar la escritura de entornos Postman por workspace
+### S2 — Aislar la escritura de entornos y colecciones Postman por workspace
 - **Status**: pending
 - **DependsOn**: [S1]
 - **Files**: `packages/core/domain/postman-api.service.ts`, `tests/core/postman-api.service.spec.ts`
 - **Gate**: type
 - acceptance:
-  - "Buscar entornos del workspace solicitado según el parámetro oficial y actualizar por UID únicamente si el resultado es inequívoco. Con nombre duplicado o destino no verificable, mostrar error y evitar un PUT."
-  - "Pruebas deterministas con dos workspaces y nombres repetidos, creación en el workspace correcto, coincidencia inequívoca y ambigüedad. No depender de credenciales de una cuenta real."
+  - "Buscar entornos y colecciones del workspace solicitado según el parámetro oficial y actualizar por UID únicamente si la coincidencia por nombre o ID, respectivamente, es inequívoca. Con coincidencia duplicada o destino no verificable, mostrar error y evitar un PUT."
+  - "Pruebas deterministas con dos workspaces, nombres de entorno e IDs de colección repetidos, creación en el workspace correcto, coincidencia inequívoca y ambigüedad. No depender de credenciales de una cuenta real."
 
 ### S3 — Recuperar la aplicación de operaciones HTTP detenidas
 - **Status**: pending
@@ -95,11 +101,11 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 
 ## acceptance
 
-- Los recursos estáticos se sirven byte a byte con MIME correcto. Solo la página HTML recibe el token y su CSP existente. Las recargas de rutas Angular y la separación de errores y recursos ausentes se conservan.
+- Los recursos estáticos se sirven byte a byte con MIME correcto. Solo la página HTML recibe el token y su CSP existente. Las recargas de rutas Angular y la separación de errores y recursos ausentes se conservan. El ejecutable autocontenido resuelve su navegador desde el manifiesto embebido y conserva el confinamiento real para carpetas externas.
 - Usar el confinamiento de rutas común y comprobar el destino real antes de leer. Validar que un destino no permitido se rechaza, sin leer datos externos, con fixtures controlados e inmovilizados. Un archivo legítimo bajo raíz y la página raíz siguen sirviéndose.
 - Mapear los parámetros RPC inválidos a HTTP 400 y el método inexistente a 404, conservando el cuerpo JSON-RPC. Ejecutar las pruebas reales del servidor y no sustituir la validación del token y origen.
-- Buscar entornos del workspace solicitado según el parámetro oficial y actualizar por UID únicamente si el resultado es inequívoco. Con nombre duplicado o destino no verificable, mostrar error y evitar un PUT.
-- Pruebas deterministas con dos workspaces y nombres repetidos, creación en el workspace correcto, coincidencia inequívoca y ambigüedad. No depender de credenciales de una cuenta real.
+- Buscar entornos y colecciones del workspace solicitado según el parámetro oficial y actualizar por UID únicamente si la coincidencia por nombre o ID, respectivamente, es inequívoca. Con coincidencia duplicada o destino no verificable, mostrar error y evitar un PUT.
+- Pruebas deterministas con dos workspaces, nombres de entorno e IDs de colección repetidos, creación en el workspace correcto, coincidencia inequívoca y ambigüedad. No depender de credenciales de una cuenta real.
 - Fijar un plazo finito diferenciado para operaciones interactivas y escaneo largo, incluyendo la obtención de token y el consumo de respuesta. Reutilizar la gestión de errores y conservar el flujo recuperable y traducido.
 - Probar desconexión, respuesta detenida, recuperación, ejecución normal de escaneo y el canal Live con su política de streaming conservada.
 - Distinguir dos proyectos homónimos mediante una identidad estable de proyecto. Mantener resultados repetibles cuando se analiza el mismo proyecto y documentar el comportamiento de Windows y WSL, tras moverlo y sin identidad persistida.
