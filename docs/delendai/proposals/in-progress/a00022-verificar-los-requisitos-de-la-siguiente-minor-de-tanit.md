@@ -13,6 +13,7 @@ last-transition-at: 2026-11-30T23:05:50.016Z
 shipped-in:
   - "b4223eb1795e0667f0a9995e31ca69a9d72d4042"
   - "d0541cf23f2bdeb8c85e0e2ae2a7c3043c7c1deb"
+  - "74c0cb57bbe67993b87dbd571c4edb1a7a2e7868"
 ---
 
 # a00022 — Verificar los requisitos de la siguiente minor de Tanit
@@ -63,15 +64,17 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 - review-log: approved by openai-gpt-5.6-luna — verified at d0541cf23f2b, validate exit 0 and tests 29/29 claimed, no recorded run cited; acceptance 2/2: (1) /tmp/tanit31-postman-focused-final.log (29 servicio/CLI simulados), /tmp/tanit31-postman-proof-final.json; workspace filtering, no-verified-PUT guards, paginat… (2) /tmp/tanit31-postman-focused-final.log and /tmp/tanit31-postman-proof-final.json; all cases use deterministic simulated fetches without real credentials. — Independent exact-head approval for d0541cf23f2bdeb8c85e0e2ae2a7c3043c7c1deb integrated in bdba65ab78825d32f55808da1ee2b60bc2f6d9f6; CI 46573425890 green; 29 deterministic service/CLI tests, exact proof, workspace filtering, no unverified PUT, pagination and two-workspace ambiguity verified; no material issue.
 
 ### S3 — Recuperar la aplicación de operaciones HTTP detenidas
-- **Status**: review
+- **Status**: done
 - **DependsOn**: [S2]
 - **Files**: `packages/app/src/app/core/api/host-bridge.client.ts`, `tests/app/host-bridge.spec.ts`, `packages/app/src/app/core/i18n/locales/en.json`, `packages/app/src/app/core/i18n/locales/es.json`, `packages/app/src/app/core/i18n/locales/fr.json`
 - **Gate**: e2e
 - acceptance:
   - "Fijar un plazo finito diferenciado para operaciones interactivas y escaneo largo, incluyendo la obtención de token y el consumo de respuesta. Usar 5 segundos para el arranque y el selector de carpetas, 30 para operaciones interactivas y 120 para operaciones de análisis o escritura larga. Reutilizar la gestión de errores y conservar el flujo recuperable y traducido."
   - "Probar desconexión, respuesta detenida, recuperación, ejecución normal de escaneo y el canal Live con su política de streaming conservada."
-- review-state: in_review
+- review-state: done
 - review-implementer: openai-gpt-6.2-sol
+- review-reviewer: openai-gpt-5.6-luna
+- review-log: approved by openai-gpt-5.6-luna — verified at 74c0cb57bbe6, validate exit 0 and tests 26/26 claimed, no recorded run cited; acceptance 2/2: (1) Exact implementation c42f257f; DelendAI proof approved; 26 focused host-bridge tests; Angular AOT; Chrome real browser receipt /tmp/tanit31-deadline-browser.js… (2) 26 focused host-bridge tests cover bootstrap/response/body stalls, recovery, long analysis, token refresh, Live handshake cancellation; /tmp/tanit31-deadline-b… — Independent exact-head approval for 74c0cb57bbe67993b87dbd571c4edb1a7a2e7868 integrated in 0150ebc0a09b789186aeaa79f6603acff6df390f; CI 46575376394 SUCCESS; 26 focused tests, AOT and real Chrome 30.041s recovery; no material issue.
 
 ### S4 — Evitar identidad compartida en colecciones de proyectos distintos
 - **Status**: pending
