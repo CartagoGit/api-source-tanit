@@ -39,6 +39,12 @@ interface IWireFrame {
  */
 const REQUEST_TIMEOUT_MS = 30_000;
 const BROWSE_TIMEOUT_MS = 5_000;
+const LONG_BROWSER_TIMEOUT_MS = 120_000;
+const LONG_BROWSER_OPERATIONS = new Set([
+  "open-project", "client-usage", "client-candidates", "client-links",
+  "dry-run", "export", "history-re-export", "history-restore",
+  "read-remote-contract", "check", "validate", "stats", "push", "sync",
+]);
 
 /**
  * The connector.
@@ -173,14 +179,18 @@ export class HostBridgeClient implements IHostBridge {
 
   private async requestBrowser(frame: string, operation: string, input: unknown): Promise<unknown> {
     const browse = operation === "browse";
-    const controller = browse ? new AbortController() : undefined;
+    const controller = new AbortController();
+    const deadline = browse ? BROWSE_TIMEOUT_MS
+      : LONG_BROWSER_OPERATIONS.has(operation) ? LONG_BROWSER_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
     const clientAnalysis = operation === "client-usage" || operation === "client-candidates" || operation === "client-links";
     const request = async () => {
-      const token = await this.browserToken().catch((error: unknown) => {
+      const tokenRequest = this.browserToken();
+      const bootstrap = this.browserTokenRequest;
+      const token = await tokenRequest.catch((error: unknown) => {
         if (clientAnalysis) throw new Error(translate("clientUsage.browserUnavailable"));
         throw error;
       });
-      controller?.signal.throwIfAborted();
+      controller.signal.throwIfAborted();
       const response = await fetch("/api", {
         method: "POST",
         headers: {
@@ -188,11 +198,11 @@ export class HostBridgeClient implements IHostBridge {
           "x-tanit-token": token,
         },
         body: frame,
-        signal: controller?.signal,
+        signal: controller.signal,
       });
-      if (browse && (response.status === 401 || response.status === 403)) {
-        this.browserTokenRequest = undefined;
-        throw new Error(translate("common.hostRequestFailed"));
+      if (response.status === 401 || response.status === 403) {
+        if (this.browserTokenRequest === bootstrap) this.browserTokenRequest = undefined;
+        if (browse) throw new Error(translate("common.hostRequestFailed"));
       }
       const payload = await readFrame(response);
       if (clientAnalysis && payload === null) throw new Error(translate("clientUsage.browserUnavailable"));
@@ -202,10 +212,12 @@ export class HostBridgeClient implements IHostBridge {
       return { token, response, payload };
     };
     const unavailable = () => new Error(translate("home.pickerBrowserUnavailable"));
-    const { token, response, payload } = controller
-      ? await withTimeout(request().catch(() => { throw unavailable(); }),
-          BROWSE_TIMEOUT_MS, unavailable, () => controller.abort())
-      : await request();
+    const timeout = browse ? unavailable : hostTimeout;
+    const pending = request();
+    const { token, response, payload } = await withTimeout(
+      browse ? pending.catch(() => { throw unavailable(); }) : pending,
+      deadline, timeout, () => controller.abort(),
+    );
     if (!response.ok || payload?.error) {
       throw new Error(payload?.error?.message ?? `${translate("common.hostRequestFailed")} (${response.status})`);
     }
@@ -245,7 +257,7 @@ export class HostBridgeClient implements IHostBridge {
         throw new Error(`${translate("common.hostRequestFailed")} (${response.status})`);
       };
       this.browserTokenRequest = withTimeout(loadToken(), BROWSE_TIMEOUT_MS,
-        () => new Error(translate("common.hostRequestFailed")), () => controller.abort(),
+        hostTimeout, () => controller.abort(),
       ).catch((error: unknown) => {
         this.browserTokenRequest = undefined;
         throw error;
@@ -257,15 +269,19 @@ export class HostBridgeClient implements IHostBridge {
   private async openBrowserStream(subscriptionId: string, token: string): Promise<void> {
     const controller = new AbortController();
     this.streams.set(subscriptionId, controller);
-    const response = await fetch("/api/events", {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-tanit-token": token },
-      body: JSON.stringify({ subscriptionId }), signal: controller.signal,
-    });
-    if (!response.ok || !response.body) {
-      this.streams.delete(subscriptionId);
+    let response: Response;
+    try {
+      response = await withTimeout(fetch("/api/events", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-tanit-token": token },
+        body: JSON.stringify({ subscriptionId }), signal: controller.signal,
+      }), REQUEST_TIMEOUT_MS, hostTimeout, () => controller.abort());
+      controller.signal.throwIfAborted();
+      if (!response.ok || !response.body) throw new Error(`Live event stream failed (${response.status})`);
+    } catch (error) {
+      if (this.streams.get(subscriptionId) === controller) this.streams.delete(subscriptionId);
       controller.abort();
-      throw new Error(`Live event stream failed (${response.status})`);
+      throw error;
     }
     const reader = response.body.getReader();
     const abortReader = () => { void reader.cancel().catch(() => undefined); };
@@ -373,6 +389,10 @@ function parseFrame(raw: unknown): IWireFrame | null {
  */
 async function readFrame(response: Response): Promise<IWireFrame | null> {
   return parseFrame(await response.text());
+}
+
+function hostTimeout(): Error {
+  return new Error(translate("common.hostRequestTimeout"));
 }
 
 /**

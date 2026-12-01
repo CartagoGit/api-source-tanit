@@ -111,6 +111,7 @@
   "common.copied": "Copied to the clipboard.",
   "common.copyLocation": "Copy location",
   "common.hostRequestFailed": "The request to the host failed.",
+  "common.hostRequestTimeout": "The local Tanit service did not respond in time. Check its state before repeating the operation.",
   "common.openProjectFirst": "Open a project first.",
   "common.openProjectFirstLive": "Open a project first: there is nothing to watch yet.",
   "common.pushFailed": "The upload failed without exposing the credentials.",

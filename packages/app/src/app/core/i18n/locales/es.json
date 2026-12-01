@@ -111,6 +111,7 @@
   "common.copied": "Copiado al portapapeles.",
   "common.copyLocation": "Copiar ubicación",
   "common.hostRequestFailed": "La petición al proceso anfitrión falló.",
+  "common.hostRequestTimeout": "El servicio local de Tanit no respondió a tiempo. Comprueba su estado antes de repetir la operación.",
   "common.openProjectFirst": "Abre un proyecto primero.",
   "common.openProjectFirstLive": "Abre un proyecto primero: todavía no hay nada que vigilar.",
   "common.pushFailed": "La subida falló sin exponer las credenciales.",
