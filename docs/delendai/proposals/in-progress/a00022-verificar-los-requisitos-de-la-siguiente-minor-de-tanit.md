@@ -63,13 +63,15 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 - review-log: approved by openai-gpt-5.6-luna — verified at d0541cf23f2b, validate exit 0 and tests 29/29 claimed, no recorded run cited; acceptance 2/2: (1) /tmp/tanit31-postman-focused-final.log (29 servicio/CLI simulados), /tmp/tanit31-postman-proof-final.json; workspace filtering, no-verified-PUT guards, paginat… (2) /tmp/tanit31-postman-focused-final.log and /tmp/tanit31-postman-proof-final.json; all cases use deterministic simulated fetches without real credentials. — Independent exact-head approval for d0541cf23f2bdeb8c85e0e2ae2a7c3043c7c1deb integrated in bdba65ab78825d32f55808da1ee2b60bc2f6d9f6; CI 46573425890 green; 29 deterministic service/CLI tests, exact proof, workspace filtering, no unverified PUT, pagination and two-workspace ambiguity verified; no material issue.
 
 ### S3 — Recuperar la aplicación de operaciones HTTP detenidas
-- **Status**: pending
+- **Status**: review
 - **DependsOn**: [S2]
 - **Files**: `packages/app/src/app/core/api/host-bridge.client.ts`, `tests/app/host-bridge.spec.ts`, `packages/app/src/app/core/i18n/locales/en.json`, `packages/app/src/app/core/i18n/locales/es.json`, `packages/app/src/app/core/i18n/locales/fr.json`
 - **Gate**: e2e
 - acceptance:
   - "Fijar un plazo finito diferenciado para operaciones interactivas y escaneo largo, incluyendo la obtención de token y el consumo de respuesta. Usar 5 segundos para el arranque y el selector de carpetas, 30 para operaciones interactivas y 120 para operaciones de análisis o escritura larga. Reutilizar la gestión de errores y conservar el flujo recuperable y traducido."
   - "Probar desconexión, respuesta detenida, recuperación, ejecución normal de escaneo y el canal Live con su política de streaming conservada."
+- review-state: in_review
+- review-implementer: openai-gpt-6.2-sol
 
 ### S4 — Evitar identidad compartida en colecciones de proyectos distintos
 - **Status**: pending
