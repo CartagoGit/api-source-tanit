@@ -49,13 +49,15 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 - review-log: approved by openai-gpt-5.6-luna — verified at b4223eb1795e, validate exit 0 and tests 24/24 claimed, no recorded run cited; acceptance 3/3: (1) /tmp/tanit31-static-proof-final.json, /tmp/tanit31-static-win.json, and /tmp/tanit31-static-embedded-win.json (2) /tmp/tanit31-static-win.json and /tmp/tanit31-static-embedded-win.json (3) 24 tests: 7 CLI and 17 HTTP; CI run /tmp/tanit31-static-land.run (46570707060) — Independent exact-head approval for b4223eb1795e0667f0a9995e31ca69a9d72d4042 integrated in ba0be23b5f39b0b1e1895e4335046bc4a5f3032b; 7 CLI and 17 HTTP tests, embedded bundle Windows proof, bytes/MIME, confinement, SPA reload, token/CSP, RPC 400/404 and origin/token checks verified; CI 46570707060.
 
 ### S2 — Aislar la escritura de entornos y colecciones Postman por workspace
-- **Status**: pending
+- **Status**: review
 - **DependsOn**: [S1]
 - **Files**: `packages/core/domain/postman-api.service.ts`, `tests/core/postman-api.service.spec.ts`, `tests/cli/remaining-command-branches.spec.ts`, `packages/contracts/interfaces/core/domain.interface.ts`
 - **Gate**: type
 - acceptance:
   - "Buscar entornos y colecciones del workspace solicitado según el parámetro oficial y actualizar por UID únicamente si la coincidencia por nombre o ID, respectivamente, es inequívoca. Con coincidencia duplicada o destino no verificable, mostrar error y evitar un PUT. La actualización requiere seleccionar workspace; una creación inequívoca puede usar el predeterminado."
   - "Pruebas deterministas con dos workspaces, nombres de entorno e IDs de colección repetidos, creación en el workspace correcto, coincidencia inequívoca y ambigüedad incluso entre páginas de colecciones. No depender de credenciales de una cuenta real."
+- review-state: in_review
+- review-implementer: openai-gpt-6.2-sol
 
 ### S3 — Recuperar la aplicación de operaciones HTTP detenidas
 - **Status**: pending
