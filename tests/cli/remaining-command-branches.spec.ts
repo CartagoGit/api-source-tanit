@@ -139,13 +139,17 @@ describe("push — successful upload branches", () => {
       }),
     );
 
-    const outcome = await runPush([
+    const args = [
       "--project-root",
       root,
       "--api-key",
       "pmak-coverage",
       "--no-environments",
-    ]);
+    ];
+    const incomplete = await runPush(args);
+    expect(incomplete.code).toBe(1);
+    expect(incomplete.error?.reason).toContain("Select a Postman workspace");
+    const outcome = await runPush([...args, "--workspace", "workspace-coverage"]);
     expect(outcome.code).toBe(0);
     expect(outcome.collection).toEqual({
       action: "updated",

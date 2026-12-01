@@ -43,6 +43,7 @@ function fakeFetch(routes: Record<string, unknown>, status = 200) {
 }
 
 const options = (impl: typeof fetch) => ({ apiKey: "pmak-test", fetchImpl: impl });
+const workspaceOf = (url: string) => /[?&]workspace=([^&]+)/.exec(new URL(url).search)?.[1];
 
 describe("verifyApiKey", () => {
   test("returns the user associated with the key", async () => {
@@ -84,15 +85,19 @@ describe("pushCollection", () => {
   // existing collection.
   test("updates the existing one with the same _postman_id", async () => {
     const { impl, calls } = fakeFetch({
-      "/collections": {
+      "/collections?workspace=team-a": {
         collections: [{ uid: "7-abc", id: COLLECTION_ID, name: "Demo API" }],
       },
+      "/collections": {
+        collections: [{ uid: "7-other", id: COLLECTION_ID, name: "Demo API" }],
+      },
     });
-    const result = await pushCollection(collection(), options(impl));
+    const result = await pushCollection(collection(), { ...options(impl), workspaceId: "team-a" });
 
-    expect(result.action).toBe("updated");
-    expect(calls.some((c) => c.method === "PUT" && c.url.includes("7-abc"))).toBe(true);
-    expect(calls.some((c) => c.method === "POST")).toBe(false);
+    expect(result).toMatchObject({ action: "updated", uid: "7-abc" });
+    expect(workspaceOf(calls[0]!.url)).toBe("team-a");
+    expect(calls.map(({ method }) => method)).toEqual(["GET", "PUT"]);
+    expect(calls[1]?.url).toMatch(/\/collections\/7-abc$/);
   });
 
   test("does not confuse a collection from another project", async () => {
@@ -125,7 +130,63 @@ describe("pushCollection", () => {
       workspaceId: "ws-1",
       fetchImpl: impl,
     });
-    expect(calls.find((c) => c.method === "POST")?.url).toContain("workspace=ws-1");
+    expect(calls.map(({ url }) => workspaceOf(url))).toEqual(["ws-1", "ws-1"]);
+  });
+
+  test("does not update a collection until a workspace is selected", async () => {
+    const { impl, calls } = fakeFetch({
+      "/collections": { collections: [{ uid: "7-other", id: COLLECTION_ID, name: "Demo API" }] },
+    });
+    await expect(pushCollection(collection(), options(impl))).rejects.toMatchObject({
+      status: 409, message: expect.stringContaining("Select a Postman workspace"),
+    });
+    expect(calls.map(({ method }) => method)).toEqual(["GET"]);
+  });
+
+  test("rejects ambiguous collection IDs even when the duplicate is on another page", async () => {
+    const { impl, calls } = fakeFetch({
+      "offset=0": {
+        collections: [{ uid: "7-first", id: COLLECTION_ID, name: "Demo API" }],
+        meta: { total: 2, offset: 0 },
+      },
+      "offset=1": {
+        collections: [{ uid: "7-second", id: COLLECTION_ID, name: "Demo API" }],
+        meta: { total: 2, offset: 1 },
+      },
+    });
+    await expect(pushCollection(collection(), { ...options(impl), workspaceId: "team-a" })).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(calls.map(({ method }) => method)).toEqual(["GET", "GET"]);
+    expect(calls.map(({ url }) => workspaceOf(url))).toEqual(["team-a", "team-a"]);
+  });
+
+  test("finds the only matching collection on a later page", async () => {
+    const { impl, calls } = fakeFetch({
+      "offset=0": {
+        collections: [{ uid: "7-unrelated", id: "another-id", name: "Another API" }],
+        meta: { total: 2, offset: 0 },
+      },
+      "offset=1": {
+        collections: [{ uid: "7-target", id: COLLECTION_ID, name: "Demo API" }],
+        meta: { total: 2, offset: 1 },
+      },
+    });
+    expect(await pushCollection(collection(), { ...options(impl), workspaceId: "team-a" })).toMatchObject({
+      action: "updated", uid: "7-target",
+    });
+    expect(calls.map(({ method }) => method)).toEqual(["GET", "GET", "PUT"]);
+    expect(calls.at(-1)?.url).toMatch(/\/collections\/7-target$/);
+  });
+
+  test("leaves collections untouched when the listing cannot make progress", async () => {
+    const { impl, calls } = fakeFetch({
+      "/collections": { collections: [], meta: { total: 2, offset: 0 } },
+    });
+    await expect(pushCollection(collection(), { ...options(impl), workspaceId: "team-a" })).rejects.toMatchObject({
+      status: 502,
+    });
+    expect(calls.map(({ method }) => method)).toEqual(["GET"]);
   });
 });
 
@@ -141,11 +202,48 @@ describe("pushEnvironment", () => {
 
   test("updates the existing one with the same name", async () => {
     const { impl, calls } = fakeFetch({
-      "/environments": { environments: [{ uid: "7-env", id: "e", name: "Local" }] },
+      "/environments?workspace=team-a": { environments: [{ uid: "7-env", id: "e", name: "Local" }] },
+      "/environments": { environments: [{ uid: "7-other", id: "e2", name: "Local" }] },
     });
-    const result = await pushEnvironment(environment, options(impl));
-    expect(result.action).toBe("updated");
-    expect(calls.some((c) => c.method === "PUT")).toBe(true);
+    const result = await pushEnvironment(environment, { ...options(impl), workspaceId: "team-a" });
+    expect(result).toMatchObject({ action: "updated", uid: "7-env" });
+    expect(calls.map(({ method }) => method)).toEqual(["GET", "PUT"]);
+    expect(calls[1]?.url).toMatch(/\/environments\/7-env$/);
+  });
+
+  test("creates in the requested workspace when the match is only in another workspace", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments?workspace=team-a": { environments: [], environment: { uid: "7-new" } },
+      "/environments": { environments: [{ uid: "7-other", id: "e2", name: "Local" }] },
+    });
+    expect(await pushEnvironment(environment, { ...options(impl), workspaceId: "team-a" })).toMatchObject({
+      action: "created", uid: "7-new",
+    });
+    expect(calls.map(({ method }) => method)).toEqual(["GET", "POST"]);
+    expect(calls.map(({ url }) => workspaceOf(url))).toEqual(["team-a", "team-a"]);
+  });
+
+  test.each([undefined, "team-a"])("rejects duplicate environment names for workspace %s", async (workspaceId) => {
+    const { impl, calls } = fakeFetch({
+      "/environments": { environments: [
+        { uid: "7-first", id: "first", name: "Local" },
+        { uid: "7-second", id: "second", name: "Local" },
+      ] },
+    });
+    await expect(pushEnvironment(environment, { ...options(impl), workspaceId })).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(calls.map(({ method }) => method)).toEqual(["GET"]);
+  });
+
+  test("does not mutate an environment without a verifiable UID", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments": { environments: [{ id: "bad", name: "Local" }] },
+    });
+    await expect(pushEnvironment(environment, { ...options(impl), workspaceId: "team-a" })).rejects.toMatchObject({
+      status: 502,
+    });
+    expect(calls.map(({ method }) => method)).toEqual(["GET"]);
   });
 });
 

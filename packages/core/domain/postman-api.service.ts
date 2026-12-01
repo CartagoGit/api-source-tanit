@@ -20,6 +20,7 @@ import type { PostmanCollection } from "../../contracts/interfaces/core/postman.
 import type { IPostmanApiOptions, IPostmanEnvironmentPayload, IPushResult } from "../../contracts/interfaces/core/domain.interface.js";
 
 const API_BASE = "https://api.getpostman.com";
+const COLLECTION_PAGE_SIZE = 100;
 
 /** An API error with the detail returned by Postman. */
 export class PostmanApiError extends Error {
@@ -47,7 +48,7 @@ export async function pushCollection(
   );
 
   if (existing) {
-    await request(`/collections/${existing.uid}`, {
+    await request(`/collections/${encodeURIComponent(existing.uid)}`, {
       method: "PUT",
       body: { collection },
       options,
@@ -58,7 +59,7 @@ export async function pushCollection(
   const created = await request<{ collection?: { uid?: string } }>("/collections", {
     method: "POST",
     body: { collection },
-    query: options.workspaceId ? { workspace: options.workspaceId } : undefined,
+    query: workspaceQuery(options),
     options,
   });
 
@@ -77,7 +78,7 @@ export async function pushEnvironment(
   const existing = await findEnvironmentByName(environment.name, options);
 
   if (existing) {
-    await request(`/environments/${existing.uid}`, {
+    await request(`/environments/${encodeURIComponent(existing.uid)}`, {
       method: "PUT",
       body: { environment },
       options,
@@ -88,7 +89,7 @@ export async function pushEnvironment(
   const created = await request<{ environment?: { uid?: string } }>("/environments", {
     method: "POST",
     body: { environment },
-    query: options.workspaceId ? { workspace: options.workspaceId } : undefined,
+    query: workspaceQuery(options),
     options,
   });
 
@@ -123,6 +124,36 @@ interface IRemoteItem {
   readonly name: string;
 }
 
+function workspaceQuery(options: IPostmanApiOptions): Record<string, string> | undefined {
+  return options.workspaceId ? { workspace: options.workspaceId } : undefined;
+}
+
+function remoteItems(items: IRemoteItem[] | undefined, identity: "id" | "name", kind: string): IRemoteItem[] {
+  if (!Array.isArray(items) || items.some((item) => typeof item?.[identity] !== "string")) {
+    throw new PostmanApiError(`Postman did not return a valid ${kind} list.`, 502);
+  }
+  return items;
+}
+
+function uniqueTarget(
+  matches: readonly IRemoteItem[],
+  kind: "collection" | "environment",
+  options: IPostmanApiOptions,
+): IRemoteItem | null {
+  const [item] = matches;
+  if (!item) return null;
+  if (!options.workspaceId) {
+    throw new PostmanApiError(`Select a Postman workspace before updating the existing ${kind}.`, 409);
+  }
+  if (matches.length > 1) {
+    throw new PostmanApiError(`Multiple Postman ${kind}s match in the selected workspace.`, 409);
+  }
+  if (typeof item.uid !== "string" || !item.uid.trim()) {
+    throw new PostmanApiError(`Postman did not return a UID for the matching ${kind}.`, 502);
+  }
+  return item;
+}
+
 /**
  * Finds a remote collection by its `_postman_id`.
  *
@@ -135,11 +166,34 @@ async function findCollectionByPostmanId(
   options: IPostmanApiOptions,
 ): Promise<IRemoteItem | null> {
   if (!postmanId) return null;
-  const list = await request<{ collections?: IRemoteItem[] }>("/collections", {
-    method: "GET",
-    options,
-  });
-  return list.collections?.find((c) => c.id === postmanId) ?? null;
+  const matches: IRemoteItem[] = [];
+  let offset = 0;
+  let expectedTotal: number | undefined;
+  while (true) {
+    const list = await request<{
+      collections?: IRemoteItem[];
+      meta?: { total: number; offset: number };
+    }>("/collections", {
+      method: "GET",
+      query: { ...workspaceQuery(options), limit: String(COLLECTION_PAGE_SIZE), offset: String(offset) },
+      options,
+    });
+    const page = remoteItems(list.collections, "id", "collection");
+    matches.push(...page.filter((item) => item.id === postmanId));
+    if (matches.length > 1 || (matches.length > 0 && !options.workspaceId)) break;
+    const nextOffset = offset + page.length;
+    const meta = list.meta;
+    if (!meta && expectedTotal === undefined && page.length < COLLECTION_PAGE_SIZE) break;
+    if (!meta || meta.offset !== offset || !Number.isSafeInteger(meta.total) ||
+        meta.total < nextOffset || (page.length === 0 && meta.total !== nextOffset) ||
+        (expectedTotal !== undefined && meta.total !== expectedTotal)) {
+      throw new PostmanApiError("Could not verify the complete Postman collection list.", 502);
+    }
+    if (nextOffset === meta.total) break;
+    expectedTotal = meta.total;
+    offset = nextOffset;
+  }
+  return uniqueTarget(matches, "collection", options);
 }
 
 async function findEnvironmentByName(
@@ -148,9 +202,11 @@ async function findEnvironmentByName(
 ): Promise<IRemoteItem | null> {
   const list = await request<{ environments?: IRemoteItem[] }>("/environments", {
     method: "GET",
+    query: workspaceQuery(options),
     options,
   });
-  return list.environments?.find((e) => e.name === name) ?? null;
+  return uniqueTarget(remoteItems(list.environments, "name", "environment").filter((item) => item.name === name),
+    "environment", options);
 }
 
 interface IRequestOptions {
