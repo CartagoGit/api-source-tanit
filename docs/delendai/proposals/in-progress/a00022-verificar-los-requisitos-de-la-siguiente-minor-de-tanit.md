@@ -65,10 +65,10 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 ### S3 — Recuperar la aplicación de operaciones HTTP detenidas
 - **Status**: pending
 - **DependsOn**: [S2]
-- **Files**: `packages/app/src/app/core/api/host-bridge.client.ts`, `tests/app/host-bridge.spec.ts`
+- **Files**: `packages/app/src/app/core/api/host-bridge.client.ts`, `tests/app/host-bridge.spec.ts`, `packages/app/src/app/core/i18n/locales/en.json`, `packages/app/src/app/core/i18n/locales/es.json`, `packages/app/src/app/core/i18n/locales/fr.json`
 - **Gate**: e2e
 - acceptance:
-  - "Fijar un plazo finito diferenciado para operaciones interactivas y escaneo largo, incluyendo la obtención de token y el consumo de respuesta. Reutilizar la gestión de errores y conservar el flujo recuperable y traducido."
+  - "Fijar un plazo finito diferenciado para operaciones interactivas y escaneo largo, incluyendo la obtención de token y el consumo de respuesta. Usar 5 segundos para el arranque y el selector de carpetas, 30 para operaciones interactivas y 120 para operaciones de análisis o escritura larga. Reutilizar la gestión de errores y conservar el flujo recuperable y traducido."
   - "Probar desconexión, respuesta detenida, recuperación, ejecución normal de escaneo y el canal Live con su política de streaming conservada."
 
 ### S4 — Evitar identidad compartida en colecciones de proyectos distintos
@@ -115,7 +115,7 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 - Mapear los parámetros RPC inválidos a HTTP 400 y el método inexistente a 404, conservando el cuerpo JSON-RPC. Ejecutar las pruebas reales del servidor y no sustituir la validación del token y origen.
 - Buscar entornos y colecciones del workspace solicitado según el parámetro oficial y actualizar por UID únicamente si la coincidencia por nombre o ID, respectivamente, es inequívoca. Con coincidencia duplicada o destino no verificable, mostrar error y evitar un PUT. La actualización requiere seleccionar workspace; una creación inequívoca puede usar el predeterminado.
 - Pruebas deterministas con dos workspaces, nombres de entorno e IDs de colección repetidos, creación en el workspace correcto, coincidencia inequívoca y ambigüedad incluso entre páginas de colecciones. No depender de credenciales de una cuenta real.
-- Fijar un plazo finito diferenciado para operaciones interactivas y escaneo largo, incluyendo la obtención de token y el consumo de respuesta. Reutilizar la gestión de errores y conservar el flujo recuperable y traducido.
+- Fijar un plazo finito diferenciado para operaciones interactivas y escaneo largo, incluyendo la obtención de token y el consumo de respuesta. Usar 5 segundos para el arranque y el selector de carpetas, 30 para operaciones interactivas y 120 para operaciones de análisis o escritura larga. Reutilizar la gestión de errores y conservar el flujo recuperable y traducido.
 - Probar desconexión, respuesta detenida, recuperación, ejecución normal de escaneo y el canal Live con su política de streaming conservada.
 - Distinguir dos proyectos homónimos mediante una identidad estable de proyecto. Mantener resultados repetibles cuando se analiza el mismo proyecto y documentar el comportamiento de Windows y WSL, tras moverlo y sin identidad persistida.
 - Preservar una identidad explícita ya guardada. Verificar compatibilidad de artefactos existentes y que una exportación o sincronización de proyecto distinto no reutiliza la colección anterior. Incluir pruebas de integración que justifiquen cualquier cambio de archivos adicionales.

@@ -111,6 +111,7 @@
   "common.copied": "Copié dans le presse-papiers.",
   "common.copyLocation": "Copier l’emplacement",
   "common.hostRequestFailed": "La requête à l'hôte a échoué.",
+  "common.hostRequestTimeout": "Le service local Tanit n’a pas répondu à temps. Vérifiez son état avant de relancer l’opération.",
   "common.openProjectFirst": "Ouvrez d'abord un projet.",
   "common.openProjectFirstLive": "Ouvrez d'abord un projet : il n'y a encore rien à surveiller.",
   "common.pushFailed": "L'envoi a échoué sans exposer les identifiants.",

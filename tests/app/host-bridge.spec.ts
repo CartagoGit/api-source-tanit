@@ -232,6 +232,101 @@ describe("browser client usage", () => {
   });
 });
 
+describe("browser request deadlines", () => {
+  test("bounds a stalled token bootstrap before sending an API request", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(() => new Promise(() => undefined));
+    const result = expect(new HostBridgeClient().request("list-services", { projectRoot: "/workspace" }))
+      .rejects.toThrow("did not respond in time");
+    await vi.advanceTimersByTimeAsync(5_000);
+    await result;
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/bootstrap");
+    expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+  });
+
+  test.each(["headers", "body"])("aborts stalled response %s and permits another request", async (phase) => {
+    vi.useFakeTimers();
+    document.documentElement.dataset.tanitToken = "local-token";
+    const stalledBody = new Response();
+    vi.spyOn(stalledBody, "text").mockImplementation(() => new Promise(() => undefined));
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+      .mockImplementationOnce(() => phase === "headers" ? new Promise(() => undefined) : Promise.resolve(stalledBody))
+      .mockResolvedValueOnce(Response.json({
+        jsonrpc: "2.0", id: "ui-2", result: { ok: true, value: { services: [] } },
+      }));
+    const client = new HostBridgeClient();
+    const failed = expect(client.request("list-services", { projectRoot: "/workspace" }))
+      .rejects.toThrow("did not respond in time");
+    await vi.advanceTimersByTimeAsync(30_000);
+    await failed;
+    expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    await expect(client.request("list-services", { projectRoot: "/workspace" })).resolves.toEqual({ services: [] });
+  });
+
+  test("allows an analysis past the interactive deadline and bounds later stalled analyses", async () => {
+    vi.useFakeTimers();
+    document.documentElement.dataset.tanitToken = "local-token";
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+      .mockImplementationOnce(() => new Promise((resolve) => setTimeout(() => resolve(Response.json({
+        jsonrpc: "2.0", id: "ui-1", result: { ok: true, value: { usages: [] } },
+      })), 45_000)))
+      .mockImplementationOnce(() => new Promise(() => undefined));
+    const client = new HostBridgeClient();
+    const resolved = expect(client.request("client-usage", { projectRoot: "/frontend" }))
+      .resolves.toEqual({ usages: [] });
+    await vi.advanceTimersByTimeAsync(45_000);
+    await resolved;
+    expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(false);
+    const timeout = expect(client.request("client-usage", { projectRoot: "/frontend" }))
+      .rejects.toThrow("did not respond in time");
+    await vi.advanceTimersByTimeAsync(119_999);
+    expect(fetchMock.mock.calls[1]?.[1]?.signal?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await timeout;
+    expect(fetchMock.mock.calls[1]?.[1]?.signal?.aborted).toBe(true);
+  });
+
+  test("refreshes a rejected proxy token on the next explicit request", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({ token: "expired-token" }))
+      .mockResolvedValueOnce(new Response("Forbidden", { status: 403 }))
+      .mockResolvedValueOnce(Response.json({ token: "new-token" }))
+      .mockResolvedValueOnce(Response.json({
+        jsonrpc: "2.0", id: "ui-2", result: { ok: true, value: { services: [] } },
+      }));
+    const client = new HostBridgeClient();
+    await expect(client.request("list-services", { projectRoot: "/workspace" })).rejects.toThrow("403");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await expect(client.request("list-services", { projectRoot: "/workspace" })).resolves.toEqual({ services: [] });
+    expect(fetchMock).toHaveBeenNthCalledWith(3, "/api/bootstrap", expect.any(Object));
+    expect(fetchMock).toHaveBeenNthCalledWith(4, "/api", expect.objectContaining({
+      headers: expect.objectContaining({ "x-tanit-token": "new-token" }),
+    }));
+  });
+
+  test("aborts a stalled Live handshake and cancels its subscription", async () => {
+    vi.useFakeTimers();
+    document.documentElement.dataset.tanitToken = "local-token";
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({
+        jsonrpc: "2.0", id: "ui-1", result: { ok: true, value: { subscription: { subscriptionId: "sub-stalled" } } },
+      }))
+      .mockImplementationOnce(() => new Promise(() => undefined))
+      .mockResolvedValueOnce(Response.json({
+        jsonrpc: "2.0", id: "ui-2", result: { ok: true, value: { cancelled: 1 } },
+      }));
+    const result = expect(new HostBridgeClient().request("watch", { projectRoot: "/workspace" }))
+      .rejects.toThrow("did not respond in time");
+    await vi.advanceTimersByTimeAsync(30_000);
+    await result;
+    expect(fetchMock.mock.calls[1]?.[1]?.signal?.aborted).toBe(true);
+    expect(fetchMock).toHaveBeenNthCalledWith(3, "/api", expect.objectContaining({
+      body: expect.stringContaining('"method":"cancel"'),
+    }));
+  });
+});
+
 describe("browser folder browsing", () => {
   test("reports a static site and retries the local bridge after it becomes reachable", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch")
@@ -314,7 +409,11 @@ describe("browser live carrier", () => {
     const observed: unknown[] = [];
     const unsubscribe = client.subscribe((event) => observed.push(event));
     try {
+      vi.useFakeTimers();
       await client.request("watch", { projectRoot: "/workspace" });
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(fetchMock.mock.calls[1]?.[1]?.signal?.aborted).toBe(false);
+      vi.useRealTimers();
       expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({
         headers: { "x-tanit-token": "local-token" }, body: JSON.stringify({ subscriptionId: "sub-live" }),
       });
