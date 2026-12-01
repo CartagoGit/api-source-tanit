@@ -12,6 +12,7 @@ last-transition-from: ready
 last-transition-at: 2026-11-30T23:05:50.016Z
 shipped-in:
   - "b4223eb1795e0667f0a9995e31ca69a9d72d4042"
+  - "d0541cf23f2bdeb8c85e0e2ae2a7c3043c7c1deb"
 ---
 
 # a00022 — Verificar los requisitos de la siguiente minor de Tanit
@@ -49,15 +50,17 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 - review-log: approved by openai-gpt-5.6-luna — verified at b4223eb1795e, validate exit 0 and tests 24/24 claimed, no recorded run cited; acceptance 3/3: (1) /tmp/tanit31-static-proof-final.json, /tmp/tanit31-static-win.json, and /tmp/tanit31-static-embedded-win.json (2) /tmp/tanit31-static-win.json and /tmp/tanit31-static-embedded-win.json (3) 24 tests: 7 CLI and 17 HTTP; CI run /tmp/tanit31-static-land.run (46570707060) — Independent exact-head approval for b4223eb1795e0667f0a9995e31ca69a9d72d4042 integrated in ba0be23b5f39b0b1e1895e4335046bc4a5f3032b; 7 CLI and 17 HTTP tests, embedded bundle Windows proof, bytes/MIME, confinement, SPA reload, token/CSP, RPC 400/404 and origin/token checks verified; CI 46570707060.
 
 ### S2 — Aislar la escritura de entornos y colecciones Postman por workspace
-- **Status**: review
+- **Status**: done
 - **DependsOn**: [S1]
 - **Files**: `packages/core/domain/postman-api.service.ts`, `tests/core/postman-api.service.spec.ts`, `tests/cli/remaining-command-branches.spec.ts`, `packages/contracts/interfaces/core/domain.interface.ts`
 - **Gate**: type
 - acceptance:
   - "Buscar entornos y colecciones del workspace solicitado según el parámetro oficial y actualizar por UID únicamente si la coincidencia por nombre o ID, respectivamente, es inequívoca. Con coincidencia duplicada o destino no verificable, mostrar error y evitar un PUT. La actualización requiere seleccionar workspace; una creación inequívoca puede usar el predeterminado."
   - "Pruebas deterministas con dos workspaces, nombres de entorno e IDs de colección repetidos, creación en el workspace correcto, coincidencia inequívoca y ambigüedad incluso entre páginas de colecciones. No depender de credenciales de una cuenta real."
-- review-state: in_review
+- review-state: done
 - review-implementer: openai-gpt-6.2-sol
+- review-reviewer: openai-gpt-5.6-luna
+- review-log: approved by openai-gpt-5.6-luna — verified at d0541cf23f2b, validate exit 0 and tests 29/29 claimed, no recorded run cited; acceptance 2/2: (1) /tmp/tanit31-postman-focused-final.log (29 servicio/CLI simulados), /tmp/tanit31-postman-proof-final.json; workspace filtering, no-verified-PUT guards, paginat… (2) /tmp/tanit31-postman-focused-final.log and /tmp/tanit31-postman-proof-final.json; all cases use deterministic simulated fetches without real credentials. — Independent exact-head approval for d0541cf23f2bdeb8c85e0e2ae2a7c3043c7c1deb integrated in bdba65ab78825d32f55808da1ee2b60bc2f6d9f6; CI 46573425890 green; 29 deterministic service/CLI tests, exact proof, workspace filtering, no unverified PUT, pagination and two-workspace ambiguity verified; no material issue.
 
 ### S3 — Recuperar la aplicación de operaciones HTTP detenidas
 - **Status**: pending
