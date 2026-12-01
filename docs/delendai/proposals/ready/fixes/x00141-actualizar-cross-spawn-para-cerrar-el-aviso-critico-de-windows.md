@@ -27,12 +27,14 @@ El baseline de develop y la prueba exacta de a00022/S4 fallan en bun audit por G
 - global_gate: e2e
 
 ### S1 — Actualizar la resolución y comprobar la auditoría y el build
-- **Status**: pending
+- **Status**: review
 - **Files**: `bun.lock`, `package.json`
 - **Gate**: e2e
 - acceptance:
   - "La instalación con lockfile congelado resuelve una versión corregida de cross-spawn dentro del rango de la dependencia que lo utiliza. Revisar el diff para evitar cambios ajenos al aviso."
   - "Mantener los gates existentes. bun audit --audit-level=high, el build de Angular y la validación del PR pasan con el lockfile exacto."
+- review-state: in_review
+- review-implementer: openai-gpt-6.2-sol
 
 ## acceptance
 
