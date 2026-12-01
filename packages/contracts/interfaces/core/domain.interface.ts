@@ -83,7 +83,7 @@ export interface IPushResult {
 /** Common options for all calls. */
 export interface IPostmanApiOptions {
   readonly apiKey: string;
-  /** Target workspace. If missing, falls back to the default personal workspace. */
+  /** Required for updates. New items without a workspace use the Postman default. */
   readonly workspaceId?: string | undefined;
   /** Injectable so tests can run without the network. */
   readonly fetchImpl?: typeof fetch;
