@@ -11,6 +11,7 @@ any change will be detected by `bun run lint:proposals` and rejected.
 | `x00138` | `fix` | [`ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md`](ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md) |
 | `x00139` | `fix` | [`ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md`](ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md) |
 | `x00140` | `fix` | [`ready/fixes/x00140-verificar-la-identidad-de-los-entornos-postman-antes-de-actualizarlos.md`](ready/fixes/x00140-verificar-la-identidad-de-los-entornos-postman-antes-de-actualizarlos.md) |
+| `x00141` | `fix` | [`ready/fixes/x00141-actualizar-cross-spawn-para-cerrar-el-aviso-critico-de-windows.md`](ready/fixes/x00141-actualizar-cross-spawn-para-cerrar-el-aviso-critico-de-windows.md) |
 
 ## Bloqueadas
 
