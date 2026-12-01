@@ -34,13 +34,15 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 - global_gate: e2e
 
 ### S1 — Entregar assets intactos y conservar el confinamiento del bridge
-- **Status**: pending
+- **Status**: review
 - **Files**: `packages/cli/commands/ui.script.ts`, `packages/contracts/interfaces/core/bridge.interface.ts`, `packages/contracts/interfaces/core/static-asset.interface.ts`, `packages/contracts/interfaces/runtime.d.ts`, `packages/core/transport/static-asset.server.ts`, `packages/core/transport/http-bridge.server.ts`, `tests/transport/http-bridge.spec.ts`, `tests/cli/ui-static-assets.spec.ts`, `tests/cli/compiled-binary.test.ts`, `docs/API.md`
 - **Gate**: e2e
 - acceptance:
   - "Los recursos estáticos se sirven byte a byte con MIME correcto. Solo la página HTML recibe el token y su CSP existente. Las recargas de rutas Angular y la separación de errores y recursos ausentes se conservan. El ejecutable autocontenido resuelve su navegador desde el manifiesto embebido y conserva el confinamiento real para carpetas externas."
   - "Usar el confinamiento de rutas común y comprobar el destino real antes de leer. Validar que un destino no permitido se rechaza, sin leer datos externos, con fixtures controlados e inmovilizados. Un archivo legítimo bajo raíz y la página raíz siguen sirviéndose."
   - "Mapear los parámetros RPC inválidos a HTTP 400 y el método inexistente a 404, conservando el cuerpo JSON-RPC. Ejecutar las pruebas reales del servidor y no sustituir la validación del token y origen."
+- review-state: in_review
+- review-implementer: openai-gpt-6.2-sol
 
 ### S2 — Aislar la escritura de entornos y colecciones Postman por workspace
 - **Status**: pending
