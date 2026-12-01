@@ -36,6 +36,7 @@ import { runGenerate } from "./generate.script.js";
 import { resolveProjectContext } from "../../core/discovery/project-context.service.js";
 import { buildRegistry } from "../../core/application-api/handlers.js";
 import { startHttpBridge } from "../../core/transport/http-bridge.server.js";
+import { createEmbeddedAssetReader } from "../../core/transport/static-asset.server.js";
 import { hasFlag, readFlag } from "../../core/helpers/argv.helper.js";
 import { startUiServer } from "../../ui/server/ui-server.service.js";
 import { UI_HTML } from "../../ui/web/index.html.constant.js";
@@ -51,7 +52,7 @@ import { browseDirectory } from "../../core/application-api/browse.service.js";
 import { planDryRun } from "../../ui/server/dry-run.service.js";
 import { readHistory } from "../../core/session/history-run.service.js";
 import { EXPORT_FORMATS } from "../../contracts/constants/core/export-formats.constant.js";
-import { findRepoRoot, moduleDir } from "../../core/helpers/module-path.helper.js";
+import { findRepoRoot } from "../../core/helpers/module-path.helper.js";
 
 /** Opens the browser, and if it cannot, stays quiet: the URL is already printed. */
 function abrirNavegador(url: string): void {
@@ -69,13 +70,9 @@ function abrirNavegador(url: string): void {
   }
 }
 
-const EMBEDDED_APP_DIR = join(moduleDir(import.meta.url), EMBEDDED_WEB_DIR);
-
-/** Selects an explicit build, the packaged build, or the build in a source checkout. */
-function staticDirDeLaApp(argv: readonly string[]): string | undefined {
-  const explicit = readFlag(argv, "--static-dir");
+/** Selects an explicit build or the build in a source checkout. */
+function staticDirDeLaApp(explicit: string | undefined): string | undefined {
   if (explicit !== undefined) return existsSync(join(explicit, "index.html")) ? explicit : undefined;
-  if (existsSync(join(EMBEDDED_APP_DIR, "index.html"))) return EMBEDDED_APP_DIR;
 
   const root = findRepoRoot(import.meta.url);
   const dist = root === null ? undefined : join(root, "packages", "app", "dist");
@@ -220,16 +217,19 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
     return 1;
   }
 
-  const staticDir = staticDirDeLaApp(argv);
+  const explicit = readFlag(argv, "--static-dir");
+  const bundled = explicit === undefined ? createEmbeddedAssetReader(EMBEDDED_WEB_DIR, Bun.embeddedFiles ?? []) : undefined;
+  const staticDir = bundled === undefined ? staticDirDeLaApp(explicit) : undefined;
+  const staticOptions = bundled ? { staticAssetReader: bundled } : staticDir === undefined ? undefined : { staticDir };
   let server;
   try {
-    server = staticDir === undefined
+    server = staticOptions === undefined
       ? await startEmbeddedUi(puerto)
       : startHttpBridge({
         registry: buildRegistry(),
         orchestrator: defaultOrchestrator(),
         port: puerto ?? DEFAULT_UI_PORT,
-        staticDir,
+        ...staticOptions,
       });
   } catch (error) {
     console.error(`\n✗ Could not start the interface.\n  · ${(error as Error).message}`);
@@ -237,7 +237,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
   }
 
   console.log(`\n✔ Interface at ${server.url}`);
-  if (staticDir === EMBEDDED_APP_DIR) {
+  if (bundled !== undefined) {
     console.log("  · Serving the bundled Angular app.");
   } else if (staticDir !== undefined) {
     console.log(`  · Serving the compiled app from ${staticDir}.`);
