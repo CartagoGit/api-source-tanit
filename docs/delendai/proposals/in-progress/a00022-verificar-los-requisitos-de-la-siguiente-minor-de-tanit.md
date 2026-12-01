@@ -10,6 +10,8 @@ last-transition-id: 83d0019b-b6c9-4f1f-9388-83ef296e166f
 last-correlation-id: 83d0019b-b6c9-4f1f-9388-83ef296e166f
 last-transition-from: ready
 last-transition-at: 2026-11-30T23:05:50.016Z
+shipped-in:
+  - "b4223eb1795e0667f0a9995e31ca69a9d72d4042"
 ---
 
 # a00022 — Verificar los requisitos de la siguiente minor de Tanit
@@ -34,15 +36,17 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 - global_gate: e2e
 
 ### S1 — Entregar assets intactos y conservar el confinamiento del bridge
-- **Status**: review
+- **Status**: done
 - **Files**: `packages/cli/commands/ui.script.ts`, `packages/contracts/interfaces/core/bridge.interface.ts`, `packages/contracts/interfaces/core/static-asset.interface.ts`, `packages/contracts/interfaces/runtime.d.ts`, `packages/core/transport/static-asset.server.ts`, `packages/core/transport/http-bridge.server.ts`, `tests/transport/http-bridge.spec.ts`, `tests/cli/ui-static-assets.spec.ts`, `tests/cli/compiled-binary.test.ts`, `docs/API.md`
 - **Gate**: e2e
 - acceptance:
   - "Los recursos estáticos se sirven byte a byte con MIME correcto. Solo la página HTML recibe el token y su CSP existente. Las recargas de rutas Angular y la separación de errores y recursos ausentes se conservan. El ejecutable autocontenido resuelve su navegador desde el manifiesto embebido y conserva el confinamiento real para carpetas externas."
   - "Usar el confinamiento de rutas común y comprobar el destino real antes de leer. Validar que un destino no permitido se rechaza, sin leer datos externos, con fixtures controlados e inmovilizados. Un archivo legítimo bajo raíz y la página raíz siguen sirviéndose."
   - "Mapear los parámetros RPC inválidos a HTTP 400 y el método inexistente a 404, conservando el cuerpo JSON-RPC. Ejecutar las pruebas reales del servidor y no sustituir la validación del token y origen."
-- review-state: in_review
+- review-state: done
 - review-implementer: openai-gpt-6.2-sol
+- review-reviewer: openai-gpt-5.6-luna
+- review-log: approved by openai-gpt-5.6-luna — verified at b4223eb1795e, validate exit 0 and tests 24/24 claimed, no recorded run cited; acceptance 3/3: (1) /tmp/tanit31-static-proof-final.json, /tmp/tanit31-static-win.json, and /tmp/tanit31-static-embedded-win.json (2) /tmp/tanit31-static-win.json and /tmp/tanit31-static-embedded-win.json (3) 24 tests: 7 CLI and 17 HTTP; CI run /tmp/tanit31-static-land.run (46570707060) — Independent exact-head approval for b4223eb1795e0667f0a9995e31ca69a9d72d4042 integrated in ba0be23b5f39b0b1e1895e4335046bc4a5f3032b; 7 CLI and 17 HTTP tests, embedded bundle Windows proof, bytes/MIME, confinement, SPA reload, token/CSP, RPC 400/404 and origin/token checks verified; CI 46570707060.
 
 ### S2 — Aislar la escritura de entornos y colecciones Postman por workspace
 - **Status**: pending
