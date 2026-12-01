@@ -79,7 +79,7 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 ### S4 — Evitar identidad compartida en colecciones de proyectos distintos
 - **Status**: pending
 - **DependsOn**: [S3]
-- **Files**: `packages/core/helpers/collection-identity.helper.ts`, `tests/core/collection-identity.helper.spec.ts`
+- **Files**: `packages/core/helpers/collection-identity.helper.ts`, `packages/contracts/interfaces/core/helpers.interface.ts`, `packages/core/domain/collection-builder.service.ts`, `packages/core/discovery/generation.pipeline.ts`, `packages/core/exporters/postman.exporter.ts`, `packages/cli/commands/generate.script.ts`, `packages/cli/commands/push.script.ts`, `tests/core/collection-identity.helper.spec.ts`, `tests/core/exporters/postman-universal.spec.ts`, `tests/e2e/concurrent-projects.test.ts`, `tests/cli/remaining-command-branches.spec.ts`, `README.md`
 - **Gate**: type
 - acceptance:
   - "Distinguir dos proyectos homónimos mediante una identidad estable de proyecto. Mantener resultados repetibles cuando se analiza el mismo proyecto y documentar el comportamiento de Windows y WSL, tras moverlo y sin identidad persistida."

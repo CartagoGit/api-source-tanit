@@ -13,7 +13,7 @@
  */
 import { ProjectHistoryService } from "../../core/session/project-history.service.js";
 import { writeJsonAtomic } from "../../core/helpers/atomic-write.helper.js";
-import { readFlags, readBooleanFlags, readFlagList } from "../../core/helpers/argv.helper.js";
+import { readFlag, readFlags, readBooleanFlags, readFlagList } from "../../core/helpers/argv.helper.js";
 import { resolve } from "node:path";
 import { exportWarnings, parseFormats } from "../../core/exporters/export-registry.service.js";
 import { prepareExport, writePreparedExport } from "../../core/exporters/export-files.service.js";
@@ -94,7 +94,9 @@ async function runPipeline(
   // the singleton is not even consulted: r00008 S2 — the process argv
   // is not the one from the request.
   const root = context.projectRoot;
+  const configPath = readFlag(argv, "--config");
   const result = await generateWithAllFrameworks(root, {
+    ...(configPath ? { argv: ["--config", configPath] } : {}),
     ...(basename ? { collectionName: basename } : {}),
     ...(forceFramework ? { forceFramework } : {}),
     ...(frameworkSearchRoot ? { frameworkSearchRoot } : {}),
@@ -121,10 +123,8 @@ async function runPipeline(
  * Warns when a collection with the SAME name but a DIFFERENT
  * `_postman_id` already exists at the output path.
  *
- * It means two different projects will compete for the same slot in
- * Postman: when the second is imported, the user ends up with two
- * homonymous collections and cannot tell which is which. The fix is
- * to set `collectionId` in one of the two configs.
+ * The existing file could be an export from another project or from
+ * an older Tanit version. Preserve its ID explicitly when migrating.
  */
 async function warnOnIdentityClash(
   outputPath: string,
@@ -145,7 +145,7 @@ async function warnOnIdentityClash(
       console.warn(
         `\n⚠ A collection named "${collection.info.name}" already exists with a different id.\n` +
           "  Importing both into Postman leaves two collections with the same name.\n" +
-          "  Set `collectionId` in one project's config to tell them apart.",
+          "  To keep an existing Postman collection, set `collectionId` to its saved ID in the project config.",
       );
     }
   } catch {

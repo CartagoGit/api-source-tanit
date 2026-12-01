@@ -84,6 +84,7 @@ import type {
 import type { IProjectSnapshot } from "../../contracts/interfaces/core/session.interface.js";
 import { operationIdFor } from "../transport/operation-id.service.js";
 import { collectFiles } from "../helpers/fs-walk.helper.js";
+import { resolveCollectionRoot } from "../helpers/collection-identity.helper.js";
 
 /**
  * Discovers the endpoints of a project and builds its collection.
@@ -272,6 +273,7 @@ async function buildFor(
   options: IGenerationOptions,
 ): Promise<IGenerationResult | ReadonlyArray<IGenerationResult>> {
   const discovery = await discoverSpecs(context, options);
+  const collectionRoot = await resolveCollectionRoot(context.projectRoot);
 
   // Legacy path: zero matches (no scanner recognized the project, and
   // no legacy fallback either). We synthesize a single service with
@@ -302,6 +304,7 @@ async function buildFor(
       },
       context,
       options,
+      collectionRoot,
     );
   }
 
@@ -319,7 +322,7 @@ async function buildFor(
   });
 
   if (graph.services.length === 1) {
-    return buildForService(discovery, graph.services[0]!, context, options);
+    return buildForService(discovery, graph.services[0]!, context, options, collectionRoot);
   }
   if (combined) {
     // Combined mode keeps one collection while retaining the service
@@ -410,11 +413,11 @@ async function buildFor(
           : spec;
       }),
     };
-    return buildForService(combinedDiscovery, mergedService, context, options);
+    return buildForService(combinedDiscovery, mergedService, context, options, collectionRoot);
   }
   const out: IGenerationResult[] = [];
   for (const service of graph.services) {
-    out.push(await buildForService(discovery, service, context, options));
+    out.push(await buildForService(discovery, service, context, options, collectionRoot));
   }
   return out;
 }
@@ -474,6 +477,7 @@ async function buildForService(
   service: IServiceGraphNode,
   context: IProjectContext,
   options: IGenerationOptions,
+  collectionRoot: string,
 ): Promise<IGenerationResult> {
   const projectRoot = context.projectRoot;
   // S4: the descriptor is now used -- no more `void service;`. We
@@ -562,7 +566,10 @@ async function buildForService(
   // nobody modelled.
   reportResponseCoverage(responseResult.coverage);
 
-  const collection = buildCollection(specs, localConfig, authScheme);
+  const collection = buildCollection(specs, localConfig, authScheme, {
+    root: collectionRoot,
+    serviceId: service.serviceId,
+  });
 
   // The auth flow is part of the pipeline, not the script: if it
   // lived only in `generate.script.ts`, neither the tests nor the
