@@ -43,6 +43,7 @@ function fakeFetch(routes: Record<string, unknown>, status = 200) {
 }
 
 const options = (impl: typeof fetch) => ({ apiKey: "pmak-test", fetchImpl: impl });
+const workspaceOf = (url: string) => /[?&]workspace=([^&]+)/.exec(new URL(url).search)?.[1];
 
 describe("verifyApiKey", () => {
   test("returns the user associated with the key", async () => {
@@ -94,7 +95,7 @@ describe("pushCollection", () => {
     const result = await pushCollection(collection(), { ...options(impl), workspaceId: "team-a" });
 
     expect(result).toMatchObject({ action: "updated", uid: "7-abc" });
-    expect(new URL(calls[0]!.url).searchParams.get("workspace")).toBe("team-a");
+    expect(workspaceOf(calls[0]!.url)).toBe("team-a");
     expect(calls.map(({ method }) => method)).toEqual(["GET", "PUT"]);
     expect(calls[1]?.url).toMatch(/\/collections\/7-abc$/);
   });
@@ -129,7 +130,7 @@ describe("pushCollection", () => {
       workspaceId: "ws-1",
       fetchImpl: impl,
     });
-    expect(calls.map(({ url }) => new URL(url).searchParams.get("workspace"))).toEqual(["ws-1", "ws-1"]);
+    expect(calls.map(({ url }) => workspaceOf(url))).toEqual(["ws-1", "ws-1"]);
   });
 
   test("does not update a collection until a workspace is selected", async () => {
@@ -157,7 +158,7 @@ describe("pushCollection", () => {
       status: 409,
     });
     expect(calls.map(({ method }) => method)).toEqual(["GET", "GET"]);
-    expect(calls.map(({ url }) => new URL(url).searchParams.get("workspace"))).toEqual(["team-a", "team-a"]);
+    expect(calls.map(({ url }) => workspaceOf(url))).toEqual(["team-a", "team-a"]);
   });
 
   test("finds the only matching collection on a later page", async () => {
@@ -219,7 +220,7 @@ describe("pushEnvironment", () => {
       action: "created", uid: "7-new",
     });
     expect(calls.map(({ method }) => method)).toEqual(["GET", "POST"]);
-    expect(calls.map(({ url }) => new URL(url).searchParams.get("workspace"))).toEqual(["team-a", "team-a"]);
+    expect(calls.map(({ url }) => workspaceOf(url))).toEqual(["team-a", "team-a"]);
   });
 
   test.each([undefined, "team-a"])("rejects duplicate environment names for workspace %s", async (workspaceId) => {
