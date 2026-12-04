@@ -188,6 +188,10 @@ describe("same framework, two distinct fixtures, at once", () => {
       generateWithAllFrameworks(fastifyA),
       generateWithAllFrameworks(fastifyB),
     ]);
+    expect(resA.collection.info.name).toBe(resB.collection.info.name);
+    expect(resA.collection.info._postman_id).toBeDefined();
+    expect(resB.collection.info._postman_id).toBeDefined();
+    expect(resA.collection.info._postman_id).not.toBe(resB.collection.info._postman_id);
 
     // Each scan produces the schema with its own suffix and only its
     // own. If FastifyScanner's `Map` were shared between calls, the `b`

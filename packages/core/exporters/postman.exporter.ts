@@ -20,6 +20,7 @@ import type {
 import type { IProjectSnapshot } from "../../contracts/interfaces/core/session.interface.js";
 import { POSTMAN_SCHEMA_URL } from "../../contracts/constants/core/postman.constant.js";
 import { buildCollection } from "../domain/collection-builder.service.js";
+import { collectionIdFor, resolveCollectionRoot } from "../helpers/collection-identity.helper.js";
 
 /** A collection used when the snapshot contains no discovery result. */
 function emptyCollection(): PostmanCollection {
@@ -50,17 +51,23 @@ function hasRequests(items: ReadonlyArray<PostmanItem>): boolean {
  * In that case the exporter builds the same collection from the spec
  * catalog instead of returning an empty document.
  */
-function collectionFor(result: IGenerationResult): PostmanCollection {
+async function collectionFor(result: IGenerationResult): Promise<PostmanCollection> {
   if (hasRequests(result.collection.item)) return result.collection;
   if (result.specs.length === 0) return result.collection;
 
+  const savedId = result.collection.info._postman_id;
+  const source = savedId === undefined
+    ? { root: await resolveCollectionRoot(result.context.projectRoot), serviceId: result.serviceId }
+    : undefined;
   const collection = buildCollection(
     [...result.specs],
     result.config,
     result.authScheme,
+    source,
   );
   return {
     ...collection,
+    info: savedId === undefined ? collection.info : { ...collection.info, _postman_id: savedId },
     ...(result.collection.auth !== undefined
       ? { auth: result.collection.auth }
       : {}),
@@ -127,13 +134,20 @@ function appendVariable(
  * auth cannot describe several services with different credentials —
  * and each service's own auth travels inside its items.
  */
-function mergeCollections(
+async function mergeCollections(
+  root: string,
   results: ReadonlyArray<IGenerationResult>,
-): PostmanCollection {
+): Promise<PostmanCollection> {
   const first = results[0];
   if (first === undefined) return emptyCollection();
   if (results.length === 1) return collectionFor(first);
 
+  const firstId = first.collection.info._postman_id;
+  // Legacy snapshots and explicitly pinned collections may share an ID.
+  // Fresh per-service collections use a separate ID for the aggregate.
+  const aggregateId = firstId !== undefined && results.every((result) => result.collection.info._postman_id === firstId)
+    ? firstId
+    : collectionIdFor({ explicitId: first.config.collectionId, source: { root: await resolveCollectionRoot(root), serviceId: "" } });
   const variables: PostmanVariable[] = [];
   const items: PostmanItem[] = [];
 
@@ -148,13 +162,15 @@ function mergeCollections(
       if (variable.key === "baseUrl") continue;
       appendVariable(variables, variable);
     }
-    for (const item of collectionFor(result).item) {
+    const collection = await collectionFor(result);
+    for (const item of collection.item) {
       items.push(rewriteBaseUrl(item, variableName));
     }
   }
 
   return {
     ...withoutCollectionAuth(first.collection),
+    info: { ...first.collection.info, _postman_id: aggregateId },
     variable: variables,
     item: items,
   };
@@ -200,7 +216,7 @@ class PostmanExporter implements IExporter<PostmanCollection> {
   ): Promise<IExportResult<PostmanCollection>> {
     const results = snapshot.results;
     const artifact =
-      results.length === 0 ? emptyCollection() : mergeCollections(results);
+      results.length === 0 ? emptyCollection() : await mergeCollections(snapshot.projectRoot, results);
     const diagnostics = results.flatMap((result) =>
       result.warnings.map((message) => ({
         code: "postman_warning",

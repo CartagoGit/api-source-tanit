@@ -8,13 +8,16 @@
  * workspace each time. Same with environments.
  *
  * Here the ID is derived from the project's identity using UUID v5
- * (RFC 4122 §4.3): same seed → same UUID, always. Two different
- * projects never collide because the seed includes the project name.
+ * (RFC 4122 §4.3). Scanned projects use the resolved directory and
+ * service scope. Callers without a project location keep the legacy
+ * name-based seed.
  *
  * Implemented by hand (SHA-1 + bit adjustment) to avoid adding a
  * dependency for 30 lines.
  */
 import { createHash } from "node:crypto";
+import { realpath } from "node:fs/promises";
+import { resolve } from "node:path";
 import type { ICollectionIdentity } from "../../contracts/interfaces/core/helpers.interface.js";
 
 /**
@@ -66,6 +69,12 @@ export function collectionIdFor(identity: ICollectionIdentity): string {
   const explicit = identity.explicitId?.trim();
   if (explicit) return explicit;
 
+  if (identity.source) {
+    // Keep case, Unicode and whitespace significant in path and service names.
+    const seed = JSON.stringify([identity.source.root, identity.source.serviceId ?? null]);
+    return stableUuid(`collection:source:${Buffer.from(seed, "utf8").toString("hex")}`);
+  }
+
   const parts = [identity.collectionName, identity.projectName, identity.framework]
     .map((p) => p?.trim())
     .filter((p): p is string => Boolean(p));
@@ -73,6 +82,19 @@ export function collectionIdFor(identity: ICollectionIdentity): string {
   // Without any usable hint, a fixed seed is still better than a
   // random UUID: at least re-importing doesn't duplicate.
   return stableUuid(parts.length > 0 ? `collection:${parts.join("|")}` : "collection:unnamed");
+}
+
+/** Finds the on-disk project behind aliases before computing an ID. */
+export async function resolveCollectionRoot(root: string): Promise<string> {
+  try {
+    return await realpath(root);
+  } catch (error) {
+    // An imported or historical snapshot may refer to a removed directory.
+    if (error instanceof Error && "code" in error && (error.code === "ENOENT" || error.code === "ENOTDIR")) {
+      return resolve(root);
+    }
+    throw error;
+  }
 }
 
 /** ID of an environment, derived from its collection's ID and the environment name. */

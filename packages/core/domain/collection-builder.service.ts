@@ -29,6 +29,7 @@ import type {
   IEndpointAuth,
 } from "../../contracts/interfaces/core/endpoint-legacy.interface.js";
 import type { ProjectConfig } from "../../contracts/interfaces/core/project-config.interface.js";
+import type { ICollectionIdentity } from "../../contracts/interfaces/core/helpers.interface.js";
 import { collectionIdFor } from "../helpers/collection-identity.helper.js";
 import { POSTMAN_SCHEMA_URL } from "../../contracts/constants/core/postman.constant.js";
 import { detectAuthScheme, toPostmanAuth } from "./auth-scheme.service.js";
@@ -398,6 +399,8 @@ export function buildCollection(
    * knows whether there is a login flow -- can refine it.
    */
   authScheme?: IDetectedAuthScheme,
+  /** Source identity shared by generation and the Postman exporter. */
+  source?: ICollectionIdentity["source"],
 ): PostmanCollection {
   const overrides = config.uriGroupOverrides ?? {};
   // Without an explicit scheme we infer it from the endpoints.
@@ -435,6 +438,7 @@ export function buildCollection(
       // (p00014).
       _postman_id: collectionIdFor({
         explicitId: config.collectionId,
+        source,
         collectionName: config.collectionName,
         projectName: config.name,
       }),

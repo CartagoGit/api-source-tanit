@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 487 símbolos en 196 módulos.
+> 488 símbolos en 196 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -2606,6 +2606,12 @@ ID of a project's collection.
 If the host declares `collectionId`, it's honored as-is: it's the
 way to keep the collection in Postman even if the project is renamed
 or moved between folders.
+
+#### `resolveCollectionRoot`
+
+```ts
+export async function resolveCollectionRoot(root: string): Promise<string>
+```
 
 #### `environmentIdFor`
 

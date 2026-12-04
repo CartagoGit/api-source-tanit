@@ -5,7 +5,7 @@
  * code itself; only the `push` transport is faked at the fetch boundary.
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { URL } from "node:url";
@@ -13,6 +13,7 @@ import { URL } from "node:url";
 import { runPush } from "../../packages/cli/commands/push.script";
 import { main as watchMain } from "../../packages/cli/commands/watch.script";
 import { runGenerate } from "../../packages/cli/commands/generate.script";
+import { collectionIdFor } from "../../packages/core/helpers/collection-identity.helper";
 import { copyExampleClean } from "../helpers/fixtures";
 import { exampleDir } from "../../scripts/helpers/root.helper";
 
@@ -120,9 +121,8 @@ describe("push — successful upload branches", () => {
 
   test("preserves an existing collection and exercises the update action", async () => {
     const root = await generatedProject("push-existing");
-    const fs = await import("node:fs/promises");
     const collection = JSON.parse(
-      await fs.readFile(join(root, "tanit", "sample-express.postman_collection.json"), "utf8"),
+      await readFile(join(root, "tanit", "sample-express.postman_collection.json"), "utf8"),
     ) as { info: { _postman_id?: string } };
     const collectionId = collection.info._postman_id;
     expect(collectionId).toBeDefined();
@@ -156,6 +156,64 @@ describe("push — successful upload branches", () => {
       uid: "existing-collection",
       name: "sample-express (Postman)",
     });
+  });
+
+  test("creates a separate remote collection for a homonymous project", async () => {
+    const first = await generatedProject("api-first");
+    const second = await generatedProject("api-second");
+    const readInfo = async (root: string) => {
+      const file = join(root, "tanit", "sample-express.postman_collection.json");
+      const { info } = JSON.parse(await readFile(file, "utf8")) as {
+        info: { name: string; _postman_id: string };
+      };
+      return info;
+    };
+    const [existing, selected] = await Promise.all([readInfo(first), readInfo(second)]);
+    expect(existing.name).toBe(selected.name);
+    expect(existing._postman_id).not.toBe(selected._postman_id);
+    const remote = vi.fn(postmanFetch({ collections: {
+      status: 200,
+      body: { collections: [{ id: existing._postman_id, name: existing.name, uid: "other-project" }],
+        collection: { uid: "selected-project" } },
+    } }));
+    vi.stubGlobal("fetch", remote);
+    const outcome = await runPush([
+      "--project-root", second, "--api-key", "pmak-coverage", "--workspace", "team",
+      "--no-environments",
+    ]);
+    expect(outcome).toMatchObject({ code: 0, collection: { action: "created", uid: "selected-project" } });
+    const writes = remote.mock.calls.filter(([, init]) => init?.method === "PUT" || init?.method === "POST");
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.[1]).toMatchObject({ method: "POST", body: expect.stringContaining(selected._postman_id) });
+  });
+
+  test("keeps a legacy ID set in the config when exporting and pushing", async () => {
+    const root = await generatedProject("custom-config");
+    const oldId = collectionIdFor({ collectionName: "sample-express (Postman)", projectName: "sample-express" });
+    const configPath = join(root, "saved-config.ts");
+    const config = {
+      name: "sample-express",
+      collectionName: "sample-express (Postman)",
+      collectionDescription: "Existing collection",
+      collectionId: oldId,
+      baseUrl: "http://localhost",
+      variables: [{ key: "baseUrl", value: "http://localhost" }],
+      filePrefixes: {},
+      zones: [],
+      zoneOrder: [],
+      defaultZone: "Other",
+      authDescriptions: {},
+      loginEndpointName: "Login",
+    };
+    await writeFile(configPath, `export const config = ${JSON.stringify(config)};`);
+    const args = ["--project-root", root, "--config", configPath];
+    expect(await runGenerate(args)).toMatchObject({ code: 0, report: { collectionId: oldId } });
+    vi.stubGlobal("fetch", postmanFetch({ collections: {
+      status: 200,
+      body: { collections: [{ id: oldId, name: config.collectionName, uid: "existing-collection" }] },
+    } }));
+    expect(await runPush([...args, "--api-key", "pmak-coverage", "--workspace", "team", "--no-environments"]))
+      .toMatchObject({ code: 0, collection: { action: "updated", uid: "existing-collection" } });
   });
 
   test("returns a redacted Postman error when collection upload fails", async () => {

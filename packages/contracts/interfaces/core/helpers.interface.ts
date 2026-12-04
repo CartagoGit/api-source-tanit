@@ -37,6 +37,8 @@ export type JsonRead =
 export interface ICollectionIdentity {
   /** Host-supplied ID, if any. Wins over everything else. */
   readonly explicitId?: string | undefined;
+  /** Resolved directory and service behind the local collection, when known. */
+  readonly source?: { readonly root: string; readonly serviceId?: string | undefined } | undefined;
   /** Collection name as it will appear in Postman. */
   readonly collectionName?: string | undefined;
   /** Short name of the project. */

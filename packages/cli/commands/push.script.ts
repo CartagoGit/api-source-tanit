@@ -104,7 +104,9 @@ export async function runPush(
   // validation (no leading `/`, no `..`) lives in
   // `generation.pipeline.ts`; here it is only read.
   const frameworkSearchRoot = readFlag(argv, "--framework-search-root");
+  const configPath = readFlag(argv, "--config");
   const result = await generateWithAllFrameworks(root, {
+    ...(configPath ? { argv: ["--config", configPath] } : {}),
     ...(basename ? { collectionName: basename } : {}),
     ...(forceFramework ? { forceFramework } : {}),
     ...(frameworkSearchRoot ? { frameworkSearchRoot } : {}),

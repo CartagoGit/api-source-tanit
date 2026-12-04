@@ -196,10 +196,23 @@ su sistema—; los tres a la vez salen de CI.
 
 ## Configuración (opcional)
 
-Funciona sin configurar nada. Cuando quieras afinar, un
-`config.constant.ts` en la raíz permite fijar el nombre de la colección,
-la `baseUrl` por entorno, el agrupado en carpetas o el
-`collectionId`. Ver [`examples/example-app/config.constant.ts`](examples/example-app/config.constant.ts).
+Funciona sin configurar nada. Guarda tu configuración en
+`examples/<proyecto>/config.constant.ts` dentro del proyecto para que Tanit
+la detecte. En el CLI puedes indicar otra ubicación con `--config` al
+generar o subir una colección. Puedes personalizar el nombre, la URL base
+por entorno y el agrupado en carpetas. Consulta el
+[ejemplo de configuración](examples/example-app/config.constant.ts).
+
+La identidad automática de la colección se basa en la carpeta real del
+proyecto y el servicio seleccionado. Repetir el análisis en la misma
+ubicación conserva el ID aunque cambie el nombre visible. Si mueves el
+proyecto, lo clonas en otra carpeta o cambias entre rutas nativas de Windows
+y WSL, la identidad automática puede cambiar.
+
+Para conservar una colección ya importada en Postman, copia su
+`info._postman_id` al campo `collectionId` de la configuración antes de
+generar o subir de nuevo. Usa ese mismo valor si quieres compartir la
+identidad entre ubicaciones o sistemas.
 
 ---
 
