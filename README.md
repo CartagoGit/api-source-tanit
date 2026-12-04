@@ -218,6 +218,11 @@ identidad entre ubicaciones o sistemas.
 
 ## Desarrollo
 
+Para ejecutar con Node el toolchain de Angular y las herramientas de
+empaquetado del repositorio, usa Node 22.12 o una versión LTS posterior.
+Los parches de desarrollo de `pacote` y `node-gyp` adaptan sus llamadas
+a la API de streams de `tar` 8, que requiere Node 22.
+
 ```bash
 bun install
 bun run validate     # el gate: typecheck + lint + tests + generación real
