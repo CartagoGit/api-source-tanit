@@ -22,6 +22,8 @@ const git = (...args) => {
 const install = async (dir, version) => {
  await mkdir(join(dir, 'packages/core'), {recursive:true});
  await writeFile(join(dir, 'packages/core/package.json'), JSON.stringify({version}));
+ await mkdir(join(dir, 'packages/contracts'), {recursive:true});
+ await writeFile(join(dir, 'packages/contracts/package.json'), JSON.stringify({name:'@delendai/contracts', version}));
 };
 try {
  await install(runtime, '0.3.0');
@@ -32,8 +34,12 @@ try {
  await mkdir(join(project, 'scripts/integrations'), {recursive:true});
  await copyFile(process.argv[1], verifier);
  await writeFile(join(project, 'scripts/integrations/delendai-runtime.json'), JSON.stringify({version:'0.3.0',commit}));
+ // The development runtime is the stable channel the commands run; the
+ // fixture has none, so the guard is not provisioned here.
+ const dev = join(root, 'dev');
+ await mkdir(dev, {recursive:true});
  const run = (dir, ...args) => {
-  const r = Bun.spawnSync(['bash', verifier, ...args], {env: {...process.env, DELENDAI_RUNTIME_DIR:dir}});
+  const r = Bun.spawnSync(['bash', verifier, ...args], {env: {...process.env, DELENDAI_RUNTIME_DIR:dir, DELENDAI_DEV_RUNTIME_DIR:dev}});
   return {code:r.exitCode, out:r.stdout.toString(), error:r.stderr.toString()};
  };
  const missing = run(stable, '--verify');

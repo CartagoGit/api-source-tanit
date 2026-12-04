@@ -1,9 +1,20 @@
 #!/usr/bin/env bash
 # Optional development integration: links and verifies the DelendAI install
 # that the machine's global `delendai` command runs, the stable channel at
-# ~/.local/share/delendai/stable ($DELENDAI_PATH, or $DELENDAI_RUNTIME_DIR,
-# names another). The adjacent JSON pin names the version every machine must
-# run; an install that is a git checkout is also held to the pinned commit.
+# ~/.local/share/delendai/stable ($DELENDAI_DEV_RUNTIME_DIR names another).
+# The adjacent JSON pin names the version and the commit the optional
+# integration links against; that runtime is the pinned version of the same
+# channel ($DELENDAI_RUNTIME_DIR names another, as the CI checkout does), and
+# an install that is a git checkout is also held to the pinned commit.
+#
+# Two runtimes, two jobs:
+#
+#   - the **pinned** runtime is what the integration links against, so the
+#     plugin keeps running against the core and the contracts it declares;
+#   - the **development** runtime is what the `delendai` command runs, and the
+#     git guard has to run it too: the guard refuses a ref whose shape the
+#     runtime would not name, so both must be the same installation and read
+#     the same `delendai.config.json`.
 #
 #   bash scripts/integrations/delendai-runtime.sh --link --verify
 set -euo pipefail
@@ -11,8 +22,14 @@ project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 pin_file="$project_dir/scripts/integrations/delendai-runtime.json"
 pin_commit="$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).commit)' "$pin_file")"
 pin_version="$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).version)' "$pin_file")"
-runtime_dir="${DELENDAI_RUNTIME_DIR:-${DELENDAI_PATH:-$HOME/.local/share/delendai/stable}}"
+pin_channel="$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).channel ?? "stable")' "$pin_file")"
+channel_dir="${DELENDAI_CHANNEL_DIR:-$HOME/.local/share/delendai}"
+# The runtime the integration links against: the pinned version of the channel.
+runtime_dir="${DELENDAI_RUNTIME_DIR:-${DELENDAI_PATH:-$channel_dir/$pin_version}}"
+# The runtime the commands run, and the one the git guard must run as well.
+dev_dir="${DELENDAI_DEV_RUNTIME_DIR:-$channel_dir/$pin_channel}"
 fail() { printf 'DelendAI %s: %s\n' "$pin_version" "$1" >&2; exit 1; }
+is_git_repo() { git -C "$1" rev-parse --git-dir >/dev/null 2>&1; }
 link=false
 verify=false
 for runtime_arg in "$@"; do
@@ -34,13 +51,34 @@ fi
 actual_version="$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).version)' "$runtime_real/packages/core/package.json")"
 [[ "$actual_version" == "$pin_version" ]] || fail "core version differs: $actual_version."
 core_link="$project_dir/integrations/delendai/node_modules/@delendai/core"
+contracts_link="$project_dir/integrations/delendai/node_modules/@delendai/contracts"
 if [[ "$link" == true ]]; then
   mkdir -p "$(dirname -- "$core_link")"
   [[ ! -e "$core_link" || -L "$core_link" ]] || fail 'core dependency is a directory; replace it explicitly before linking.'
   ln -sfn "$runtime_real/packages/core" "$core_link"
+  # The contracts come from the same runtime as the core. A sibling checkout
+  # would move under the project on its own, and the project does not depend
+  # on a checkout that is not this one.
+  [[ ! -e "$contracts_link" || -L "$contracts_link" ]] || fail 'contracts dependency is a directory; replace it explicitly before linking.'
+  ln -sfn "$runtime_real/packages/contracts" "$contracts_link"
 fi
 resolved_core="$(realpath "$core_link" 2>/dev/null || true)"
 [[ "$resolved_core" == "$(realpath "$runtime_real/packages/core")" ]] || fail 'integration core does not resolve to the pinned runtime; run this script with --link.'
+resolved_contracts="$(realpath "$contracts_link" 2>/dev/null || true)"
+[[ "$resolved_contracts" == "$(realpath "$runtime_real/packages/contracts")" ]] || fail 'integration contracts do not resolve to the pinned runtime; run this script with --link.'
+# The guard and the commands: one installation, so both name a unit's ref
+# with the template the project declares in `delendai.config.json`.
+dev_cli="$dev_dir/packages/cli/src/index.ts"
+if [[ -f "$dev_cli" ]] && is_git_repo "$project_dir"; then
+  guard_runner="$(command -v bun || true)"
+  [[ -n "$guard_runner" ]] || fail 'bun is not on PATH; the git guard runs the runtime with it.'
+  if [[ "$link" == true ]]; then
+    git -C "$project_dir" config delendai.guard.runner "$guard_runner"
+    git -C "$project_dir" config delendai.guard.entry "$dev_cli"
+  fi
+  configured_entry="$(git -C "$project_dir" config --get delendai.guard.entry || true)"
+  [[ "$configured_entry" == "$dev_cli" ]] || fail "the git guard runs '$configured_entry' and not the runtime the commands run ($dev_cli); run this script with --link."
+fi
 if [[ "$verify" == true ]]; then
   printf 'DelendAI %s\n' "$identity"
 fi
