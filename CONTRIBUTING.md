@@ -274,12 +274,18 @@ intentarlo, en bucle. JSON estricto es un subconjunto de JSONC: un
 fichero sin comentarios lo lee todo el mundo. `lint:mcp` vigila que los
 dos ficheros parseen en estricto.
 
-### El nombre del servidor: `DelendAI:Tanit`
+### El nombre del servidor: `DelendAI:api-source-tanit`
 
-El servidor se registra con la clave **`DelendAI:Tanit`**, y esa clave
-no es decorativa: es la que **cualifica los nombres de las tools**. Un
-`.agent.md` que concede `tools: [read, delendai:tanit/*]` pide las
-tools del servidor llamado `DelendAI:Tanit`.
+El servidor se registra con la clave **`DelendAI:api-source-tanit`**, y esa
+clave no es decorativa: es la que **cualifica los nombres de las tools**. Un
+`.agent.md` que concede `tools: [read, delendai:api-source-tanit/*]` pide las
+tools del servidor registrado con ese nombre.
+
+La clave **no se elige**: el runtime la deriva del nombre publicado del
+paquete (`package.json#name`) con la convención `DelendAI:{proyecto}`, y la
+reescribe —junto con los grants— en cada arranque si no coincide. Por eso
+el nombre del paquete y el nombre del servidor no pueden separarse: cambiar
+el uno sin el otro deja el registro fuera de lo que el runtime espera.
 
 Por eso los grants y la clave no pueden separarse: si renuevas la
 clave y no los grants, el agente sigue arrancando y lo único que pasa
@@ -289,13 +295,13 @@ comprueba que todo grant nombra un servidor registrado en `.mcp.json`,
 y que los dos ficheros de configuración declaran los mismos.
 
 La identidad de proyecto sigue la convención `DelendAI:{proyecto}`.
-`DelendAI:Tanit` identifica el registro del cliente; el servidor mantiene
-su namespace MCP y sus nombres de herramientas. Los grants incluyen la
-referencia normalizada del host: `delendai:tanit/*`. El gate reconoce
-los dos puntos y comprueba también los grants a otros proyectos.
+`DelendAI:api-source-tanit` identifica el registro del cliente; el servidor
+mantiene su namespace MCP y sus nombres de herramientas. Los grants incluyen
+la referencia normalizada del host: `delendai:api-source-tanit/*`. El gate
+reconoce los dos puntos y comprueba también los grants a otros proyectos.
 
 El comando `delendai` debe estar instalado en el PATH del host. Se usa
-`__serve --workspace=. --config=./delendai.config.json`, sin fijar una
+`mcp --workspace=. --config=./delendai.config.json`, sin fijar una
 rama del host ni una ruta a un checkout vecino. La configuración de
 VS Code fija su cwd y expande las rutas desde `${workspaceFolder}`.
 
@@ -381,7 +387,7 @@ agent does **not** pick up additional permissions at runtime.
 Los permisos efectivos viven en los cinco archivos de `.github/agents/`:
 orchestrator, proposal_guardian, implementation_runner, delivery_verifier y
 technical_investigator. Todos conceden acceso al servidor del proyecto con
-`delendai:tanit/*`; las herramientas disponibles se consultan en el
+`delendai:api-source-tanit/*`; las herramientas disponibles se consultan en el
 catálogo vivo del servidor. No se mantiene aquí una segunda lista de tools.
 
 ---

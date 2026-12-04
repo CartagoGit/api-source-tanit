@@ -16,6 +16,12 @@
 #     runtime would not name, so both must be the same installation and read
 #     the same `delendai.config.json`.
 #
+# The guard is installed by the runtime itself (`delendai guard install`),
+# which points the hooks at the entry point that runs the command. Pointing
+# them at another install by hand is what made `work enter` fail with
+# "Could not create <ref>": the hook that refused the ref was judging with
+# the other installation's template.
+#
 #   bash scripts/integrations/delendai-runtime.sh --link --verify
 set -euo pipefail
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -66,18 +72,30 @@ resolved_core="$(realpath "$core_link" 2>/dev/null || true)"
 [[ "$resolved_core" == "$(realpath "$runtime_real/packages/core")" ]] || fail 'integration core does not resolve to the pinned runtime; run this script with --link.'
 resolved_contracts="$(realpath "$contracts_link" 2>/dev/null || true)"
 [[ "$resolved_contracts" == "$(realpath "$runtime_real/packages/contracts")" ]] || fail 'integration contracts do not resolve to the pinned runtime; run this script with --link.'
-# The guard and the commands: one installation, so both name a unit's ref
-# with the template the project declares in `delendai.config.json`.
-dev_cli="$dev_dir/packages/cli/src/index.ts"
-if [[ -f "$dev_cli" ]] && is_git_repo "$project_dir"; then
-  guard_runner="$(command -v bun || true)"
-  [[ -n "$guard_runner" ]] || fail 'bun is not on PATH; the git guard runs the runtime with it.'
+# The guard and the commands: one installation. The runtime installs its own
+# hooks and points them at the entry point that runs the command, so the hook
+# and the command can never judge by different rules.
+if is_git_repo "$project_dir"; then
+  guard_cmd="$(command -v delendai || true)"
+  [[ -n "$guard_cmd" ]] || fail 'the delendai command is not on PATH; the git guard runs it.'
   if [[ "$link" == true ]]; then
-    git -C "$project_dir" config delendai.guard.runner "$guard_runner"
-    git -C "$project_dir" config delendai.guard.entry "$dev_cli"
+    "$guard_cmd" guard install >/dev/null || fail 'the runtime could not install its git guard.'
   fi
-  configured_entry="$(git -C "$project_dir" config --get delendai.guard.entry || true)"
-  [[ "$configured_entry" == "$dev_cli" ]] || fail "the git guard runs '$configured_entry' and not the runtime the commands run ($dev_cli); run this script with --link."
+  # The verdict is the runtime's: a hook that is not installed, or that runs
+  # another install than the command, is a guard that would judge by other
+  # rules than the one that writes the ref.
+  guard_report="$("$guard_cmd" guard status 2>&1 || true)"
+  guard_problem="$(printf '%s' "$guard_report" | bun -e '
+const text = await Bun.stdin.text();
+const start = text.indexOf("{");
+if (start < 0) { console.log("the runtime did not report the state of the git guard"); process.exit(0); }
+let report; try { report = JSON.parse(text.slice(start)); } catch { console.log("the runtime did not report the state of the git guard"); process.exit(0); }
+const hooks = report.hooks ?? [];
+const broken = hooks.filter((hook) => hook.state !== "installed");
+if (broken.length === 0) process.exit(0);
+console.log(broken.map((hook) => `${hook.hook}: ${hook.state}${hook.reason === undefined ? "" : ` — ${hook.reason}`}`).join("; "));
+')"
+  [[ -z "$guard_problem" ]] || fail "the git guard is not in place: $guard_problem"
 fi
 if [[ "$verify" == true ]]; then
   printf 'DelendAI %s\n' "$identity"
