@@ -77,13 +77,15 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 - review-log: approved by openai-gpt-5.6-luna — verified at 74c0cb57bbe6, validate exit 0 and tests 26/26 claimed, no recorded run cited; acceptance 2/2: (1) Exact implementation c42f257f; DelendAI proof approved; 26 focused host-bridge tests; Angular AOT; Chrome real browser receipt /tmp/tanit31-deadline-browser.js… (2) 26 focused host-bridge tests cover bootstrap/response/body stalls, recovery, long analysis, token refresh, Live handshake cancellation; /tmp/tanit31-deadline-b… — Independent exact-head approval for 74c0cb57bbe67993b87dbd571c4edb1a7a2e7868 integrated in 0150ebc0a09b789186aeaa79f6603acff6df390f; CI 46575376394 SUCCESS; 26 focused tests, AOT and real Chrome 30.041s recovery; no material issue.
 
 ### S4 — Evitar identidad compartida en colecciones de proyectos distintos
-- **Status**: pending
+- **Status**: review
 - **DependsOn**: [S3]
 - **Files**: `packages/core/helpers/collection-identity.helper.ts`, `packages/contracts/interfaces/core/helpers.interface.ts`, `packages/core/domain/collection-builder.service.ts`, `packages/core/discovery/generation.pipeline.ts`, `packages/core/exporters/postman.exporter.ts`, `packages/cli/commands/generate.script.ts`, `packages/cli/commands/push.script.ts`, `tests/core/collection-identity.helper.spec.ts`, `tests/core/exporters/postman-universal.spec.ts`, `tests/e2e/concurrent-projects.test.ts`, `tests/cli/remaining-command-branches.spec.ts`, `README.md`, `docs/API.md`
 - **Gate**: type
 - acceptance:
   - "Distinguir dos proyectos homónimos mediante una identidad estable de proyecto. Mantener resultados repetibles cuando se analiza el mismo proyecto y documentar el comportamiento de Windows y WSL, tras moverlo y sin identidad persistida."
   - "Preservar una identidad explícita ya guardada. Verificar compatibilidad de artefactos existentes y que una exportación o sincronización de proyecto distinto no reutiliza la colección anterior. Incluir pruebas de integración que justifiquen cualquier cambio de archivos adicionales."
+- review-state: in_review
+- review-implementer: openai-gpt-6.2-sol
 
 ### S5 — Verificar fidelidad del OpenAPI 3.1 anunciado
 - **Status**: pending
