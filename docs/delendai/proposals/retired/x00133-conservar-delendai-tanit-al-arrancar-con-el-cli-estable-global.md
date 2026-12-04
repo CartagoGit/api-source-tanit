@@ -2,14 +2,14 @@
 id: x00133
 title: "Conservar DelendAI:Tanit al arrancar con el CLI estable global"
 kind: fix
-status: blocked
+status: retired
 type: proposal
 track: general
 date: 2026-11-30
-last-transition-id: 8ac099f7-b93e-499a-b606-56b8fc952220
-last-correlation-id: 8ac099f7-b93e-499a-b606-56b8fc952220
-last-transition-from: ready
-last-transition-at: 2026-11-30T07:10:27.886Z
+last-transition-id: ccb248c1-170b-4bd3-9eff-e74b275d82ec
+last-correlation-id: ccb248c1-170b-4bd3-9eff-e74b275d82ec
+last-transition-from: blocked
+last-transition-at: 2026-12-04T22:41:55.159Z
 ---
 
 # x00133 — Conservar DelendAI:Tanit al arrancar con el CLI estable global
