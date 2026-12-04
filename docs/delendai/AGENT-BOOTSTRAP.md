@@ -22,10 +22,11 @@
 >
 **Agnostic / portable rule:** Tanit runs without DelendAI. Its optional
 integration lives in `integrations/delendai/`; product code must not import
-it. MCP clients launch the machine's global stable `delendai __serve ...`
+it. MCP clients launch the machine's global stable `delendai mcp ...`
 (installed once per machine with `bun run --cwd <DelendAI clone> install:stable`). `scripts/integrations/delendai-runtime.sh --link --verify` checks that
-install against the version pinned in its adjacent JSON and links the
-integration's core. Never use a moving sibling checkout. Installation is documented in `integrations/delendai/README.md`.
+install against the version pinned in its adjacent JSON, links the
+integration's core and contracts, and installs the git guard from the same
+runtime the commands run. Never use a moving sibling checkout. Installation is documented in `integrations/delendai/README.md`.
 No committed launch configuration contains a machine path.
 
 ---

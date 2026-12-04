@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Optional development integration: links and verifies the DelendAI install
 # that the machine's global `delendai` command runs, the stable channel at
-# ~/.local/share/delendai/stable ($DELENDAI_DEV_RUNTIME_DIR names another).
+# ~/.local/share/delendai/stable.
 # The adjacent JSON pin names the version and the commit the optional
 # integration links against; that runtime is the pinned version of the same
 # channel ($DELENDAI_RUNTIME_DIR names another, as the CI checkout does), and
@@ -28,12 +28,9 @@ project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 pin_file="$project_dir/scripts/integrations/delendai-runtime.json"
 pin_commit="$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).commit)' "$pin_file")"
 pin_version="$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).version)' "$pin_file")"
-pin_channel="$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).channel ?? "stable")' "$pin_file")"
 channel_dir="${DELENDAI_CHANNEL_DIR:-$HOME/.local/share/delendai}"
 # The runtime the integration links against: the pinned version of the channel.
 runtime_dir="${DELENDAI_RUNTIME_DIR:-${DELENDAI_PATH:-$channel_dir/$pin_version}}"
-# The runtime the commands run, and the one the git guard must run as well.
-dev_dir="${DELENDAI_DEV_RUNTIME_DIR:-$channel_dir/$pin_channel}"
 fail() { printf 'DelendAI %s: %s\n' "$pin_version" "$1" >&2; exit 1; }
 is_git_repo() { git -C "$1" rev-parse --git-dir >/dev/null 2>&1; }
 link=false
@@ -84,12 +81,10 @@ if is_git_repo "$project_dir"; then
   # The verdict is the runtime's: a hook that is not installed, or that runs
   # another install than the command, is a guard that would judge by other
   # rules than the one that writes the ref.
-  guard_report="$("$guard_cmd" guard status 2>&1 || true)"
+  guard_report="$("$guard_cmd" guard status --json 2>&1 || true)"
   guard_problem="$(printf '%s' "$guard_report" | bun -e '
-const text = await Bun.stdin.text();
-const start = text.indexOf("{");
-if (start < 0) { console.log("the runtime did not report the state of the git guard"); process.exit(0); }
-let report; try { report = JSON.parse(text.slice(start)); } catch { console.log("the runtime did not report the state of the git guard"); process.exit(0); }
+let report;
+try { report = JSON.parse(await Bun.stdin.text()); } catch { console.log("the runtime did not report the state of the git guard"); process.exit(0); }
 const hooks = report.hooks ?? [];
 const broken = hooks.filter((hook) => hook.state !== "installed");
 if (broken.length === 0) process.exit(0);
