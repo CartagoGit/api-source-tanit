@@ -28,7 +28,7 @@ El baseline de develop y a00022/S4 fallan en bun audit --audit-level=high. jsdom
 
 ### S1 — Resolver las versiones corregidas y probar la compatibilidad
 - **Status**: pending
-- **Files**: `package.json`, `bun.lock`, `README.md`
+- **Files**: `package.json`, `bun.lock`, `README.md`, `new:scripts/integrations/patches/pacote@21.5.1.patch`, `new:scripts/integrations/patches/node-gyp@12.4.0.patch`, `new:tests/cli/dev-tar-compatibility.spec.ts`
 - **Gate**: e2e
 - acceptance:
   - "Los comandos `bun install --frozen-lockfile` y `bun audit --audit-level=high` pasan con ws 8.23.0 o posterior y tar 8.0.2 o posterior."
