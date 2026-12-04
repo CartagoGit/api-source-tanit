@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
 
 import { REPO_ROOT } from "../../scripts/helpers/root.helper";
 
@@ -24,9 +24,20 @@ const tar = gypRequire("tar") as {
   create(options: { cwd: string; file: string; gzip: boolean }, paths: string[]): Promise<void>;
 };
 const run = promisify(execFile);
-const header = "#define NODE_MAJOR_VERSION " + process.versions.node.split(".")[0] + "\n";
+let nodeVersion: string;
+let architecture: string;
+let header: string;
 let fixture: string;
 let archive: string;
+
+beforeAll(async () => {
+  const { stdout } = await run(process.execPath, ["-p", 'process.versions.node + " " + process.arch']);
+  const [version, arch] = stdout.trim().split(" ");
+  if (!version || !arch) throw new Error("Missing Node runtime information");
+  nodeVersion = version;
+  architecture = arch;
+  header = "#define NODE_MAJOR_VERSION " + nodeVersion.split(".")[0] + "\n";
+});
 
 beforeEach(async () => {
   fixture = await mkdtemp(join(tmpdir(), "tanit-dev-tar-"));
@@ -50,11 +61,11 @@ test("the Angular CLI dependency can extract a local package", async () => {
 });
 
 test("node-gyp can install streamed headers and still rejects a bad checksum", async () => {
-  const tag = "v" + process.versions.node;
+  const tag = "v" + nodeVersion;
   const archiveName = `node-${tag}-headers.tar.gz`;
   const bytes = await readFile(archive);
   const library = Buffer.from("fixture library");
-  const libraryName = `win-${process.arch}/node.lib`;
+  const libraryName = `win-${architecture}/node.lib`;
   const digest = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
   let archiveHash = digest(bytes);
   const server = createServer((request, response) => {
@@ -74,16 +85,17 @@ test("node-gyp can install streamed headers and still rejects a bad checksum", a
   try {
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("Missing fixture server port");
+    const options = { cwd: fixture, timeout: 10_000 };
     const install = (name: string) => run(process.execPath, [
       nodeGyp,
       "install",
       `--devdir=${join(fixture, name)}`,
       `--dist-url=http://127.0.0.1:${address.port}`,
       "--loglevel=error",
-    ], { cwd: fixture, timeout: 10_000 });
+    ], options);
 
     await install("accepted");
-    const installed = join(fixture, "accepted", process.versions.node, "include", "node", "node_version.h");
+    const installed = join(fixture, "accepted", nodeVersion, "include", "node", "node_version.h");
     await expect(readFile(installed, "utf8")).resolves.toBe(header);
     archiveHash = "0".repeat(64);
     await expect(install("rejected")).rejects.toMatchObject({ stderr: expect.stringMatching(/checksum/i) });
