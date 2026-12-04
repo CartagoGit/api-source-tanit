@@ -12,6 +12,7 @@ any change will be detected by `bun run lint:proposals` and rejected.
 | `x00139` | `fix` | [`ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md`](ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md) |
 | `x00140` | `fix` | [`ready/fixes/x00140-verificar-la-identidad-de-los-entornos-postman-antes-de-actualizarlos.md`](ready/fixes/x00140-verificar-la-identidad-de-los-entornos-postman-antes-de-actualizarlos.md) |
 | `x00142` | `fix` | [`ready/fixes/x00142-actualizar-tar-y-ws-para-recuperar-la-auditoria-de-la-minor.md`](ready/fixes/x00142-actualizar-tar-y-ws-para-recuperar-la-auditoria-de-la-minor.md) |
+| `x00143` | `fix` | [`ready/fixes/x00143-alinear-delendai-estable-con-el-guard-y-el-catalogo-de-tanit.md`](ready/fixes/x00143-alinear-delendai-estable-con-el-guard-y-el-catalogo-de-tanit.md) |
 
 ## Bloqueadas
 
