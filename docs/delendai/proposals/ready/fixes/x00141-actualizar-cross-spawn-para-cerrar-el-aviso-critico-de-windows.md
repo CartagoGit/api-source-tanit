@@ -6,6 +6,8 @@ status: ready
 type: proposal
 track: general
 date: 2026-12-01
+shipped-in:
+  - "3fef64fcc93dee0ff4a8ac826068a85769381b4d"
 ---
 
 # x00141 — Actualizar cross-spawn para cerrar el aviso crítico de Windows
@@ -27,14 +29,16 @@ El baseline de develop y la prueba exacta de a00022/S4 fallan en bun audit por G
 - global_gate: e2e
 
 ### S1 — Actualizar la resolución y comprobar la auditoría y el build
-- **Status**: review
+- **Status**: done
 - **Files**: `bun.lock`, `package.json`
 - **Gate**: e2e
 - acceptance:
   - "La instalación con lockfile congelado resuelve una versión corregida de cross-spawn dentro del rango de la dependencia que lo utiliza. Revisar el diff para evitar cambios ajenos al aviso."
   - "Mantener los gates existentes. bun audit --audit-level=high, el build de Angular y la validación del PR pasan con el lockfile exacto."
-- review-state: in_review
+- review-state: done
 - review-implementer: openai-gpt-6.2-sol
+- review-reviewer: openai-gpt-5.6-luna
+- review-log: approved by openai-gpt-5.6-luna — verified at 3fef64fcc93d, validate exit 0 and tests 1/1 claimed, no recorded run cited; acceptance 2/2: (1) Effective code diff f124480d is one bun.lock cross-spawn@7.1.0 entry; frozen install/why and Bun audit at high passed; /tmp/tanit31-spawn-audit-proof-retry.jso… (2) CI 46707751731 SUCCESS across security-audit, benchmark, desktop, coverage, package and ci-summary; Angular production build and exact work prove passed; bench… — Independent exact-head approval for source diff f124480d delivered in integrated tip 3fef64fcc93dee0ff4a8ac826068a85769381b4d; submitted 7a9a59c4860b191d23fd7f6ee1c9d8c890098acf; no unrelated changes; security, frozen install, audit, Angular, desktop/package/coverage/CI and benchmark gates green.
 
 ## acceptance
 
