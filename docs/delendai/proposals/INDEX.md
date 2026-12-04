@@ -11,7 +11,6 @@ any change will be detected by `bun run lint:proposals` and rejected.
 | `x00138` | `fix` | [`ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md`](ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md) |
 | `x00139` | `fix` | [`ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md`](ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md) |
 | `x00140` | `fix` | [`ready/fixes/x00140-verificar-la-identidad-de-los-entornos-postman-antes-de-actualizarlos.md`](ready/fixes/x00140-verificar-la-identidad-de-los-entornos-postman-antes-de-actualizarlos.md) |
-| `x00141` | `fix` | [`ready/fixes/x00141-actualizar-cross-spawn-para-cerrar-el-aviso-critico-de-windows.md`](ready/fixes/x00141-actualizar-cross-spawn-para-cerrar-el-aviso-critico-de-windows.md) |
 
 ## Bloqueadas
 
@@ -223,6 +222,7 @@ propuesta con sus SHAs (`shipped-in` y el alias histórico `shippedIn`).
 - `x00135` — Abrir la aplicación nativa de Tanit con ui:binary:windows — `e164ac99e2b19a4cc14dde9535bcaa1e425c535d`
 - `x00136` — Conservar la identidad de los servicios entre Windows y WSL — `a9b042a0205f271bfe66b1a8d9685621766153c9`
 - `x00137` — Dar estados claros a navegación, pestañas y avisos — `cc1594023db5220ab2f9236eebba77ad27d60796`
+- `x00141` — Actualizar cross-spawn para cerrar el aviso crítico de Windows — `3fef64fcc93dee0ff4a8ac826068a85769381b4d`
 
 ### infra
 

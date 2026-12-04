@@ -2,12 +2,16 @@
 id: x00141
 title: "Actualizar cross-spawn para cerrar el aviso crítico de Windows"
 kind: fix
-status: ready
+status: done
 type: proposal
 track: general
 date: 2026-12-01
 shipped-in:
   - "3fef64fcc93dee0ff4a8ac826068a85769381b4d"
+last-transition-id: 0f8af7b3-7c41-47e5-bce4-fe4a31bd8a6d
+last-correlation-id: 0f8af7b3-7c41-47e5-bce4-fe4a31bd8a6d
+last-transition-from: ready
+last-transition-at: 2026-12-04T20:12:06.200Z
 ---
 
 # x00141 — Actualizar cross-spawn para cerrar el aviso crítico de Windows
