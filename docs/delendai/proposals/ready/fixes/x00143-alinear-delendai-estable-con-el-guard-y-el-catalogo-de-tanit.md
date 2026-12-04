@@ -40,7 +40,7 @@ El MCP estable se conecta, pero work enter y work publish generan refs con orden
   - "`bunx vitest run --project cli tests/scripts-gates/lint-mcp-config.spec.ts tests/scripts-gates/lint-mcp-server-key.spec.ts tests/scripts-gates/delendai-runtime.spec.ts` pasa."
   - "`bash scripts/integrations/delendai-runtime.sh --link --verify` verifica el runtime fijado, enlaza core y contracts desde él y deja el guard apuntando al runtime que ejecutan los comandos."
 - review-state: in_review
-- review-implementer: minimax-m3
+- review-implementer: minimax-m3.1-flash
 - review-log: requested_changes by minimax-m3 — Solicito cambios. Dos puntos medibles, uno de ellos dentro del criterio de aceptación 7; el resto de la entrega queda verificado y no hay que repetirlo.
 - review-log: resubmitted by minimax-m3 — resubmitted; answers the request above: Entrega reenviada (commit 26650032dc7089e054d848a4d70402065d1eadeb) tras las correcciones de la ronda anterior: la unidad de revision recoge de nuevo x00143 S1 para el veredicto de esta ronda.
 
