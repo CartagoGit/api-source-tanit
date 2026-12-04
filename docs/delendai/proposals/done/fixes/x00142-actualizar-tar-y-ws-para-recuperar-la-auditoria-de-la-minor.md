@@ -2,12 +2,16 @@
 id: x00142
 title: "Actualizar tar y ws para recuperar la auditoría de la minor"
 kind: fix
-status: ready
+status: done
 type: proposal
 track: general
 date: 2026-12-04
 shipped-in:
   - "07aeccde5fd80e70db6a2fd308aa65d3358f443f"
+last-transition-id: cf65642c-4175-44e4-8d91-aae785d53752
+last-correlation-id: cf65642c-4175-44e4-8d91-aae785d53752
+last-transition-from: ready
+last-transition-at: 2026-12-04T20:42:47.383Z
 ---
 
 # x00142 — Actualizar tar y ws para recuperar la auditoría de la minor
