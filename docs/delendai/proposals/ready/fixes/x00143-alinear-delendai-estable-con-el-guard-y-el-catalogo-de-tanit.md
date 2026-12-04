@@ -26,15 +26,26 @@ El MCP estable se conecta, pero work enter y work publish generan refs con orden
 
 - global_gate: e2e
 
-### S1 — Usar el mismo contrato para herramientas, guard e índice
+### S1 — Unificar la configuración que el runtime estable y el guard leen
 - **Status**: pending
-- **Files**: `delendai.config.json`, `scripts/integrations/delendai-runtime.sh`, `scripts/integrations/delendai-runtime.json`, `scripts/gates/lint-work-refs.script.ts`, `scripts/gates/lint-proposals.script.ts`, `scripts/gates/gen-index.script.ts`, `docs/delendai/AGENT-BOOTSTRAP.md`
+- **Files**: `delendai.config.json`, `scripts/integrations/delendai-runtime.sh`, `scripts/integrations/delendai-runtime.json`, `scripts/gates/sync-mcp-config.script.ts`, `tests/scripts-gates/delendai-runtime.spec.ts`, `tests/scripts-gates/lint-mcp-config.spec.ts`, `tests/scripts-gates/lint-mcp-server-key.spec.ts`, `docs/delendai/AGENT-BOOTSTRAP.md`, `.mcp.json`, `.vscode/mcp.json`, `.codex/config.toml`, `.codex/agents/delendai-orchestrator.md`, `.github/agents/delivery_verifier.agent.md`, `.github/agents/implementation_runner.agent.md`, `.github/agents/orchestrator.agent.md`, `.github/agents/proposal_guardian.agent.md`, `.github/agents/technical_investigator.agent.md`
 - **Gate**: e2e
+- **Decisions**: La forma de la ref se declara una sola vez, en `development.branches.workRefTemplate` de `delendai.config.json`, porque el guard y el CLI leen ese mismo fichero: declararla en dos sitios fue lo que hacía que `delendai work enter` escribiera una ref que el guard rechazaba. El guard pasa a apuntar al runtime que ejecutan los comandos (el canal estable) y el plugin sigue enlazado al runtime fijado, para que el contrato `@delendai/core` que declara siga siendo el que se carga. El generador escribe el TOML de Codex con el formato del runtime, para que un arranque no tenga nada que escribir. La identidad del servidor es la que deriva del nombre publicado del paquete: el runtime no ofrece ningún override (`deriveMcpServerName` lee `package.json#name`), y `x00133` queda por retirar con esa evidencia.
 - acceptance:
-  - "Los comandos `delendai work enter`, `delendai work prove` y `delendai work publish` de la misma instalación estable funcionan con el guard activo y con la configuración del proyecto. Probar una unidad nueva y la recuperación de una ref histórica, conservando el rechazo de refs mal formadas."
-  - "Los comandos `bun run lint:work-refs` y `bun run lint:proposals` comprueban el catálogo y su índice con propuestas históricas y nuevas. Registrar la fuente común de configuración y verificar dos arranques reales sin escrituras imprevistas."
+  - "`delendai work enter --proposal=x00143 --slice=S1 --agent=minimax-m3.1-flash --print-path` entra en la unidad con el CLI estable y el guard activo, y la ref que crea (`wip/minimax-m3.1-flash/implement/x00143-S1-g1/...`) es la que el guard acepta."
+  - "`delendai work status --json` reconoce la ref histórica `wip/openai-gpt-6.2-sol/implement/x00140-S1-g114/verify-postman-environment-bindings` y la nueva con la misma forma."
+  - "`bun run lint:work-refs` y `bun run lint:proposals` pasan: no quedan restos de trabajo ya integrado y el índice está sincronizado."
+  - "Dos arranques del CLI estable por stdio en este checkout no dejan escrituras: `git status --porcelain` es idéntico antes y después."
+  - "`bun run lint:mcp` pasa: `.vscode/mcp.json` y `.codex/config.toml` son la proyección de `.mcp.json` y el TOML de Codex lleva el formato que escribe el runtime."
+  - "`bunx vitest run --project cli tests/scripts-gates/lint-mcp-config.spec.ts tests/scripts-gates/lint-mcp-server-key.spec.ts tests/scripts-gates/delendai-runtime.spec.ts` pasa."
+  - "`bash scripts/integrations/delendai-runtime.sh --link --verify` verifica el runtime fijado, enlaza core y contracts desde él y deja el guard apuntando al runtime que ejecutan los comandos."
 
 ## acceptance
 
-- Los comandos `delendai work enter`, `delendai work prove` y `delendai work publish` de la misma instalación estable funcionan con el guard activo y con la configuración del proyecto. Probar una unidad nueva y la recuperación de una ref histórica, conservando el rechazo de refs mal formadas.
-- Los comandos `bun run lint:work-refs` y `bun run lint:proposals` comprueban el catálogo y su índice con propuestas históricas y nuevas. Registrar la fuente común de configuración y verificar dos arranques reales sin escrituras imprevistas.
+- `delendai work enter --proposal=x00143 --slice=S1 --agent=minimax-m3.1-flash --print-path` entra en la unidad con el CLI estable y el guard activo, y la ref que crea (`wip/minimax-m3.1-flash/implement/x00143-S1-g1/...`) es la que el guard acepta.
+- `delendai work status --json` reconoce la ref histórica `wip/openai-gpt-6.2-sol/implement/x00140-S1-g114/verify-postman-environment-bindings` y la nueva con la misma forma.
+- `bun run lint:work-refs` y `bun run lint:proposals` pasan: no quedan restos de trabajo ya integrado y el índice está sincronizado.
+- Dos arranques del CLI estable por stdio en este checkout no dejan escrituras: `git status --porcelain` es idéntico antes y después.
+- `bun run lint:mcp` pasa: `.vscode/mcp.json` y `.codex/config.toml` son la proyección de `.mcp.json` y el TOML de Codex lleva el formato que escribe el runtime.
+- `bunx vitest run --project cli tests/scripts-gates/lint-mcp-config.spec.ts tests/scripts-gates/lint-mcp-server-key.spec.ts tests/scripts-gates/delendai-runtime.spec.ts` pasa.
+- `bash scripts/integrations/delendai-runtime.sh --link --verify` verifica el runtime fijado, enlaza core y contracts desde él y deja el guard apuntando al runtime que ejecutan los comandos.
