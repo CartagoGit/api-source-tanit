@@ -72,17 +72,24 @@ resolved_contracts="$(realpath "$contracts_link" 2>/dev/null || true)"
 # The guard and the commands: one installation. The runtime installs its own
 # hooks and points them at the entry point that runs the command, so the hook
 # and the command can never judge by different rules.
+#
+# An environment without the command has no guard to check: the CI job that
+# builds the pinned runtime does not install the CLI, and the absence of a
+# command is not a broken runtime. It is said out loud, not hidden, and it
+# does not fail the verification.
 if is_git_repo "$project_dir"; then
   guard_cmd="$(command -v delendai || true)"
-  [[ -n "$guard_cmd" ]] || fail 'the delendai command is not on PATH; the git guard runs it.'
-  if [[ "$link" == true ]]; then
-    "$guard_cmd" guard install >/dev/null || fail 'the runtime could not install its git guard.'
-  fi
-  # The verdict is the runtime's: a hook that is not installed, or that runs
-  # another install than the command, is a guard that would judge by other
-  # rules than the one that writes the ref.
-  guard_report="$("$guard_cmd" guard status --json 2>&1 || true)"
-  guard_problem="$(printf '%s' "$guard_report" | bun -e '
+  if [[ -z "$guard_cmd" ]]; then
+    printf 'DelendAI %s: the delendai command is not on PATH; the git guard was not checked.\n' "$pin_version" >&2
+  else
+    if [[ "$link" == true ]]; then
+      "$guard_cmd" guard install >/dev/null || fail 'the runtime could not install its git guard.'
+    fi
+    # The verdict is the runtime's: a hook that is not installed, or that runs
+    # another install than the command, is a guard that would judge by other
+    # rules than the one that writes the ref.
+    guard_report="$("$guard_cmd" guard status --json 2>&1 || true)"
+    guard_problem="$(printf '%s' "$guard_report" | bun -e '
 let report;
 try { report = JSON.parse(await Bun.stdin.text()); } catch { console.log("the runtime did not report the state of the git guard"); process.exit(0); }
 const hooks = report.hooks ?? [];
@@ -90,7 +97,8 @@ const broken = hooks.filter((hook) => hook.state !== "installed");
 if (broken.length === 0) process.exit(0);
 console.log(broken.map((hook) => `${hook.hook}: ${hook.state}${hook.reason === undefined ? "" : ` — ${hook.reason}`}`).join("; "));
 ')"
-  [[ -z "$guard_problem" ]] || fail "the git guard is not in place: $guard_problem"
+    [[ -z "$guard_problem" ]] || fail "the git guard is not in place: $guard_problem"
+  fi
 fi
 if [[ "$verify" == true ]]; then
   printf 'DelendAI %s\n' "$identity"

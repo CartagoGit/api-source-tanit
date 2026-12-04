@@ -89,7 +89,14 @@ try {
  await install(stable, '0.3.0');
  const brokenGuard = Bun.spawnSync(['bash', verifier, '--link', '--verify'], {env: {...process.env, DELENDAI_RUNTIME_DIR: stable, PATH: bin + ':' + process.env.PATH, DELENDAI_DOUBLE_CALLS: calls, DELENDAI_DOUBLE_REPORT: broken}});
  const guardCalls = (await Bun.file(calls).text()).trim().split('\\n').filter(Boolean).length;
- console.log(JSON.stringify({missing, unlinked, stableVerified, unknown, verified, dirty, moved, mismatch, commit, brokenGuard: {code: brokenGuard.exitCode, out: brokenGuard.stdout.toString(), error: brokenGuard.stderr.toString()}, guardCalls}));
+ // An environment without the command has no guard to check: the CI job that
+ // builds the pinned runtime does not install the CLI, and that is not a
+ // broken runtime. It has bun, though: the verifier reads the pin with it.
+ const bunOnly = join(root, 'bunonly');
+ await mkdir(bunOnly, {recursive:true});
+ await Bun.spawnSync(['ln', '-s', process.execPath, join(bunOnly, 'bun')]);
+ const withoutCommand = Bun.spawnSync(['bash', verifier, '--link', '--verify'], {env: {...process.env, DELENDAI_RUNTIME_DIR: stable, PATH: bunOnly + ':/usr/bin:/bin'}});
+ console.log(JSON.stringify({missing, unlinked, stableVerified, unknown, verified, dirty, moved, mismatch, commit, brokenGuard: {code: brokenGuard.exitCode, out: brokenGuard.stdout.toString(), error: brokenGuard.stderr.toString()}, guardCalls, withoutCommand: {code: withoutCommand.exitCode, out: withoutCommand.stdout.toString(), error: withoutCommand.stderr.toString()}}));
 } finally { await rm(root, {recursive:true,force:true}); }
 `;
 
@@ -123,7 +130,7 @@ describe("pinned optional DelendAI runtime", () => {
       encoding: "utf8", timeout: 30000,
     });
     expect(result.status, result.stderr).toBe(0);
-    const data = JSON.parse(result.stdout) as { guardCalls: number; brokenGuard: { code: number; error: string } };
+    const data = JSON.parse(result.stdout) as { guardCalls: number; brokenGuard: { code: number; error: string }; withoutCommand: { code: number; out: string; error: string } };
     // The verifier asks the command to install the hooks.
     expect(data.guardCalls).toBeGreaterThan(0);
     // A hook that is not in place is a guard that would judge by other rules
@@ -131,5 +138,10 @@ describe("pinned optional DelendAI runtime", () => {
     expect(data.brokenGuard.code).toBe(1);
     expect(data.brokenGuard.error).toContain("the git guard is not in place");
     expect(data.brokenGuard.error).toContain("reference-transaction");
+    // Without the command there is no guard to check, and that is not a
+    // broken runtime: it is said out loud and the verification goes on.
+    expect(data.withoutCommand.code).toBe(0);
+    expect(data.withoutCommand.out.trim()).toBe("DelendAI 0.3.0");
+    expect(data.withoutCommand.error).toContain("the delendai command is not on PATH");
   }, 30000);
 });
