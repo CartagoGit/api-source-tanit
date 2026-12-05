@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 488 símbolos en 196 módulos.
+> 493 símbolos en 197 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -2019,6 +2019,65 @@ against the workspace before anything is sent.
 ```ts
 export async function verifyApiKey( options: IPostmanApiOptions, ): Promise<
 ```
+
+### `packages/core/domain/postman-bindings.service.ts`
+
+The Postman environments this project is bound to, remembered per workspace.
+
+#### `BINDINGS_PATH`
+
+```ts
+export const BINDINGS_PATH = ".tanit/postman-bindings.json"
+```
+
+#### `IEnvironmentBindings`
+
+```ts
+export type IEnvironmentBindings = Record<string, Record<string, string>>
+```
+
+The remembered bindings: workspace → environment name → UID.
+
+The workspace key is the one the push used, and the empty string is
+the account's default workspace — which is exactly the one that has
+no name to tell it apart.
+
+#### `readBindings`
+
+```ts
+export const readBindings = async (projectRoot: string): Promise<IEnvironmentBindings> =>
+```
+
+The bindings this project remembers, or none at all.
+
+A file that is not there, is not JSON, or has another shape means
+"nothing is bound yet": that is a state a project starts in, not a
+failure.
+
+#### `bindingsFor`
+
+```ts
+export const bindingsFor = ( bindings: IEnvironmentBindings, workspaceId: string | undefined, ): IPostmanEnvironmentLink[] =>
+```
+
+The bindings of one workspace, as the links the push understands.
+
+A workspace that was never pushed to has no entry and yields no
+links, which is what makes the first push create the environments
+instead of looking for them.
+
+#### `rememberBinding`
+
+```ts
+export const rememberBinding = async ( projectRoot: string, workspaceId: string | undefined, name: string, uid: string, ): Promise<void> =>
+```
+
+Remembers that an environment of this project is the one Postman gave
+this UID.
+
+The write is atomic — a temporary file and a rename — so a reader
+never sees half a file, and best-effort: a project whose disk says
+no still pushes.
 
 ### `packages/core/domain/postman-method.helper.ts`
 
