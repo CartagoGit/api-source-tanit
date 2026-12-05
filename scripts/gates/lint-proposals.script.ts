@@ -312,10 +312,16 @@ async function checkIndexSync(proposals: ReadonlyArray<IProposal>): Promise<stri
 
   // Cada propuesta se referencia en INDEX.md por su id en una línea
   // tipo "| `id` | ...". Buscamos SOLO dentro de filas de tabla.
+  //
+  // El id tiene dos formas y las dos existen en el historial: la
+  // numerada (`x00143`) y la que emite el runtime actual, un prefijo
+  // y un hash (`r-200d4db4`). Un gate que solo conoce la primera daba
+  // por ausente en el indice una propuesta que el runtime acababa de
+  // escribir: la fila estaba ahi y el gate no la veia.
   const indexIds = new Set<string>();
   for (const line of indexText.split("\n")) {
     if (!line.trimStart().startsWith("|")) continue;
-    const m = line.match(/`([a-zA-Z]\d{5})`/);
+    const m = line.match(/`([a-zA-Z](?:-[0-9a-f]{8}|\d{5}))`/);
     if (m && m[1]) indexIds.add(m[1]);
   }
 

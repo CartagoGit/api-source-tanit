@@ -39,7 +39,7 @@
     "bun": ">=1.1.0"
   },
   "peerDependencies": {
-    "@delendai/core": "0.3.0"
+    "@delendai/core": ">=0.3.0 <1.0.0"
   },
   "peerDependenciesMeta": {
     "@delendai/core": {
