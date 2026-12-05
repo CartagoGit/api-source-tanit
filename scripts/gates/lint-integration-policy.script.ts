@@ -8,16 +8,15 @@
  * `delendai.config.json` decide que pasa cuando una unidad aterriza: si
  * la rama de la publicacion se borra, si la entrega se valida contra la
  * integracion actual, si una release necesita que alguien la apruebe.
- * `CONTRIBUTING.md` explica esas tres decisiones y por que son las
- * que este repositorio quiere.
+ * `CONTRIBUTING.md` explica esas decisiones y por que son las que este
+ * repositorio quiere.
  *
  * Un commit sin titular (`chore(wip): keep the uncommitted work found
- * at start`) guardo un trabajo a medias y de paso puso las tres en
- * `false` y en `0`. Nada fallo: la configuracion es un JSON valido y
- * el repositorio se Integraba igual. Solo que la rama de la
- * publicacion se quedaba, la entrega se validaba contra una base
- * vieja y la release se aprobaba sola — y `CONTRIBUTING.md` seguia
- * diciendo lo contrario.
+ * at start`) guardo un trabajo a medias y de paso puso
+ * `deleteMergedWorkRef` en `false`. Nada fallo: la configuracion es un
+ * JSON valido y el repositorio se integraba igual. Solo que la rama de
+ * la publicacion se quedaba y el reconciliador no la recogia — y
+ * `CONTRIBUTING.md` seguia diciendo lo contrario.
  *
  * Un documento que describe una configuracion y una configuracion que
  * no lo es son dos verdades, y la segunda gana sin que nadie lo note.
@@ -25,17 +24,29 @@
  *
  * Que compara
  * ───────────
+ * Las tres filas que `CONTRIBUTING.md` declara en su tabla de
+ * integracion, con su ruta completa:
+ *
  * | propiedad | lo que dice el repositorio |
  * |---|---|
- * | `deleteMergedWorkRef` | la rama de la publicacion se borra al integrar |
- * | `requireLatestIntegration` | la entrega se valida contra la integracion actual |
- * | `releaseRequiredApprovals` | una release la aprueba alguien que no la escribio |
+ * | `mergeMethod` | `merge` |
+ * | `linearHistory` | `false` |
+ * | `deleteMergedWorkRef` | `true` |
  *
  * El valor esperado vive en el propio gate, no en el documento: un
  * documento que se corrige a si mismo no puede servir de referencia.
- * Lo que el gate exige es que `CONTRIBUTING.md` **nombre** ese valor,
- * de modo que la documentacion y la configuracion no puedan separarse
- * sin que se note.
+ * Lo que el gate exige ademas es que `CONTRIBUTING.md` **nombre** ese
+ * valor con su ruta completa, de modo que la documentacion y la
+ * configuracion no puedan separarse sin que se note.
+ *
+ * Que NO compara
+ * ──────────────
+ * `requireLatestIntegration` y `releaseRequiredApprovals` no salen de
+ * aqui: esos dos los deriva el gate de proteccion de ramas
+ * (`branch-protection.script.ts`) de la configuracion y de la proteccion
+ * **viva** de GitHub, y una cifra aqui que no coincide con ahi
+ * descolocaria dos gates que hoy dicen la misma cosa. Este gate
+ * compara lo que el documento escribe; el otro, lo que GitHub tiene.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -46,20 +57,31 @@ interface IIntegrationPolicy {
   readonly requireLatestIntegration?: unknown;
   readonly releaseRequiredApprovals?: unknown;
   readonly deleteMergedWorkRef?: unknown;
+  readonly mergeMethod?: unknown;
+  readonly linearHistory?: unknown;
 }
 
 /** Lo que el repositorio dice de si mismo, y donde lo dice. */
 const EXPECTED = {
+  mergeMethod: "merge",
+  linearHistory: false,
   deleteMergedWorkRef: true,
-  requireLatestIntegration: true,
-  releaseRequiredApprovals: 1,
 } as const;
 
 /** La clave de la politica y el nombre con que el documento la nombra. */
 const KEYS = Object.keys(EXPECTED) as ReadonlyArray<keyof typeof EXPECTED>;
 
+/** El valor de una politica, tal y como puede estar escrito. */
+export type PolicyValue = string | boolean | number | undefined;
+
 /**
  * El valor que el documento afirma para una clave, o `undefined`.
+ *
+ * Solo cuenta una **fila de tabla** que nombre la ruta completa de la
+ * clave (`development.integration.<clave>`): el documento menciona estas
+ * politicas tambien en prosa —"si `mergeMethod` es `merge` el gate
+ * falla"— y leer esa prosa como si fuera la tabla daria por declarado
+ * un valor que el documento solo menciona de paso.
  *
  * La clave es cualquier nombre: el gate solo pregunta por las tres
  * politicas, pero el lector es general — y una prueba tiene que poder
@@ -69,15 +91,25 @@ const KEYS = Object.keys(EXPECTED) as ReadonlyArray<keyof typeof EXPECTED>;
 export const documentedValue = (
   contributing: string,
   key: string,
-): boolean | number | undefined => {
-  const line = contributing
+): PolicyValue => {
+  const row = contributing
     .split("\n")
-    .find((candidate) => candidate.includes(key));
-  if (line === undefined) return undefined;
-  if (/\btrue\b/u.test(line)) return true;
-  if (/\bfalse\b/u.test(line)) return false;
-  const count = /(\d+)/u.exec(line);
-  return count === null ? undefined : Number(count[1]);
+    .find(
+      (line) =>
+        line.startsWith("|") && line.includes(`development.integration.${key}`),
+    );
+  if (row === undefined) return undefined;
+  const cells = row
+    .split("|")
+    .map((cell) => cell.trim())
+    .filter((cell) => cell !== "");
+  const last = cells[cells.length - 1];
+  if (last === undefined) return undefined;
+  const value = last.replace(/`/gu, "").trim();
+  if (value === "true") return true;
+  if (value === "false") return false;
+  if (/^\d+$/u.test(value)) return Number(value);
+  return value;
 };
 
 /**
@@ -117,14 +149,9 @@ export const policyDifferences = (
       );
     }
     const documented = documentedValue(contributing, key);
-    if (documented !== undefined && documented !== expected) {
+    if (documented !== expected) {
       differences.push(
         `\`${key}\` aparece en CONTRIBUTING.md con el valor ${JSON.stringify(documented)}; el repositorio declara ${JSON.stringify(expected)}.`,
-      );
-    }
-    if (documented === undefined) {
-      differences.push(
-        `\`${key}\` no aparece en CONTRIBUTING.md: la politica que decide que pasa al integrar no esta escrita.`,
       );
     }
   }

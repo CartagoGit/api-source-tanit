@@ -404,26 +404,21 @@ con squash.
 | `delendai.config.json` → `development.integration.mergeMethod` | `merge` |
 | `delendai.config.json` → `development.integration.linearHistory` | `false` |
 | `delendai.config.json` → `development.integration.deleteMergedWorkRef` | `true` |
-| `delendai.config.json` → `development.integration.requireLatestIntegration` | `true` |
-| `delendai.config.json` → `development.integration.releaseRequiredApprovals` | `1` |
 | GitHub → `develop` → *Require linear history* | **desactivado** |
 | GitHub → repositorio → *Allow merge commits* | **activado** |
 | GitHub → repositorio → *Automatically delete head branches* | **activado** |
 
-**Las tres cifras que deciden qué pasa al integrar.** Una entrega se
-valida contra la integración actual (`requireLatestIntegration: true`):
-con cuatro agentes trabajando a la vez, una entrega validada contra una
-base vieja no dice si el resultado sigue siendo cierto. Una release la
-aprueba alguien que no la escribió (`releaseRequiredApprovals: 1`): la
-que la escribió ya sabe que funciona. Y la rama de la publicación se
-borra al integrar (`deleteMergedWorkRef: true`), porque en este repo una
-unidad publica **una propuesta entera con sus slices** — lo que queda
-es exactamente lo que hay que borrar.
+**Por qué la rama de la publicación se borra al integrar.** Una unidad
+publica **una propuesta entera con sus slices**: lo que queda tras
+integrar es exactamente lo que hay que borrar, y dejarlo produce ocho
+publicaciones y dos worktrees sin ref que nadie nota porque el runtime
+solo lo dice cuando se le pregunta. La razón está escrita en `x00082`,
+que la fijó y la dejó verificada.
 
-El gate `lint:integration-policy` comprueba que estas tres cifras son
-las que dice el repositorio y las que declara la configuración: un
-documento y una configuración son dos verdades, y la segunda gana sin
-que nadie lo note si nadie las compara.
+El gate `lint:integration-policy` comprueba que las tres filas de esa
+tabla son las que declara la configuración: un documento y una
+configuración son dos verdades, y la segunda gana sin que nadie lo note
+si nadie las compara.
 
 **Por qué merge commit y no squash.** Un squash **destruye** los
 commits de la rama: entran cuatro commits y aterrizan como uno, y

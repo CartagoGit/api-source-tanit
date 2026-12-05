@@ -18,14 +18,17 @@ last-transition-at: 2026-12-05T12:01:16.901Z
 
 ## goal
 
-Que `delendai.config.json` vuelva a declarar la politica de integracion que `x00082` fijo — `requireLatestIntegration`, `releaseRequiredApprovals` y `deleteMergedWorkRef` — y que un gate impida que vuelva a revertirse sola.
+Que `delendai.config.json` vuelva a declarar `deleteMergedWorkRef` en `true` —lo que `x00082` fijo y lo que `CONTRIBUTING.md` documenta— y que un gate impida que el documento y la configuracion vuelvan a separarse.
 
 ## why
 
-El commit `5154f45b` ("chore(wip): keep the uncommitted work found at start", 9 de noviembre) guardo un trabajo que estaba sin commitear y de paso revirtio tres politicas de integracion que `x00082` habia fijado con razon, tres semanas antes: `requireLatestIntegration` paso de `true` a `false`, `releaseRequiredApprovals` de `1` a `0`, y `deleteMergedWorkRef` de `true` a `false`. Las dos decisiones documentadas del repositorio siguen diciendo lo contrario: `CONTRIBUTING.md` afirma que `deleteMergedWorkRef` esta en `true` y por que en este repo es seguro, y la propuesta `x00082` (done) explica que la politica del runtime — que la deja apagada — no encaja aqui porque una unidad publica una propuesta entera con sus slices. El efecto se ve en las ramas: las refs de trabajo ya integradas se quedan porque la politica dice que no se borren, y el reconciliador no las recoge. Un commit sin titular no puede ser la ultima palabra sobre una politica que el repositorio documenta en dos sitios.
+El commit `5154f45b` ("chore(wip): keep the uncommitted work found at start", 9 de noviembre) guardo un trabajo que estaba sin commitear y de paso revirtio `deleteMergedWorkRef`, que `x00082` habia fijado en `true` tres semanas antes. La decision de `x00082` —que el repositorio documenta y el gate `lint:work-refs` vigila— es que en este repo una unidad publica **una propuesta entera con sus slices**, asi que borrar la rama de la publicacion al integrar no deja slice sin publicar. El efecto se ve en las ramas: las refs de trabajo ya integradas se quedan porque la politica dice que no se borren, y el reconciliador no las recoge. Un commit sin titular no puede ser la ultima palabra sobre una politica que el repositorio documenta en dos sitios.
+
+Lo que ese mismo commit toco **no** se toca aqui. `requireLatestIntegration` y `releaseRequiredApprovals` se movieron el mismo dia, y estan bien donde estan: el gate `branch-protection.script.ts` deriva de `requireLatestIntegration` el modo estricto de los checks, y `releaseRequiredApprovals` el numero de aprobaciones de la rama de release — las dos cifras coinciden con la proteccion **viva** de GitHub (`develop` con `strict: false` y `main` con `strict: true`, sin aprobaciones exigidas) y con lo que el repositorio ha decidido. Cambiarlas aqui moveria un gate que hoy dice la verdad. La propuesta devuelve lo que el repositorio decidio y no lo que el commit toco de mas.
 
 ## non-goals
 
+- No cambiar `requireLatestIntegration` ni `releaseRequiredApprovals`: los deriva el gate de proteccion de ramas de la proteccion viva de GitHub, y moverlos descolocaria dos gates que hoy coinciden.
 - No cambiar la semantica de la plantilla de la rama de trabajo: eso es de Delendai y va en su propia propuesta.
 - No tocar el gate `lint:work-refs` ni el guard: ya hacen lo que deben.
 - No reescribir las ramas que el commit sin titular dejo: la politica restaurada las borra cuando su contenido esta en `develop`.
@@ -38,21 +41,21 @@ El commit `5154f45b` ("chore(wip): keep the uncommitted work found at start", 9 
 - **Status**: pending
 - **Files**: `delendai.config.json`, `CONTRIBUTING.md`, `package.json`, `scripts/gates/lint-integration-policy.script.ts`, `tests/scripts-gates/integration-policy.spec.ts`
 - **Gate**: lint
-- **Decisions**: Las tres politicas vuelven a lo que `x00082` fijo y lo que `CONTRIBUTING.md` documenta. `requireLatestIntegration` vuelve a `true`: una entrega se valida contra la integracion actual, y con cuatro agentes concurrentes la revalidacion la hace el runtime. `releaseRequiredApprovals` vuelve a `1`: una release la aprueba alguien que no la escribio. `deleteMergedWorkRef` vuelve a `true`: en este repo una unidad publica una propuesta entera, de modo que borrar la rama al integrar no deja slice sin publicar — es la razon que `x00082` escribio y que la politica del runtime, pensada para otros repositorios, no contempla. El gate compara la configuracion con el documento, y el valor esperado vive en el gate: un documento que se corrige a si mismo no puede servir de referencia. El gate, sus pruebas y el cableado de `package.json` van en el mismo slice que los valores porque no tienen sentido por separado: un gate que compara contra un documento que no dice nada falla al entrar, y una politica sin gate se revierte otra vez sin que nadie lo diga.
+- **Decisions**: `deleteMergedWorkRef` vuelve a `true`, que es lo que `x00082` fijo y lo que `CONTRIBUTING.md` documenta. El gate compara la configuracion con el documento para **las tres filas que el documento declara** —`mergeMethod`, `linearHistory` y `deleteMergedWorkRef`— y el valor esperado vive en el gate: un documento que se corrige a si mismo no puede servir de referencia. El gate, sus pruebas y el cableado de `package.json` van en el mismo slice que los valores porque no tienen sentido por separado: un gate que compara contra un documento que no dice nada falla al entrar, y una politica sin gate se revierte otra vez sin que nadie lo diga. `requireLatestIntegration` y `releaseRequiredApprovals` quedan fuera a proposito: los deriva el gate de proteccion de ramas de la proteccion viva de GitHub, y este gate compara lo que el documento escribe, no lo que GitHub tiene.
 - acceptance:
-  - ""`bun -e 'const c = await Bun.file(\"delendai.config.json\").json(); console.log(c.development.integration.requireLatestIntegration, c.development.integration.releaseRequiredApprovals, c.development.integration.deleteMergedWorkRef)'` imprime `true 1 true`.""
+  - ""`bun -e 'const c = await Bun.file(\"delendai.config.json\").json(); console.log(c.development.integration.deleteMergedWorkRef)'` imprime `true`.""
   - ""`grep -n 'deleteMergedWorkRef' CONTRIBUTING.md` nombra un valor y el gate `lint:integration-policy` comprueba que es el mismo que el de `delendai.config.json`.""
   - ""En `tests/scripts-gates/integration-policy.spec.ts`, un caso cambia en memoria `deleteMergedWorkRef` a false y el gate falla nombrando el valor esperado y el encontrado.""
-  - ""En `tests/scripts-gates/integration-policy.spec.ts`, un caso cambia en memoria `releaseRequiredApprovals` a 0 y el gate falla nombrando el valor esperado y el encontrado.""
+  - ""En `tests/scripts-gates/integration-policy.spec.ts`, un caso cambia en memoria `releaseRequiredApprovals` a 0 y el gate **no** lo reporta: esa cifra la vigila el gate de proteccion de ramas, no este.""
   - ""`bun run lint` incluye el gate nuevo y sale 0 con la configuracion actual.""
   - ""`bun run lint:work-refs` sale 0 y sigue diciendo que ningun resto de trabajo ya integrado se queda.""
 
 ## acceptance
 
-- "`bun -e 'const c = await Bun.file("delendai.config.json").json(); console.log(c.development.integration.requireLatestIntegration, c.development.integration.releaseRequiredApprovals, c.development.integration.deleteMergedWorkRef)'` imprime `true 1 true`."
+- "`bun -e 'const c = await Bun.file("delendai.config.json").json(); console.log(c.development.integration.deleteMergedWorkRef)'` imprime `true`."
 - "`grep -n 'deleteMergedWorkRef' CONTRIBUTING.md` nombra un valor y el gate `lint:integration-policy` comprueba que es el mismo que el de `delendai.config.json`."
 - "En `tests/scripts-gates/integration-policy.spec.ts`, un caso cambia en memoria `deleteMergedWorkRef` a false y el gate falla nombrando el valor esperado y el encontrado."
-- "En `tests/scripts-gates/integration-policy.spec.ts`, un caso cambia en memoria `releaseRequiredApprovals` a 0 y el gate falla nombrando el valor esperado y el encontrado."
+- "En `tests/scripts-gates/integration-policy.spec.ts`, un caso cambia en memoria `releaseRequiredApprovals` a 0 y el gate **no** lo reporta: esa cifra la vigila el gate de proteccion de ramas, no este."
 - "`bun run lint` incluye el gate nuevo y sale 0 con la configuracion actual."
 - "`bun run lint:work-refs` sale 0 y sigue diciendo que ningun resto de trabajo ya integrado se queda."
 

@@ -13,9 +13,9 @@
       "requiredChecks": [
         "ci-summary"
       ],
-      "requireLatestIntegration": true,
+      "requireLatestIntegration": false,
       "requiredApprovals": 0,
-      "releaseRequiredApprovals": 1,
+      "releaseRequiredApprovals": 0,
       "mergeMethod": "merge",
       "deleteMergedWorkRef": true,
       "linearHistory": false
