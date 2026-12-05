@@ -23,10 +23,12 @@
 **Agnostic / portable rule:** Tanit runs without DelendAI. Its optional
 integration lives in `integrations/delendai/`; product code must not import
 it. MCP clients launch the machine's global stable `delendai mcp ...`
-(installed once per machine with `bun run --cwd <DelendAI clone> install:stable`). `scripts/integrations/delendai-runtime.sh --link --verify` checks that
-install against the version pinned in its adjacent JSON, links the
-integration's core and contracts, and installs the git guard from the same
-runtime the commands run. Never use a moving sibling checkout. Installation is documented in `integrations/delendai/README.md`.
+(installed once per machine with `bun run --cwd <DelendAI clone> install:stable`).
+**This repository does not configure that runtime**: the plugin declares
+`@delendai/core` as an optional peer and the host that loads it resolves that
+import against the core it is running, so installing Tanit never verifies,
+relinks or reconfigures the DelendAI installation, and no version of it is
+pinned here. Never use a moving sibling checkout. Installation is documented in `integrations/delendai/README.md`.
 No committed launch configuration contains a machine path.
 
 ---
@@ -260,11 +262,10 @@ else leaves the guard and the runtime naming different refs, and
 `delendai work enter` ends up refused by a ref it has just written.
 
 **The guard and the commands are one installation.** The guard runs the
-runtime `delendai` runs, not a second one:
-`scripts/integrations/delendai-runtime.sh --link --verify` points it at the
-development runtime and links the optional integration against the pinned
-runtime it declares. The [proposal index](proposals/INDEX.md) tracks the
-alignment.
+runtime `delendai` runs, not a second one: the runtime installs its own hooks
+(`delendai guard install`) and points them at the entry point that runs the
+command. This repository does not write that setting — the runtime owns it.
+The [proposal index](proposals/INDEX.md) tracks the alignment.
 
 `bun run gen:all` delegates to the existing client-config, proposal-index
 and framework-table generators. `bun run gen:all:check` verifies those same

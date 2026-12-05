@@ -80,22 +80,19 @@ bun run --cwd <clon-de-DelendAI> install:stable   # último tag estable y el com
 delendai --version
 ```
 
-Después, en este checkout (o en cada worktree que use la integración):
+Eso es todo: **este repositorio no configura el runtime de DelendAI**. El
+plugin declara `@delendai/core` como dependencia entre pares (opcional, sin
+fijar la versión) y el host que lo carga resuelve ese import hacia el core
+que él mismo está ejecutando — el runtime aporta el contrato que el plugin
+usa, no el plugin buscándolo. Por eso `bun install` en este repositorio no
+modifica nada de la instalación de DelendAI: ni la verifica, ni reenlaza sus
+dependencias, ni instala su guard de git.
 
-```bash
-bash scripts/integrations/delendai-runtime.sh --link --verify
-```
-
-`scripts/integrations/delendai-runtime.json` fija la versión que debe tener
-la instalación (`0.3.0`). El verificador compara la versión real de
-`packages/core/package.json`; si la instalación es un checkout Git, exige
-además el commit fijado y un árbol sin cambios. `--link` enlaza las
-dependencias ignoradas `integrations/delendai/node_modules/@delendai/core` y
-`.../@delendai/contracts` desde esa misma instalación, e instala el guard de
-git con el runtime que ejecutan los comandos (`delendai guard install`), para
-que el hook y el comando juzguen con las mismas reglas.
-`DELENDAI_PATH` (o `DELENDAI_RUNTIME_DIR`) apunta a otra instalación;
-el CI usa un checkout del commit fijado.
+Para **compilar** el plugin (el typecheck y sus tests sí necesitan las
+declaraciones de `@delendai/core`), las aporta la instalación que hay en la
+máquina: el enlace `integrations/delendai/node_modules/@delendai/core` apunta
+al core de esa instalación. Cuando `@delendai/core` esté publicado en npm
+(propuesta `p00007`), ese enlace desaparece: `bun install` lo resolverá.
 
 El producto Tanit no necesita esta instalación. La configuración MCP deriva
 solo de `.mcp.json`; `bun run mcp:sync` actualiza VS Code y Codex.

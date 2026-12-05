@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fromRoot } from "../../scripts/helpers/root.helper.js";
 import { branchProtectionPayload } from "../../scripts/gates/branch-protection-payload.script.js";
@@ -11,8 +12,8 @@ const parseWorkflow = (file: string) => {
   return JSON.parse(result.stdout);
 };
 
-describe("optional DelendAI integration uses the project pin", () => {
-  test("the actual workflow checks out the pin and verifies runtime resolution", async () => {
+describe("optional DelendAI integration compiles against the runtime's own version", () => {
+  test("the actual workflow pins no version and resolves the core it compiles against", async () => {
     const file = ".github/workflows/integration-delendai.yml";
     const workflow = parseWorkflow(file);
     const steps = workflow.jobs.integration.steps;
@@ -24,18 +25,30 @@ describe("optional DelendAI integration uses the project pin", () => {
     expect(steps[rootInstall]["working-directory"]).toBeUndefined();
     expect(pluginInstall).toBeGreaterThan(rootInstall);
     expect(validation).toBeGreaterThan(pluginInstall);
-    const pin = steps.find((step: { id?: string }) => step.id === "pin");
-    expect(pin.run).toContain("scripts/integrations/delendai-runtime.json");
-    const checkout = steps.find((step: { name?: string }) => step.name === "Checkout immutable DelendAI runtime");
-    expect(checkout.with.ref).toBe("${{ steps.pin.outputs.commit }}");
-    expect(steps.find((step: { name?: string }) => step.name === "Verify runtime and plugin resolution").run).toContain("--link --verify");
+    // No pin: the runtime's version is the integration branch's, and a
+    // second truth about another project's runtime breaks on its own.
+    const checkout = steps.find((step: { name?: string }) => step.name === "Checkout the DelendAI integration branch");
+    expect(checkout.with.ref).toBe("develop");
+    expect(steps.find((step: { id?: string }) => step.id === "pin")).toBeUndefined();
+    // The core the plugin imports is resolved as a dependency, not by a
+    // script that configures the runtime from this repository.
+    expect(steps.find((step: { name?: string }) => step.name === "Resolve the core the plugin imports").run).toContain("ln -sfn");
     const source = await readFile(fromRoot(file), "utf8");
+    expect(source).not.toContain("delendai-runtime");
     expect(source).not.toContain("DELENDAI_SHA");
     expect(source).not.toContain("../delendai");
     expect(source).not.toContain("REPO_ADMIN_TOKEN");
     expect(source).not.toContain("rulesets");
     expect(workflow.permissions).toEqual({ contents: "read" });
     expect(steps.find((step: { name?: string }) => step.name === "Install plugin dependencies").run).toContain("--frozen-lockfile");
+  });
+
+  test("no script of this repository configures the DelendAI runtime", () => {
+    const tracked = spawnSync("git", ["ls-files", "scripts/integrations"], { encoding: "utf8" });
+    expect(tracked.status, tracked.stderr).toBe(0);
+    expect(tracked.stdout).not.toContain("delendai-runtime");
+    const manifest = JSON.parse(readFileSync(fromRoot("package.json"), "utf8")) as { scripts?: Record<string, string> };
+    expect(manifest.scripts?.prepare).toBeUndefined();
   });
 });
 
