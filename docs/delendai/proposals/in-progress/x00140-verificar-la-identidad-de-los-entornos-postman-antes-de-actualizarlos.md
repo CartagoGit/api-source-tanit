@@ -2,10 +2,14 @@
 id: x00140
 title: "Verificar la identidad de los entornos Postman antes de actualizarlos"
 kind: fix
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-01
+last-transition-id: 156bd944-a825-46aa-b79e-f0e4c2f86cd9
+last-correlation-id: 156bd944-a825-46aa-b79e-f0e4c2f86cd9
+last-transition-from: ready
+last-transition-at: 2026-12-05T10:12:04.746Z
 ---
 
 # x00140 — Verificar la identidad de los entornos Postman antes de actualizarlos
