@@ -2,16 +2,16 @@
 id: r-200d4db4
 title: "Dejar de configurar el runtime de DelendAI desde Tanit"
 kind: refactor
-status: in-progress
+status: review
 type: proposal
 track: general
 date: 2026-12-05
 delendai-version: 0.3.0
 createdAt: 2026-12-05T02:50:58.662Z
-last-transition-id: c0cd6e90-7f06-4322-b2ba-1a31c9a97c31
-last-correlation-id: c0cd6e90-7f06-4322-b2ba-1a31c9a97c31
-last-transition-from: ready
-last-transition-at: 2026-12-05T10:27:31.677Z
+last-transition-id: 72c27433-c79f-4c99-89f9-17c52e99dea0
+last-correlation-id: 72c27433-c79f-4c99-89f9-17c52e99dea0
+last-transition-from: in-progress
+last-transition-at: 2026-12-05T16:31:51.867Z
 ---
 
 # r-200d4db4 — Dejar de configurar el runtime de DelendAI desde Tanit
@@ -36,7 +36,7 @@ Tanit guardaba `del:scripts/integrations/delendai-runtime.sh` mas un pin de comm
 - global_gate: none
 
 ### S1 — S1
-- **Status**: pending
+- **Status**: review
 - **Files**: `package.json`, `del:scripts/integrations/delendai-runtime.sh`, `del:scripts/integrations/delendai-runtime.json`, `del:tests/scripts-gates/delendai-runtime.spec.ts`, `.github/workflows/integration-delendai.yml`, `tests/scripts-gates/integration-delendai-workflow.spec.ts`, `scripts/gates/lint-proposals.script.ts`, `integrations/delendai/package.json`, `integrations/delendai/README.md`, `docs/INSTALL.md`, `CONTRIBUTING.md`, `.vscode/README.md`, `docs/delendai/AGENT-BOOTSTRAP.md`
 - **Gate**: lint
 - **Decisions**: El runtime de DelendAI es del proyecto DelendAI, no de Tanit: si Delendai funciona bien, el MCP que carga este repositorio ya resuelve el import `@delendai/core/public` del plugin (el host reescribe los imports `@delendai/*` hacia lo que el propio host resuelve), asi que el repositorio no necesita saber que version hay instalada. Se borran el script de verificacion y enlace, el pin de commit y su spec; el `prepare` del `package.json` —que en cada `bun install` reverificaba el runtime, reescribia la entrada del guard y tocaba la configuracion del host— desaparece; y el plugin declara el core como peer sin fijar la version exacta, para que sirva la que tenga el MCP que lo carga. El job opcional de la integracion deja de clonar un commit fijado: usa la rama de integracion de DelendAI, que es la version que el runtime tiene. El typecheck del plugin sigue necesitando el core: lo toma del checkout de DelendAI, como dependency install, no como configuracion de Tanit. Nota: `p00007` (publicar `@delendai/core` en npm) es lo que permitira que el job resuelva el core desde el registro y deje de depender de un checkout.
@@ -47,6 +47,9 @@ Tanit guardaba `del:scripts/integrations/delendai-runtime.sh` mas un pin de comm
   - ""`bun run lint:docs` sale 0: ningun documento vigente nombra un fichero que ya no existe.""
   - ""`bunx vitest run --project cli tests/scripts-gates/integration-delendai-workflow.spec.ts` pasa: el job del plugin ya no fija ni verifica una version del runtime.""
   - ""`bun run validate` sale 0.""
+- shipped-in: `fae379e27a3c`
+- review-state: in_review
+- review-implementer: minimax-m3
 
 ## acceptance
 
