@@ -63,6 +63,15 @@ const BUDGET_MS = 100;
  * The budget is compared against the **best** of them: one single
  * pass measures the scheduler's luck, and the luck is not what the
  * budget is about.
+ *
+ * The number is **fixed**. Sampling more until one of them happens to
+ * be fast hides a regression: the best of twenty passes is the best of
+ * twenty, and a resolver that got ten percent slower is still fast
+ * enough in one of them. What the gate needs is to know whether the
+ * resolver is slower, and a fixed set of samples answers that. The
+ * median and the 95th percentile are printed next to the best for the
+ * same reason: a regression that the best hides does not hide from
+ * them.
  */
 const COLD_PASSES = 5;
 
@@ -159,7 +168,15 @@ async function main(): Promise<number> {
       coldTimes.push(performance.now() - started);
       if (pass === 0) coldResolved = resolved;
     }
+    // El numero de pasadas es fijo: muestrear hasta encontrar una
+    // rapida esconderia una regresion. La mediana y el percentil 95 se
+    // imprimen junto a la mejor por lo mismo: una regresion que la
+    // mejor oculta no se les oculta a ellos.
+    const checking = process.argv.includes("--check");
     const coldMs = Math.min(...coldTimes);
+    const sorted = [...coldTimes].sort((a, b) => a - b);
+    const median = sorted[Math.floor(sorted.length / 2)] ?? coldMs;
+    const p95 = sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1)] ?? coldMs;
     if (resolver === undefined) {
       throw new Error("el bench no midió ninguna pasada");
     }
@@ -170,9 +187,14 @@ async function main(): Promise<number> {
 
     console.log(
       `module-resolution bench — ${imports.length} imports, ` +
-        `cold ${coldMs.toFixed(2)} ms (best of ${COLD_PASSES}: ` +
+        `cold ${coldMs.toFixed(2)} ms (best of ${coldTimes.length}: ` +
         `${coldTimes.map((ms) => ms.toFixed(1)).join(", ")}), ` +
         `warm ${warmMs.toFixed(2)} ms (budget ${BUDGET_MS} ms)`,
+    );
+    console.log(
+      `  cold median ${median.toFixed(2)} ms, p95 ${p95.toFixed(2)} ms ` +
+        `(the best decides the gate; the median and the p95 say whether the ` +
+        `resolver is generally slower)`,
     );
     console.log(`  resolved: ${coldResolved}/${imports.length} (cold), ` +
       `${warmResolved}/${imports.length} (warm)`);
@@ -185,12 +207,24 @@ async function main(): Promise<number> {
       return 1;
     }
 
-    if (process.argv.includes("--check") && coldMs > BUDGET_MS) {
+    if (checking && coldMs > BUDGET_MS) {
       console.error(
         `module-resolution bench — ${coldMs.toFixed(2)} ms exceeds the ` +
-          `${BUDGET_MS} ms budget.`,
+          `${BUDGET_MS} ms budget (median ${median.toFixed(2)} ms, ` +
+          `p95 ${p95.toFixed(2)} ms). ` +
+          `The machine may be busy; the resolver is not necessarily slower.`,
       );
       return 1;
+    }
+    if (median > BUDGET_MS) {
+      // The gate passed on the best pass while the machine was clearly
+      // busy. The number is not trustworthy, and saying so is better
+      // than a green gate over a measurement nobody can read.
+      console.warn(
+        `module-resolution bench — the best pass is inside the budget but the ` +
+          `median is not (${median.toFixed(2)} ms > ${BUDGET_MS} ms): the machine ` +
+          `was busy, and this measurement says little about the resolver.`,
+      );
     }
     return 0;
   } finally {

@@ -260,16 +260,27 @@ describe("pushEnvironment", () => {
     expect(calls.map(({ method }) => method)).toEqual(["GET"]);
   });
 
-  test("refuses a link whose environment carries another name", async () => {
+  /**
+   * The name in the link is the **local** one: it says which of
+   * Tanit's environments the link is about, and the link is matched by
+   * it. The name in Postman belongs to whoever owns that environment
+   * and can change at any time, so it is not part of the claim — the
+   * UID is. Refusing here left the reader with a remedy that named the
+   * remote name, which the matcher never reads.
+   */
+  test("a stated link is honoured by its UID even when the remote name differs", async () => {
     const { impl, calls } = fakeFetch({
       "/environments?workspace=team-a": {
         environments: [{ uid: "7-other", id: "env-other", name: "Manual" }],
       },
     });
-    await expect(
-      pushEnvironment(owned, { ...options(impl), workspaceId: "team-a" }, { name: "Local", uid: "7-other" }),
-    ).rejects.toMatchObject({ status: 409 });
-    expect(calls.map(({ method }) => method)).toEqual(["GET"]);
+    const result = await pushEnvironment(
+      owned,
+      { ...options(impl), workspaceId: "team-a" },
+      { name: "Local", uid: "7-other" },
+    );
+    expect(result).toMatchObject({ action: "updated", uid: "7-other", name: "Manual" });
+    expect(calls.map(({ method }) => method)).toEqual(["GET", "PUT"]);
   });
 
   test("creates in the requested workspace when the match is only in another workspace", async () => {
@@ -425,6 +436,90 @@ describe("pushEnvironment", () => {
       status: 502,
     });
     expect(calls.map(({ method }) => method)).toEqual(["GET", "POST"]);
+  });
+
+  /**
+   * A UID identifies one environment for good. Somebody renamed it in
+   * Postman, and the project that owns it was left unable to update it
+   * ever again — the only way out was deleting its memory by hand.
+   * The memory says "this project owns this environment", and that is
+   * still true whatever the environment is called now.
+   */
+  test("updates the environment it remembers even if it was renamed in Postman", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments?workspace=team-a": {
+        environments: [{ uid: "7-mine", id: "env-other", name: "Manual" }],
+      },
+    });
+    const result = await pushEnvironment(
+      owned,
+      { ...options(impl), workspaceId: "team-a" },
+      { name: "Local", uid: "7-mine", remembered: true },
+    );
+    expect(result).toMatchObject({ action: "updated", uid: "7-mine" });
+    expect(calls.map(({ method }) => method)).toEqual(["GET", "PUT"]);
+  });
+
+  /**
+   * The name in Postman belongs to whoever renamed it: Tanit updates
+   * the variables and leaves the name alone. Renaming it back on every
+   * push would be a fight nobody asked for.
+   */
+  test("keeps the name the environment has in Postman", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments?workspace=team-a": {
+        environments: [{ uid: "7-mine", id: "env-other", name: "Manual" }],
+      },
+    });
+    await pushEnvironment(
+      owned,
+      { ...options(impl), workspaceId: "team-a" },
+      { name: "Local", uid: "7-mine", remembered: true },
+    );
+    const put = calls.find(({ method }) => method === "PUT");
+    expect((put?.body as { environment?: { name?: string } })?.environment?.name).toBe("Manual");
+  });
+
+  /**
+   * A link the user just stated is a claim, not a memory — and the
+   * claim is about the **UID**, not about the name. The environment
+   * the UID names is the one Tanit updates, whatever it is called
+   * there: refusing it left the reader with a remedy that named the
+   * remote name, and the link is matched by the local one, so
+   * following it changed nothing and the push failed again.
+   */
+  test("updates the environment a stated link names, even if it was renamed", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments?workspace=team-a": {
+        environments: [{ uid: "7-other", id: "env-other", name: "Manual" }],
+      },
+    });
+    const result = await pushEnvironment(
+      owned,
+      { ...options(impl), workspaceId: "team-a" },
+      { name: "Local", uid: "7-other" },
+    );
+    expect(result).toMatchObject({ action: "updated", uid: "7-other" });
+    // The name it has in Postman is the one that is reported and the
+    // one that is kept: the reader has to know which environment was
+    // really touched.
+    expect(result.name).toBe("Manual");
+    expect(calls.map(({ method }) => method)).toEqual(["GET", "PUT"]);
+  });
+
+  /**
+   * The name in the link is the local one — the environment Tanit
+   * builds — so the two names are two different things and the link
+   * is matched by the local one.
+   */
+  test("a link whose UID is not in the workspace is still a refusal", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments?workspace=team-a": { environments: [] },
+    });
+    await expect(
+      pushEnvironment(owned, { ...options(impl), workspaceId: "team-a" }, { name: "Local", uid: "7-gone" }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(calls.map(({ method }) => method)).toEqual(["GET"]);
   });
 });
 

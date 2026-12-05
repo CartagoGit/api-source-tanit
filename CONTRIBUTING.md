@@ -408,6 +408,18 @@ con squash.
 | GitHub → repositorio → *Allow merge commits* | **activado** |
 | GitHub → repositorio → *Automatically delete head branches* | **activado** |
 
+**Por qué la rama de la publicación se borra al integrar.** Una unidad
+publica **una propuesta entera con sus slices**: lo que queda tras
+integrar es exactamente lo que hay que borrar, y dejarlo produce ocho
+publicaciones y dos worktrees sin ref que nadie nota porque el runtime
+solo lo dice cuando se le pregunta. La razón está escrita en `x00082`,
+que la fijó y la dejó verificada.
+
+El gate `lint:integration-policy` comprueba que las tres filas de esa
+tabla son las que declara la configuración: un documento y una
+configuración son dos verdades, y la segunda gana sin que nadie lo note
+si nadie las compara.
+
 **Por qué merge commit y no squash.** Un squash **destruye** los
 commits de la rama: entran cuatro commits y aterrizan como uno, y
 cuando la rama se borra ya no queda registro de qué entró ni cuándo.

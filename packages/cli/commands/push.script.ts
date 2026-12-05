@@ -40,7 +40,7 @@ function sinSubir(code: number, error: IPushFailure | null): IPushOutcome {
  *
  * `--environment-link=Local=12345-uuid` says that the environment Postman
  * gave that UID is the one this project calls `Local`. Several links
- * are separated by commas.
+ * are separated by commas, and the flag can be repeated.
  *
  * The link exists because an environment that already existed under
  * the same name belongs to somebody else until somebody says otherwise:
@@ -49,8 +49,17 @@ function sinSubir(code: number, error: IPushFailure | null): IPushOutcome {
  * An entry that is not a `name=uid` pair is said out loud: a link that
  * is ignored without a word leaves the reader with a refusal and no
  * idea that they wrote the flag wrong.
+ *
+ * Two links for the same environment with **different** UIDs are a
+ * contradiction, and a contradiction about a remote write is not
+ * resolved by picking one: the reader cannot know which one they
+ * meant, and the other one would be silently ignored. The reader says
+ * so and hands the refusal back.
  */
-function readEnvironmentLinks(argv: ReadonlyArray<string>): IPostmanEnvironmentLink[] {
+function readEnvironmentLinks(argv: ReadonlyArray<string>): {
+  readonly links: IPostmanEnvironmentLink[];
+  readonly conflict: string | undefined;
+} {
   const links: IPostmanEnvironmentLink[] = [];
   for (const entry of readFlagList(argv, "--environment-link")) {
     const separator = entry.indexOf("=");
@@ -64,7 +73,24 @@ function readEnvironmentLinks(argv: ReadonlyArray<string>): IPostmanEnvironmentL
     }
     links.push({ name, uid });
   }
-  return links;
+  const names = [...new Set(links.map((link) => link.name))];
+  const conflicts = names.filter((name) => {
+    const uids = new Set(links.filter((link) => link.name === name).map((link) => link.uid));
+    return uids.size > 1;
+  });
+  if (conflicts.length === 0) return { links, conflict: undefined };
+  const described = conflicts
+    .map((name) => {
+      const uids = [...new Set(links.filter((link) => link.name === name).map((link) => link.uid))];
+      return `"${name}" (${uids.join(", ")})`;
+    })
+    .join(", ");
+  return {
+    links,
+    conflict:
+      `--environment-link is given two different UIDs for the same environment: ${described}. ` +
+      "A remote write cannot be ambiguous.",
+  };
 }
 
 /**
@@ -99,7 +125,16 @@ export async function runPush(
   const workspaceId = readFlag(argv, "--workspace") ?? undefined;
   const withEnvironments = !argv.includes("--no-environments");
   const options = { apiKey, workspaceId };
-  const environmentLinks = readEnvironmentLinks(argv);
+  const { links: environmentLinks, conflict } = readEnvironmentLinks(argv);
+  if (conflict !== undefined) {
+    console.error(`✗ ${conflict}`);
+    return sinSubir(1, {
+      reason: conflict,
+      nextAction:
+        "Say which UID is the right one, once: --environment-link=<name>=<uid>. " +
+        "Nothing was uploaded.",
+    });
+  }
 
   // `push` **did not read `--project-root`**: it only used the singleton,
   // so passing the flag did nothing. It now resolves like the rest.

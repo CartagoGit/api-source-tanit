@@ -88,18 +88,32 @@ export interface IPostmanEnvironmentPayload {
  * not hold there is refused rather than used.
  */
 export interface IPostmanEnvironmentLink {
-  /** The environment's name, as Tanit builds it. */
+  /**
+   * The environment's name, **as Tanit builds it** — the local name.
+   *
+   * It is the local side of the binding: it says which of Tanit's
+   * environments this link is about, and it is what a link is matched
+   * by. It is **not** the name the environment has in Postman: that one
+   * belongs to whoever owns it, it can change at any time, and it says
+   * nothing about whose the environment is.
+   */
   readonly name: string;
-  /** The UID Postman assigned to it (`<userId>-<uuid>`). */
+  /**
+   * The UID Postman assigned to it (`<userId>-<uuid>`).
+   *
+   * This is the remote side of the binding and the only proof of
+   * ownership: a UID identifies one environment for good, and a link
+   * is honoured when the scope that was fetched contains it.
+   */
   readonly uid: string;
   /**
    * The binding is what the last push learned, not what the user just
    * stated.
    *
-   * A stated binding that does not hold is a refusal: the user said
-   * "this environment is mine" and the workspace says otherwise. A
-   * remembered one that does not hold means the environment is gone, and
-   * creating it again is what the project wants.
+   * A stated binding whose UID is not in the scope is a refusal: the
+   * user said "this environment is mine" and the workspace says
+   * otherwise. A remembered one whose UID is gone means the environment
+   * is gone, and creating it again is what the project wants.
    */
   readonly remembered?: boolean;
 }
