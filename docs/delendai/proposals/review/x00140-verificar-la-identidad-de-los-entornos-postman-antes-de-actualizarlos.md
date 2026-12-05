@@ -40,7 +40,7 @@ S2 de a00022 limita la búsqueda al workspace seleccionado. Dentro del mismo wor
   - "Conservar creación y actualización de entornos gestionados, con una forma explícita de vincular los ya existentes. CLI, web y escritorio consumen la misma decisión del núcleo. El modo sin entornos continúa disponible."
   - "Simular en un mismo workspace dos backends con entorno Local y un entorno manual, incluyendo vínculos ausentes, UID rechazado, primera creación y actualización legítima. Las situaciones de identidad irresuelta deben abortar antes de escribir y la salida nunca expone las variables o credenciales remotas."
 - ledger: {"activeMs":881000,"agent":"minimax-m3.1-flash","at":"2026-12-05T10:45:05.956Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3.1-flash/implement/x00140-S1-g1/verify-postman-environment-identity","wallMs":25452956}
-- shipped-in: `5882432c752d`
+- shipped-in: `6024db70ba0c`
 - review-state: in_review
 - review-implementer: minimax-m3.1-flash
 
