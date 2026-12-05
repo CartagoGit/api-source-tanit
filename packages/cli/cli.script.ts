@@ -117,6 +117,10 @@ PUSH FLAGS
                            Bind a Postman environment to this project, so a
                            push updates it instead of refusing. Repeat, or
                            separate with commas, for several environments.
+                           <name> is the environment as Tanit builds it
+                           ("Local", "Dev"); <uid> is the one Postman gave
+                           it. The name it has in Postman is not part of
+                           the binding: it can change, and the UID cannot.
 
 ENVIRONMENT VARIABLES
   TANIT_PROJECT_ROOT      Same as --project-root. POSTMAN_PROJECT_ROOT is a deprecated alias.

@@ -301,11 +301,20 @@ async function findCollectionByPostmanId(
  *     renamed environment is still the same environment — refusing it
  *     left the project unable to update it ever again, and the only
  *     way out was deleting the memory by hand.
- *   - A **declared** link is the user's claim: "the environment I call
- *     X is the one with this UID". If the environment with that UID has
- *     another name, the claim does not hold, and writing over it would
- *     replace somebody else's variables. It is refused — with a
- *     message that says what is actually true and a remedy that works.
+ *   - A **declared** link is the user's claim: "the environment Tanit
+ *     pushes as X is the one with this UID". The UID is the proof: it
+ *     has to be in the scope that was fetched, and the user wrote it
+ *     down on purpose. The **name in Postman is not part of the
+ *     claim**: it is what the owner of that environment calls it, and
+ *     a renamed environment is still the one the UID names.
+ *
+ * Refusing a declared link whose remote name differed was a dead end:
+ * the remedy it offered named the *remote* name, and the link is
+ * matched by the *local* name, so following it changed nothing and the
+ * push failed again on the same environment. The refusal is gone: the
+ * UID is what authorizes the write, the update keeps the remote name,
+ * and the outcome reports that name so the CLI says which environment
+ * it actually touched.
  *
  * **The list that was fetched is the scope that was asked for**: with a
  * workspace, the workspace's environments; without one, the account's
@@ -330,15 +339,6 @@ function linkedEnvironment(
       409,
       undefined,
       "Check the UID, or push without environments.",
-    );
-  }
-  if (match.name !== link.name && link.remembered !== true) {
-    throw new PostmanApiError(
-      `The environment with UID "${link.uid}" is called "${match.name}" in Postman, not "${link.name}".`,
-      409,
-      undefined,
-      `Link it with --environment-link=${match.name}=${link.uid} and push again, ` +
-        "or push without environments.",
     );
   }
   if (typeof match.uid !== "string" || !match.uid.trim()) {
