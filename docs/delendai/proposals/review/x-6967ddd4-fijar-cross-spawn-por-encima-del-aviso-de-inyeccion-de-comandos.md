@@ -2,18 +2,18 @@
 id: x-6967ddd4
 title: "Fijar cross-spawn por encima del aviso de inyeccion de comandos"
 kind: fix
-status: in-progress
+status: review
 type: proposal
 track: general
 date: 2026-12-05
 delendai-version: 0.4.4
 createdAt: 2026-12-05T01:46:18.200Z
-last-transition-id: 8600edbb-ae10-4dd8-8578-616f9456282a
-last-correlation-id: 8600edbb-ae10-4dd8-8578-616f9456282a
+last-transition-id: 7cd529f2-a221-4290-983b-0ec43c12ba25
+last-correlation-id: 7cd529f2-a221-4290-983b-0ec43c12ba25
 shipped-in:
   - "a842a8e9936bcfed1af1ce93321d9ed9bda5a5f8"
-last-transition-from: ready
-last-transition-at: 2026-12-05T01:48:15.493Z
+last-transition-from: in-progress
+last-transition-at: 2026-12-05T03:08:19.706Z
 ---
 
 # x-6967ddd4 — Fijar cross-spawn por encima del aviso de inyeccion de comandos
