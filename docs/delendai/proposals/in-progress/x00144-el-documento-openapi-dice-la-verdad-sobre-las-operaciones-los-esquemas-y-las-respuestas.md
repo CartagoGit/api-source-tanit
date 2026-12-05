@@ -48,7 +48,7 @@ Los cinco son el mismo fallo de fondo: el documento afirma mas de lo que ha obse
 
 ### S1 — S1
 - **Status**: pending
-- **Files**: `packages/core/exporters/openapi.exporter.ts`, `tests/core/exporters/openapi.spec.ts`
+- **Files**: `packages/core/exporters/openapi.exporter.ts`, `tests/core/exporters/openapi.spec.ts`, `docs/delendai/proposals/ready/fixes/x00144-el-documento-openapi-dice-la-verdad-sobre-las-operaciones-los-esquemas-y-las-respuestas.md`
 - **Gate**: none
 - **Decisions**: Los cinco defectos se corrigen en el mismo fichero, asi que son un slice: los ficheros de un slice son disjuntos de los de los demas. El identificador de una operacion lleva un sufijo derivado del nombre de la operacion cuando dos rutas se normalizan igual, para que no cambie al insertar otra operacion delante. Un nombre de esquema ocupado por otra forma no se reutiliza: el segundo lleva un nombre propio y su $ref se escribe con ese nombre. Una tupla sale con minItems y maxItems iguales al numero de posiciones. Una union sale con anyOf. Un endpoint sin respuestas inferidas sale con default, que es la unica forma que OpenAPI 3.1 ofrece para decir que no se ha observado ninguna.
 - acceptance:
