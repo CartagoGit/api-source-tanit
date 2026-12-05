@@ -33,7 +33,7 @@
  * aparece en la salida: el fallo de credenciales dice qué variable
  * falta, nunca qué vale — y tampoco lo dice cuando todo va bien.
  */
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
@@ -51,6 +51,22 @@ import {
   RELEASE_TARGET_MATRIX,
   SIGNING_PROVIDERS,
 } from "../../packages/contracts/constants/release/signing.constant.js";
+
+/**
+ * El presupuesto de esta suite es el suyo.
+ *
+ * Aqui no se prueba una funcion: se prepara una release entera, se
+ * firma con GPG de verdad, se genera un keyring y se verifican mas de
+ * mil artefactos contra el keyring publicado. Eso son minutos de
+ * criptografia real, no milisegundos de una funcion. Con el presupuesto
+ * general de 30 segundos, estos tests fallaban por tiempo —no por lo
+ * que afirman— en cuanto la maquina tenia otra cosa que hacer, que es
+ * justo cuando un gate de release no debe mentir sobre su resultado.
+ *
+ * El numero es un techo, no un objetivo: un test que va rapido sigue
+ * yendo rapido.
+ */
+vi.setConfig({ testTimeout: 300_000 });
 
 /** El script que mide el staging y escribe el manifest. */
 const PREPARE = join(REPO_ROOT, "scripts", "release", "prepare-artifacts.mjs");
@@ -694,12 +710,7 @@ describe.skipIf(!HAS_GPG)("the linux signing path", () => {
     expect(verified.output).toContain("SHA256SUMS: every checksum matches");
 
     await rm(stage, { recursive: true, force: true });
-    // This test stages a whole release and then verifies more than a
-    // thousand artifacts with the published keyring: the default 30
-    // seconds is a budget for a unit test, not for this one. Without
-    // an explicit budget it fails whenever the machine is busy —which
-    // is exactly when a release gate should not lie about its result.
-  }, 300_000);
+  });
 
   test("the throwaway key of the dry run survives a clock that is behind", async () => {
     const stage = await tempDir("tanit-release-clock");

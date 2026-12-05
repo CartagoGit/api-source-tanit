@@ -102,6 +102,33 @@ describe("x00066 — argv batch helpers", () => {
       const list = readFlagList([], "--format");
       expect(list).toEqual([]);
     });
+
+    /**
+     * A list flag written twice is two halves of the same list. Reading
+     * only the first one left the second in the dark: the push failed on
+     * an environment the user *had* linked, and the message told them
+     * to write the same flag again.
+     */
+    test("(15) every occurrence of the flag counts", () => {
+      const list = readFlagList(
+        ["--environment-link=Local=a", "--environment-link=Dev=b"],
+        "--environment-link",
+      );
+      expect(list).toEqual(["Local=a", "Dev=b"]);
+    });
+
+    test("(16) the two spellings mix and the values may be lists", () => {
+      const list = readFlagList(
+        ["--environment-link", "Local=a", "--environment-link=Dev=b,Staging=c"],
+        "--environment-link",
+      );
+      expect(list).toEqual(["Local=a", "Dev=b", "Staging=c"]);
+    });
+
+    test("(17) a flag without a value does not swallow the next one", () => {
+      const list = readFlagList(["--format", "--json"], "--format");
+      expect(list).toEqual([]);
+    });
   });
 
   describe("backwards compat", () => {
