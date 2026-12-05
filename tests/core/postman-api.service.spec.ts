@@ -192,6 +192,8 @@ describe("pushCollection", () => {
 
 describe("pushEnvironment", () => {
   const environment = { name: "Local", values: [] };
+  /** The id Tanit derives for the environment of this project. */
+  const owned = { ...environment, id: "env-owned" };
 
   test("creates the environment when it does not exist", async () => {
     const { impl } = fakeFetch({
@@ -200,15 +202,74 @@ describe("pushEnvironment", () => {
     expect((await pushEnvironment(environment, options(impl))).action).toBe("created");
   });
 
-  test("updates the existing one with the same name", async () => {
+  test("updates the environment this project owns", async () => {
     const { impl, calls } = fakeFetch({
-      "/environments?workspace=team-a": { environments: [{ uid: "7-env", id: "e", name: "Local" }] },
-      "/environments": { environments: [{ uid: "7-other", id: "e2", name: "Local" }] },
+      "/environments?workspace=team-a": {
+        environments: [{ uid: "7-env", id: "env-owned", name: "Local" }],
+      },
+      "/environments": { environments: [{ uid: "7-other", id: "env-owned", name: "Local" }] },
     });
-    const result = await pushEnvironment(environment, { ...options(impl), workspaceId: "team-a" });
+    const result = await pushEnvironment(owned, { ...options(impl), workspaceId: "team-a" });
     expect(result).toMatchObject({ action: "updated", uid: "7-env" });
     expect(calls.map(({ method }) => method)).toEqual(["GET", "PUT"]);
     expect(calls[1]?.url).toMatch(/\/environments\/7-env$/);
+  });
+
+  /**
+   * The defect this slice closes: a name said what an environment was
+   * called, and a unique match was taken as permission to overwrite it.
+   * Two projects in one workspace share names like `Local`, and the PUT
+   * that followed replaced the variables of somebody else's record.
+   */
+  test("refuses an environment that only matches by name", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments?workspace=team-a": {
+        environments: [{ uid: "7-other", id: "env-other", name: "Local" }],
+      },
+    });
+    await expect(
+      pushEnvironment(owned, { ...options(impl), workspaceId: "team-a" }),
+    ).rejects.toMatchObject({ status: 409 });
+    // Nothing was written: the refusal happens before any PUT.
+    expect(calls.map(({ method }) => method)).toEqual(["GET"]);
+  });
+
+  test("updates the environment a link binds to this project", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments?workspace=team-a": {
+        environments: [{ uid: "7-other", id: "env-other", name: "Local" }],
+      },
+    });
+    const result = await pushEnvironment(
+      owned,
+      { ...options(impl), workspaceId: "team-a" },
+      { name: "Local", uid: "7-other" },
+    );
+    expect(result).toMatchObject({ action: "updated", uid: "7-other" });
+    expect(calls.map(({ method }) => method)).toEqual(["GET", "PUT"]);
+    expect(calls[1]?.url).toMatch(/\/environments\/7-other$/);
+  });
+
+  test("refuses a link whose environment is not in the workspace", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments?workspace=team-a": { environments: [] },
+    });
+    await expect(
+      pushEnvironment(owned, { ...options(impl), workspaceId: "team-a" }, { name: "Local", uid: "7-gone" }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(calls.map(({ method }) => method)).toEqual(["GET"]);
+  });
+
+  test("refuses a link whose environment carries another name", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments?workspace=team-a": {
+        environments: [{ uid: "7-other", id: "env-other", name: "Manual" }],
+      },
+    });
+    await expect(
+      pushEnvironment(owned, { ...options(impl), workspaceId: "team-a" }, { name: "Local", uid: "7-other" }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(calls.map(({ method }) => method)).toEqual(["GET"]);
   });
 
   test("creates in the requested workspace when the match is only in another workspace", async () => {
@@ -244,6 +305,18 @@ describe("pushEnvironment", () => {
       status: 502,
     });
     expect(calls.map(({ method }) => method)).toEqual(["GET"]);
+  });
+
+  test("never writes over an environment of another project, even with a unique name", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments?workspace=team-a": {
+        environments: [{ uid: "7-manual", id: "manual-id", name: "Local" }],
+      },
+    });
+    await expect(
+      pushEnvironment(owned, { ...options(impl), workspaceId: "team-a" }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(calls.some(({ method }) => method !== "GET")).toBe(false);
   });
 });
 

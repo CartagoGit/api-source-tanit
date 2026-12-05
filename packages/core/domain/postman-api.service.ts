@@ -17,7 +17,12 @@
  * @see https://learning.postman.com/docs/developer/postman-api/intro-api/
  */
 import type { PostmanCollection } from "../../contracts/interfaces/core/postman.interface.js";
-import type { IPostmanApiOptions, IPostmanEnvironmentPayload, IPushResult } from "../../contracts/interfaces/core/domain.interface.js";
+import type {
+  IPostmanApiOptions,
+  IPostmanEnvironmentLink,
+  IPostmanEnvironmentPayload,
+  IPushResult,
+} from "../../contracts/interfaces/core/domain.interface.js";
 
 const API_BASE = "https://api.getpostman.com";
 const COLLECTION_PAGE_SIZE = 100;
@@ -28,6 +33,8 @@ export class PostmanApiError extends Error {
     message: string,
     readonly status: number,
     readonly detail?: string,
+    /** What the person in front of the screen can do about it. */
+    readonly nextAction?: string,
   ) {
     super(message);
     this.name = "PostmanApiError";
@@ -70,13 +77,58 @@ export async function pushCollection(
   };
 }
 
-/** Uploads an environment, with the same create-or-update semantics. */
+/**
+ * Uploads an environment: updates the one this project owns, creates the
+ * first one, and refuses to touch anybody else's.
+ *
+ * ## Why a name is not enough
+ *
+ * The environment used to be found by name, and a unique match was taken
+ * as permission to overwrite it. Two projects in one workspace, or a
+ * workspace where somebody created the environment by hand, share names
+ * like `Local` and `Dev`; the `PUT` that follows replaces every variable
+ * of a record that belongs to somebody else. A name says what an
+ * environment is called, not whose it is.
+ *
+ * So the environment this project created is found by the id Tanit
+ * derived for it — the same way collections are found — and the only
+ * other way to write over an existing one is an explicit link, checked
+ * against the workspace before anything is sent.
+ */
 export async function pushEnvironment(
   environment: IPostmanEnvironmentPayload,
   options: IPostmanApiOptions,
+  link?: IPostmanEnvironmentLink,
 ): Promise<IPushResult> {
-  const existing = await findEnvironmentByName(environment.name, options);
+  const list = await request<{ environments?: IRemoteItem[] }>("/environments", {
+    method: "GET",
+    query: workspaceQuery(options),
+    options,
+  });
+  const remote = remoteItems(list.environments, "uid", "environment");
 
+  const owned = uniqueTarget(
+    remote.filter((item) => environment.id !== undefined && item.id === environment.id),
+    "environment",
+    options,
+  );
+  const linked = link === undefined ? null : linkedEnvironment(remote, link, options);
+
+  if (owned === null && linked === null && remote.some((item) => item.name === environment.name)) {
+    // The name is taken by an environment that carries no proof of
+    // belonging to this project. Overwriting it would replace somebody
+    // else's variables, so the upload stops here.
+    throw new PostmanApiError(
+      `Postman already has an environment named "${environment.name}" in the selected workspace, ` +
+        "and nothing binds it to this project.",
+      409,
+      undefined,
+      `Bind it to this project with --environment-link=${environment.name}=<uid> and push again, ` +
+        "or upload without environments.",
+    );
+  }
+
+  const existing = owned ?? linked;
   if (existing) {
     await request(`/environments/${encodeURIComponent(existing.uid)}`, {
       method: "PUT",
@@ -128,7 +180,7 @@ function workspaceQuery(options: IPostmanApiOptions): Record<string, string> | u
   return options.workspaceId ? { workspace: options.workspaceId } : undefined;
 }
 
-function remoteItems(items: IRemoteItem[] | undefined, identity: "id" | "name", kind: string): IRemoteItem[] {
+function remoteItems(items: IRemoteItem[] | undefined, identity: "id" | "name" | "uid", kind: string): IRemoteItem[] {
   if (!Array.isArray(items) || items.some((item) => typeof item?.[identity] !== "string")) {
     throw new PostmanApiError(`Postman did not return a valid ${kind} list.`, 502);
   }
@@ -196,17 +248,44 @@ async function findCollectionByPostmanId(
   return uniqueTarget(matches, "collection", options);
 }
 
-async function findEnvironmentByName(
-  name: string,
+/**
+ * The environment a link points at, once the workspace has confirmed it.
+ *
+ * The link says "the environment named X is the one with this UID". Two
+ * things have to hold for that to be usable: the UID has to be in the
+ * selected workspace, and the environment it names has to be the one the
+ * link claims. A link that points at nothing, or at an environment with
+ * another name, is refused — using it would write over a record the link
+ * never described.
+ */
+function linkedEnvironment(
+  remote: readonly IRemoteItem[],
+  link: IPostmanEnvironmentLink,
   options: IPostmanApiOptions,
-): Promise<IRemoteItem | null> {
-  const list = await request<{ environments?: IRemoteItem[] }>("/environments", {
-    method: "GET",
-    query: workspaceQuery(options),
-    options,
-  });
-  return uniqueTarget(remoteItems(list.environments, "name", "environment").filter((item) => item.name === name),
-    "environment", options);
+): IRemoteItem {
+  if (!options.workspaceId) {
+    throw new PostmanApiError(
+      "Select a Postman workspace before updating the existing environment.",
+      409,
+    );
+  }
+  const match = remote.find((item) => item.uid === link.uid);
+  if (!match) {
+    throw new PostmanApiError(
+      `The environment bound to "${link.name}" is not in the selected workspace.`,
+      409,
+    );
+  }
+  if (match.name !== link.name) {
+    throw new PostmanApiError(
+      `The environment bound to "${link.name}" is called "${match.name}" in Postman.`,
+      409,
+    );
+  }
+  if (typeof match.uid !== "string" || !match.uid.trim()) {
+    throw new PostmanApiError("Postman did not return a UID for the matching environment.", 502);
+  }
+  return match;
 }
 
 interface IRequestOptions {

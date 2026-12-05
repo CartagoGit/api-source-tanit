@@ -128,6 +128,9 @@ export function createPushHandler(): IHandler<PushInput, PushOutput> {
         config: result.config,
         options,
         withEnvironments: input.withEnvironments !== false,
+        ...(input.environmentLinks !== undefined
+          ? { environmentLinks: input.environmentLinks }
+          : {}),
       });
 
       return {

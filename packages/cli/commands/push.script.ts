@@ -14,12 +14,13 @@ import { resolveProjectContext } from "../../core/discovery/project-context.serv
 import { generateWithAllFrameworks } from "../../frameworks/index.js";
 import { PostmanApiError, verifyApiKey } from "../../core/domain/postman-api.service.js";
 import { describePushFailure, pushProjectArtifacts } from "../../core/domain/push-artifacts.service.js";
-import { readFlag } from "../../core/helpers/argv.helper.js";
+import { readFlag, readFlagList } from "../../core/helpers/argv.helper.js";
 import type {
   IPushFailure,
   IPushOutcome,
 } from "../../contracts/interfaces/cli/push-outcome.interface.js";
 import type { IProjectContext } from "../../contracts/interfaces/core/project-context.interface.js";
+import type { IPostmanEnvironmentLink } from "../../contracts/interfaces/core/domain.interface.js";
 
 /** What is returned when nothing has been uploaded yet. */
 function sinSubir(code: number, error: IPushFailure | null): IPushOutcome {
@@ -45,11 +46,33 @@ function sinSubir(code: number, error: IPushFailure | null): IPushOutcome {
  * happened, and the `generate` tool returned `ok: true` with
  * `collectionPath: "<not detected>"`.
  */
+/**
+ * The Postman environments the user binds to this project.
+ *
+ * `--environment-link=Local=12345-uuid` says that the environment Postman
+ * gave that UID is the one this project calls `Local`. Several links
+ * are separated by commas.
+ *
+ * The link exists because an environment that already existed under
+ * the same name belongs to somebody else until somebody says otherwise:
+ * without it, the upload refuses rather than replacing its variables.
+ */
+function readEnvironmentLinks(argv: ReadonlyArray<string>): IPostmanEnvironmentLink[] {
+  return readFlagList(argv, "--environment-link")
+    .map((entry): IPostmanEnvironmentLink | null => {
+      const separator = entry.indexOf("=");
+      if (separator === -1) return null;
+      const name = entry.slice(0, separator).trim();
+      const uid = entry.slice(separator + 1).trim();
+      return name !== "" && uid !== "" ? { name, uid } : null;
+    })
+    .filter((link): link is IPostmanEnvironmentLink => link !== null);
+}
+
 export async function runPush(
   argv: string[] = process.argv.slice(2),
   context?: IProjectContext,
-): Promise<IPushOutcome> {
-  const apiKey = readFlag(argv, "--api-key") ?? process.env["POSTMAN_API_KEY"] ?? "";
+): Promise<IPushOutcome> {  const apiKey = readFlag(argv, "--api-key") ?? process.env["POSTMAN_API_KEY"] ?? "";
   if (!apiKey) {
     console.error("Missing Postman API key.\n");
     console.error("  apisrc push --api-key <key>");
@@ -66,6 +89,7 @@ export async function runPush(
   const workspaceId = readFlag(argv, "--workspace") ?? undefined;
   const withEnvironments = !argv.includes("--no-environments");
   const options = { apiKey, workspaceId };
+  const environmentLinks = readEnvironmentLinks(argv);
 
   // `push` **did not read `--project-root`**: it only used the singleton,
   // so passing the flag did nothing. It now resolves like the rest.
@@ -142,6 +166,7 @@ export async function runPush(
     config: result.config,
     options,
     withEnvironments,
+    ...(environmentLinks.length > 0 ? { environmentLinks } : {}),
     verifiedUser: usuario,
     onApiError: (err) => {
       if (err instanceof PostmanApiError && err.detail) console.error(`  ${err.detail}`);

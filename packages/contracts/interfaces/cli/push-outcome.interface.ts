@@ -18,7 +18,7 @@
 import type { EndpointSpec } from "../core/endpoint-legacy.interface.js";
 import type { ProjectConfig } from "../core/project-config.interface.js";
 import type { PostmanCollection } from "../core/postman.interface.js";
-import type { IPostmanApiOptions } from "../core/domain.interface.js";
+import type { IPostmanApiOptions, IPostmanEnvironmentLink } from "../core/domain.interface.js";
 
 /** An artefact that reached Postman. */
 export interface IPushedArtifact {
@@ -74,6 +74,15 @@ export interface IPushArtifactsRequest {
   readonly config: ProjectConfig;
   readonly options: IPostmanApiOptions;
   readonly withEnvironments: boolean;
+  /**
+   * The Postman environments that belong to this project, by name and UID.
+   *
+   * An environment Tanit created carries its own id, and that is enough to
+   * recognize it. One that already existed — another project's, or one
+   * made by hand — carries no such proof, so writing over it needs this
+   * explicit link.
+   */
+  readonly environmentLinks?: ReadonlyArray<IPostmanEnvironmentLink> | undefined;
   /** The account, when the caller already signed in. */
   readonly verifiedUser?: string | undefined;
   /** Called with the raw error, for the human's trace. */

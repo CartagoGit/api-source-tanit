@@ -43,6 +43,7 @@ export function describePushFailure(error: unknown): IPushFailure {
     return {
       reason: error.message,
       nextAction:
+        error.nextAction ??
         "Check that the key is still valid and has access to the workspace. " +
         "The full detail goes to the CLI trace; it is not returned here " +
         "because it can include the request, and with it the key.",
@@ -92,7 +93,11 @@ export async function pushProjectArtifacts(
         collection.info._postman_id ?? "",
       );
       for (const environment of built) {
-        const pushedEnvironment = await pushEnvironment(environment, options);
+        const pushedEnvironment = await pushEnvironment(
+          environment,
+          options,
+          request.environmentLinks?.find((link) => link.name === environment.name),
+        );
         environments.push({
           action: pushedEnvironment.action,
           uid: pushedEnvironment.uid,

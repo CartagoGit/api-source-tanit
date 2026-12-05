@@ -88,6 +88,9 @@ function postmanFetch(overrides: {
       };
       return jsonResponse(overrides.environments?.status ?? 200, body);
     }
+    if (pathname.startsWith("/environments/")) {
+      return jsonResponse(200, { environment: { uid: "existing-environment" } });
+    }
     return jsonResponse(404, { error: "not found" });
   }) as typeof fetch;
 }
@@ -185,6 +188,44 @@ describe("push — successful upload branches", () => {
     const writes = remote.mock.calls.filter(([, init]) => init?.method === "PUT" || init?.method === "POST");
     expect(writes).toHaveLength(1);
     expect(writes[0]?.[1]).toMatchObject({ method: "POST", body: expect.stringContaining(selected._postman_id) });
+  });
+
+  /**
+   * A name is not an authorization. The workspace already holds an
+   * environment called `Local` that carries no proof of belonging to
+   * this project — another project's, or one made by hand — and writing
+   * over it would replace its variables.
+   */
+  test("refuses an environment that only matches by name, and writes it once it is linked", async () => {
+    const root = await generatedProject("push-environment-link");
+    const remote = vi.fn(postmanFetch({
+      environments: {
+        status: 200,
+        body: {
+          environments: [{ uid: "manual-environment", id: "manual-id", name: "Local" }],
+          environment: { uid: "environment-uid" },
+        },
+      },
+    }));
+    vi.stubGlobal("fetch", remote);
+
+    const refused = await runPush([
+      "--project-root", root, "--api-key", "pmak-coverage", "--workspace", "team",
+    ]);
+    expect(refused.code).toBe(1);
+    expect(refused.error?.reason).toContain("nothing binds it to this project");
+    // Nothing was written to the environment that belongs to somebody else.
+    expect(
+      remote.mock.calls.filter(([input, init]) =>
+        String(input).includes("/environments/") && init?.method === "PUT"),
+    ).toHaveLength(0);
+
+    const linked = await runPush([
+      "--project-root", root, "--api-key", "pmak-coverage", "--workspace", "team",
+      "--environment-link=Local=manual-environment",
+    ]);
+    expect(linked.code).toBe(0);
+    expect(linked.environments[0]).toMatchObject({ action: "updated", uid: "manual-environment" });
   });
 
   test("keeps a legacy ID set in the config when exporting and pushing", async () => {
