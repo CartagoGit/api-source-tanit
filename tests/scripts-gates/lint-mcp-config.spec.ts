@@ -49,7 +49,7 @@ describe("la configuración MCP tiene que ser JSON estricto", () => {
       expect(server.cwd).toBe("${workspaceFolder}");
       // The machine's global stable `delendai`, the same command on every machine.
       expect(server.command).toBe("delendai");
-      expect(server.args[0]).toBe("__serve");
+      expect(server.args[0]).toBe("mcp");
       expect(server.args.join(" ")).not.toContain("delendai-runtime.sh");
       expect(server.args).toContain("--workspace=${workspaceFolder}");
     }
@@ -78,9 +78,9 @@ describe("Codex shares the project MCP source", () => {
     const source = JSON.parse(await readFile(MCP_JSON, "utf8"));
     const config = await readFile(fromRoot(".codex", "config.toml"), "utf8");
     expect(config).toBe(buildCodexConfig(source));
-    expect(config).toContain('[mcp_servers."DelendAI:Tanit"]');
+    expect(config).toContain('[mcp_servers."DelendAI:api-source-tanit"]');
     expect(config).toContain('command = "delendai"');
-    expect(config).toContain('args = ["__serve"');
+    expect(config).toContain('args = ["mcp"');
     expect(config).not.toContain("delendai-runtime.sh");
     expect(config).toContain('"--workspace=."');
     expect(config).toContain('"--config=./delendai.config.json"');

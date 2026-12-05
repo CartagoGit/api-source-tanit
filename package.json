@@ -220,6 +220,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "body-parser": "^2.4.0",
     "compression": "^1.8.2",
+    "cross-spawn": "^7.1.2",
     "follow-redirects": "^1.16.2",
     "http-cache-semantics": "^4.3.0",
     "launch-editor": "^2.14.2",

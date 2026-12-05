@@ -65,7 +65,9 @@ Cada tool sigue el contrato estándar de delendai:
 
 ## Runtime de desarrollo: DelendAI estable global
 
-El nombre canónico del servidor es `DelendAI:Tanit`. Los clientes MCP
+El nombre canónico del servidor es `DelendAI:api-source-tanit`: el runtime lo
+deriva del nombre publicado del paquete y lo reescribe en cada arranque si no
+coincide. Los clientes MCP
 ejecutan el comando global `delendai`, el canal estable de la máquina
 (`~/.local/share/delendai/stable`), igual en todos los proyectos y equipos.
 No hay copias por proyecto ni rutas de máquina en la configuración.
@@ -87,8 +89,11 @@ bash scripts/integrations/delendai-runtime.sh --link --verify
 `scripts/integrations/delendai-runtime.json` fija la versión que debe tener
 la instalación (`0.3.0`). El verificador compara la versión real de
 `packages/core/package.json`; si la instalación es un checkout Git, exige
-además el commit fijado y un árbol sin cambios. `--link` enlaza solo la
-dependencia ignorada `integrations/delendai/node_modules/@delendai/core`.
+además el commit fijado y un árbol sin cambios. `--link` enlaza las
+dependencias ignoradas `integrations/delendai/node_modules/@delendai/core` y
+`.../@delendai/contracts` desde esa misma instalación, e instala el guard de
+git con el runtime que ejecutan los comandos (`delendai guard install`), para
+que el hook y el comando juzguen con las mismas reglas.
 `DELENDAI_PATH` (o `DELENDAI_RUNTIME_DIR`) apunta a otra instalación;
 el CI usa un checkout del commit fijado.
 
@@ -97,7 +102,7 @@ solo de `.mcp.json`; `bun run mcp:sync` actualiza VS Code y Codex.
 
 ### Mismo servidor en todos los clientes
 
-`.mcp.json` declara `command: "delendai"` y los argumentos `__serve`,
+`.mcp.json` declara `command: "delendai"` y los argumentos `mcp`,
 `--workspace=.`, `--config=./delendai.config.json`.
 El sincronizador sustituye las rutas por `${workspaceFolder}` en VS Code.
 El TOML de Codex usa rutas relativas y deja que Codex tome el directorio

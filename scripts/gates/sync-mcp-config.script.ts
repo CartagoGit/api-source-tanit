@@ -70,6 +70,20 @@ function buildVsCodeConfig(source: { mcpServers: Record<string, IServer> }): str
   return `${JSON.stringify({ servers }, null, 2)}\n`;
 }
 
+/**
+ * Un array TOML como lo escribe el runtime: los elementos separados por
+ * `, ` y entre comillas.
+ *
+ * `JSON.stringify` no sirve aquí: escribe `["a","b"]` y el runtime escribe
+ * `["a", "b"]`. Con esa diferencia el arranque reescribe el fichero, el
+ * checkout queda con cambios que nadie ha hecho y `lint:mcp` falla aunque
+ * la configuración sea la misma. El generador escribe lo que el runtime
+ * escribe, para que un arranque no tenga nada que escribir.
+ */
+function tomlArray(values: readonly string[]): string {
+  return `[${values.map((value) => JSON.stringify(value)).join(", ")}]`;
+}
+
 /** Codex consumes TOML rather than VS Code JSON; both derive from .mcp.json. */
 export function buildCodexConfig(source: { mcpServers: Record<string, IServer> }): string {
   const lines = [
@@ -81,7 +95,7 @@ export function buildCodexConfig(source: { mcpServers: Record<string, IServer> }
   for (const [name, server] of Object.entries(source.mcpServers)) {
     lines.push(`[mcp_servers.${JSON.stringify(name)}]`,
       `command = ${JSON.stringify(server.command)}`,
-      `args = ${JSON.stringify(server.args ?? [])}`,
+      `args = ${tomlArray(server.args ?? [])}`,
       "enabled = true", "startup_timeout_sec = 30", "");
     if (server.env && Object.keys(server.env).length > 0) {
       lines.push(`[mcp_servers.${JSON.stringify(name)}.env]`);

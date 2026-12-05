@@ -22,10 +22,11 @@
 >
 **Agnostic / portable rule:** Tanit runs without DelendAI. Its optional
 integration lives in `integrations/delendai/`; product code must not import
-it. MCP clients launch the machine's global stable `delendai __serve ...`
+it. MCP clients launch the machine's global stable `delendai mcp ...`
 (installed once per machine with `bun run --cwd <DelendAI clone> install:stable`). `scripts/integrations/delendai-runtime.sh --link --verify` checks that
-install against the version pinned in its adjacent JSON and links the
-integration's core. Never use a moving sibling checkout. Installation is documented in `integrations/delendai/README.md`.
+install against the version pinned in its adjacent JSON, links the
+integration's core and contracts, and installs the git guard from the same
+runtime the commands run. Never use a moving sibling checkout. Installation is documented in `integrations/delendai/README.md`.
 No committed launch configuration contains a machine path.
 
 ---
@@ -240,21 +241,37 @@ patched release passes the existing dependency audit and full validation.
 
 ### 3.7 MCP server launch and project identity
 
-The canonical project registration is **`DelendAI:Tanit`**, following
-`DelendAI:{project}`. `.mcp.json` is the source for client configuration;
-`bun run mcp:sync` derives `.vscode/mcp.json` and `.codex/config.toml`.
+The canonical project registration is **`DelendAI:api-source-tanit`**: the
+runtime derives the label from the published package name, so the one the
+hosts launch and the one the runtime repairs on every boot are the same.
+`.mcp.json` is the source for client configuration; `bun run mcp:sync`
+derives `.vscode/mcp.json` and `.codex/config.toml`.
 The [proposal index](proposals/INDEX.md) tracks Codex MCP startup. The
 generated TOML lets Codex resolve relative arguments from the thread
 workspace. VS Code derives the lowercase permission reference
-`delendai:tanit/*` from the canonical label. `bun run lint:mcp-server-key` verifies registration
+`delendai:api-source-tanit/*` from the canonical label. `bun run lint:mcp-server-key` verifies registration
 and grant agreement, including names containing colons.
+
+**The shape of a unit's ref is declared once**, in `delendai.config.json`
+(`development.branches.workRefTemplate`). The git guard and the `delendai`
+command read that same file, so the one that writes a ref and the one that
+refuses a malformed one name it the same way. A template declared anywhere
+else leaves the guard and the runtime naming different refs, and
+`delendai work enter` ends up refused by a ref it has just written.
+
+**The guard and the commands are one installation.** The guard runs the
+runtime `delendai` runs, not a second one:
+`scripts/integrations/delendai-runtime.sh --link --verify` points it at the
+development runtime and links the optional integration against the pinned
+runtime it declares. The [proposal index](proposals/INDEX.md) tracks the
+alignment.
 
 `bun run gen:all` delegates to the existing client-config, proposal-index
 and framework-table generators. `bun run gen:all:check` verifies those same
 artifacts without writing them. These commands satisfy the pinned runtime
 hooks while retaining each existing canonical input.
 
-The installed `delendai` command launches `__serve` with the workspace and
+The installed `delendai` command launches `mcp` with the workspace and
 `delendai.config.json`. It must be available on the host PATH. Contributors
 may install the CLI from a published package or their chosen local checkout;
 this repository does not require a particular checkout location or branch.

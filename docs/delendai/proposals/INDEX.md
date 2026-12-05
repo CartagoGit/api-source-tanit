@@ -11,7 +11,6 @@ any change will be detected by `bun run lint:proposals` and rejected.
 | `x00138` | `fix` | [`ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md`](ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md) |
 | `x00139` | `fix` | [`ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md`](ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md) |
 | `x00140` | `fix` | [`ready/fixes/x00140-verificar-la-identidad-de-los-entornos-postman-antes-de-actualizarlos.md`](ready/fixes/x00140-verificar-la-identidad-de-los-entornos-postman-antes-de-actualizarlos.md) |
-| `x00143` | `fix` | [`ready/fixes/x00143-alinear-delendai-estable-con-el-guard-y-el-catalogo-de-tanit.md`](ready/fixes/x00143-alinear-delendai-estable-con-el-guard-y-el-catalogo-de-tanit.md) |
 
 ## Bloqueadas
 
@@ -22,7 +21,6 @@ que explica qué lo destraba.
 | --- | --- | --- | --- |
 | `f00021` | `feat` | [`blocked/f00021-completar-huecos-puntuales-con-ia-remota-anonima-opcional-y-trazable.md`](blocked/f00021-completar-huecos-puntuales-con-ia-remota-anonima-opcional-y-trazable.md) | — |
 | `s00001` | `spike` | [`blocked/s00001-resolver-bloqueo-glib-transitivo-antes-de-certificar-escritorio-linux.md`](blocked/s00001-resolver-bloqueo-glib-transitivo-antes-de-certificar-escritorio-linux.md) | GLib 0.18.5 remains affected by RUSTSEC-2024-0429. A compatible Tauri/GTK migration is pending; upstream Tauri |
-| `x00133` | `fix` | [`blocked/x00133-conservar-delendai-tanit-al-arrancar-con-el-cli-estable-global.md`](blocked/x00133-conservar-delendai-tanit-al-arrancar-con-el-cli-estable-global.md) | — |
 
 ## Done
 
