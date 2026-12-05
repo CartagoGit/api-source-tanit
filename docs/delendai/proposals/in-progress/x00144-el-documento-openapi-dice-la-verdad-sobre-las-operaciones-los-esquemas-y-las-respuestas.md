@@ -2,12 +2,16 @@
 id: x00144
 title: "El documento OpenAPI dice la verdad sobre las operaciones, los esquemas y las respuestas"
 kind: fix
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-05
 delendai-version: 0.3.0
 createdAt: 2026-12-05T17:05:14.666Z
+last-transition-id: 57c25820-2b49-495d-a7e4-2bcb8afd1d82
+last-correlation-id: 57c25820-2b49-495d-a7e4-2bcb8afd1d82
+last-transition-from: ready
+last-transition-at: 2026-12-05T17:36:22.115Z
 ---
 
 # x00144 — El documento OpenAPI dice la verdad sobre las operaciones, los esquemas y las respuestas
