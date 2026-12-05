@@ -223,6 +223,7 @@ propuesta con sus SHAs (`shipped-in` y el alias histórico `shippedIn`).
 - `x00137` — Dar estados claros a navegación, pestañas y avisos — `cc1594023db5220ab2f9236eebba77ad27d60796`
 - `x00141` — Actualizar cross-spawn para cerrar el aviso crítico de Windows — `3fef64fcc93dee0ff4a8ac826068a85769381b4d`
 - `x00142` — Actualizar tar y ws para recuperar la auditoría de la minor — `07aeccde5fd80e70db6a2fd308aa65d3358f443f`
+- `x00143` — Alinear DelendAI estable con el guard y el catálogo de Tanit — `a842a8e9936bcfed1af1ce93321d9ed9bda5a5f8`
 
 ### infra
 
