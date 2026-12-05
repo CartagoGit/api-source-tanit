@@ -11,7 +11,7 @@ createdAt: 2026-12-05T01:46:18.200Z
 last-transition-id: 7cd529f2-a221-4290-983b-0ec43c12ba25
 last-correlation-id: 7cd529f2-a221-4290-983b-0ec43c12ba25
 shipped-in:
-  - "a842a8e9936bcfed1af1ce93321d9ed9bda5a5f8"
+  - "5702a2cb"
 last-transition-from: in-progress
 last-transition-at: 2026-12-05T03:08:19.706Z
 ---
@@ -45,6 +45,7 @@ El aviso GHSA-w3gc-668g-rf8f afecta a `cross-spawn` 7.0.0-7.1.1 y llega a Tanit 
   - ""`bun run security:audit` sale 0: no encuentra ninguna vulnerabilidad alta.""
   - ""`bun audit --audit-level=high` sale 0.""
   - ""`bun install --frozen-lockfile` sale 0: el lockfile y el manifiesto concuerdan.""
+- ledger: {"activeMs":95531,"agent":"minimax-m3","at":"2026-12-05T21:40:52.531Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"review","unit":"wip/minimax-m3/review/x-6967ddd4-S1-g1/review-x-6967ddd4-S1","wallMs":15899531}
 
 ## acceptance
 
