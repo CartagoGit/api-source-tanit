@@ -29,10 +29,11 @@
  * same reason — a project on a read-only disk still pushes, it just
  * has to be told the binding again.
  */
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import type { IPostmanEnvironmentLink } from "../../contracts/interfaces/core/domain.interface.js";
+import { writeJsonAtomic } from "../helpers/atomic-write.helper.js";
 
 /** Where the bindings live, inside the project. */
 export const BINDINGS_PATH = ".tanit/postman-bindings.json";
@@ -110,9 +111,9 @@ export const rememberBinding = async (
     const workspace = bindings[workspaceId ?? ""] ?? {};
     bindings[workspaceId ?? ""] = { ...workspace, [name]: uid };
     await mkdir(dirname(path), { recursive: true });
-    const staging = `${path}.${process.pid}.tmp`;
-    await writeFile(staging, `${JSON.stringify(bindings, null, 2)}\n`);
-    await rename(staging, path);
+    // The shared atomic write: a failure in the middle leaves the
+    // previous file whole instead of truncated.
+    await writeJsonAtomic(path, bindings);
   } catch {
     // A binding that cannot be written is a binding the user has to
     // pass again; it is never a reason to fail the upload.
