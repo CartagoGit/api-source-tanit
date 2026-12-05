@@ -89,7 +89,7 @@ describe("final CLI argument fallbacks", () => {
 });
 
 describe("push environment and option branches", () => {
-  test("uses default environments and custom generation flags without leaking uid", async () => {
+  test("uses default environments and custom generation flags without leaking the api key", async () => {
     const root = await project("push-default-environments");
     const collection = {
       info: { name: "custom" },
@@ -127,11 +127,18 @@ describe("push environment and option branches", () => {
       metrics: { routes: 0, specs: 0, withValidation: 0, withoutValidation: 0, bodiesInferred: 0, queriesInferred: 0, responsesInferred: 0 },
     };
     vi.mocked(generateWithAllFrameworks).mockResolvedValue(generated);
-    vi.stubGlobal("fetch", (async (input: string | URL) => {
+    vi.stubGlobal("fetch", (async (input: string | URL, init?: RequestInit) => {
       const pathname = new URL(String(input)).pathname;
+      const method = (init?.method ?? "GET").toUpperCase();
       if (pathname === "/me") return fetchResponse(200, { user: { id: 1, username: "gap-user" } });
       if (pathname === "/collections") return fetchResponse(200, { collections: [], collection: {} });
-      if (pathname === "/environments") return fetchResponse(200, { environments: [], environment: {} });
+      if (pathname === "/environments") {
+        // A created environment comes back with its UID. Answering
+        // without one is what Postman does when it does not know what
+        // it created, and that is a failure, not a success.
+        if (method === "POST") return fetchResponse(200, { environment: { uid: "env-gap-uid" } });
+        return fetchResponse(200, { environments: [], environment: {} });
+      }
       return fetchResponse(404, { error: "not found" });
     }) as typeof fetch);
 
@@ -145,7 +152,7 @@ describe("push environment and option branches", () => {
     ]);
     expect(outcome.code).toBe(0);
     expect(outcome.environments).toHaveLength(4);
-    expect(outcome.environments.every((item) => item.uid === "")).toBe(true);
+    expect(outcome.environments.every((item) => item.uid === "env-gap-uid")).toBe(true);
     expect(outcome.collection?.uid).toBe("");
     expect(JSON.stringify(outcome)).not.toContain("pmak-final-gaps");
   });
