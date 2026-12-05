@@ -66,4 +66,4 @@ Lo que ese mismo commit toco **no** se toca aqui. `requireLatestIntegration` y `
 ## Ledger
 
 Contributions to the proposal as a whole, one record per line.
-- ledger: {"agent":"minimax-m3.1-flash","at":"2026-12-05T10:35:03.463Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"phase":"create","unit":"wip/minimax-m3.1-flash/create/x-98a37e21-all-g1/restore-integration-policy"}
+- ledger: {"activeMs":816698,"agent":"minimax-m3.1-flash","at":"2026-12-05T10:35:03.463Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3.1-flash/create/x-98a37e21-all-g1/restore-integration-policy","wallMs":24089235}
