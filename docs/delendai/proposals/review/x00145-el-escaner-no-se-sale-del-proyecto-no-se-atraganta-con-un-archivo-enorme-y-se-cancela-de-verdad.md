@@ -2,16 +2,16 @@
 id: x00145
 title: "El escaner no se sale del proyecto, no se atraganta con un archivo enorme y se cancela de verdad"
 kind: fix
-status: in-progress
+status: review
 type: proposal
 track: general
 date: 2026-12-05
 delendai-version: 0.3.0
 createdAt: 2026-12-05T17:07:19.908Z
-last-transition-id: 412c8fee-b921-451f-88a7-e0ebb2defe64
-last-correlation-id: 412c8fee-b921-451f-88a7-e0ebb2defe64
-last-transition-from: ready
-last-transition-at: 2026-12-05T17:43:42.320Z
+last-transition-id: b2a55b80-577e-42a2-b7cf-4a0334e63db1
+last-correlation-id: b2a55b80-577e-42a2-b7cf-4a0334e63db1
+last-transition-from: in-progress
+last-transition-at: 2026-12-05T18:52:04.359Z
 ---
 
 # x00145 — El escaner no se sale del proyecto, no se atraganta con un archivo enorme y se cancela de verdad
@@ -41,8 +41,8 @@ Cancelar no cancela: openSession (packages/core/session/project-session.service.
 - global_gate: none
 
 ### S1 — El escaneo se queda dentro, no se atraganta y se cancela
-- **Status**: pending
-- **Files**: `packages/core/helpers/fs-walk.helper.ts`, `packages/core/helpers/read-bounded-text.helper.ts`, `packages/core/discovery/generation.pipeline.ts`, `packages/core/session/project-session.service.ts`, `tests/core/fs-walk.helper.spec.ts`, `tests/core/session/session-lifecycle.spec.ts`, `docs/delendai/proposals/in-progress/x00145-el-escaner-no-se-sale-del-proyecto-no-se-atraganta-con-un-archivo-enorme-y-se-cancela-de-verdad.md`
+- **Status**: review
+- **Files**: `packages/core/helpers/fs-walk.helper.ts`, `packages/core/helpers/read-bounded-text.helper.ts`, `packages/core/discovery/generation.pipeline.ts`, `packages/core/session/project-session.service.ts`, `tests/core/fs-walk.helper.spec.ts`, `tests/core/session/session-lifecycle.spec.ts`, `docs/delendai/proposals/review/x00145-el-escaner-no-se-sale-del-proyecto-no-se-atraganta-con-un-archivo-enorme-y-se-cancela-de-verdad.md`
 - **Gate**: type
 - **Decisions**: Los tres defectos se corrigen en un slice porque comparten el recorrido: el presupuesto se aplica donde el recorrido lee y la senal se comprueba en el mismo bucle. Un enlace se sigue solo si su destino esta dentro de la raiz que se esta recorriendo, comparando la ruta ya resuelta por segmentos — la comprobacion que ya hace `ensureInside` y que este recorrido no usaba. El limite de tamano (2 MiB por archivo) se aplica al leer: el escaner puede encontrar un archivo grande pero no lo lee, y la advertencia dice cuanto pesaba y cual era el limite. La senal de aborto baja desde `openSession` hasta el recorrido, que la comprueba antes de cada carpeta y de cada archivo, de modo que cancelar detiene el trabajo en el momento y no al final.
 - acceptance:
@@ -53,6 +53,9 @@ Cancelar no cancela: openSession (packages/core/session/project-session.service.
   - ""tests/core/session/session-lifecycle.spec.ts: un escaneo cancelado se detiene antes de terminar y no publica un resultado.""
   - ""tests/core/session/session-lifecycle.spec.ts: un escaneo que no se cancela recorre lo mismo que antes.""
   - ""tests/core/session/session-lifecycle.spec.ts: cancelar una sesion compartida por dos llamadas no cancela el escaneo mientras la otra llamada siga viva.""
+- shipped-in: `2a6952c2f98b`
+- review-state: in_review
+- review-implementer: minimax-m3.1-flash
 
 ## acceptance
 
@@ -67,4 +70,4 @@ Cancelar no cancela: openSession (packages/core/session/project-session.service.
 ## Ledger
 
 Contributions to the proposal as a whole, one record per line.
-- ledger: {"agent":"minimax-m3.1-flash","at":"2026-12-05T17:07:25.626Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"phase":"create","unit":"wip/minimax-m3.1-flash/create/x00145-all-g1/scanner-hardening"}
+- ledger: {"activeMs":989142,"agent":"minimax-m3.1-flash","at":"2026-12-05T17:07:25.626Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3.1-flash/create/x00145-all-g1/scanner-hardening","wallMs":5682000}
