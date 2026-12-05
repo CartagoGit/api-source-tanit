@@ -56,4 +56,4 @@ Tanit guardaba `scripts/integrations/delendai-runtime.sh` mas un pin de commit (
 ## Ledger
 
 Contributions to the proposal as a whole, one record per line.
-- ledger: {"agent":"minimax-m3.1-flash","at":"2026-12-05T02:51:00.482Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"phase":"create","unit":"wip/minimax-m3.1-flash/create/r-200d4db4-all-g1/tanit-stops-configuring-delendai"}
+- ledger: {"activeMs":643518,"agent":"minimax-m3.1-flash","at":"2026-12-05T02:51:00.482Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3.1-flash/create/r-200d4db4-all-g1/tanit-stops-configuring-delendai","wallMs":1404518}
