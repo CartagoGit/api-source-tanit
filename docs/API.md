@@ -1994,8 +1994,25 @@ already exists; otherwise, creates it.
 #### `pushEnvironment`
 
 ```ts
-export async function pushEnvironment( environment: IPostmanEnvironmentPayload, options: IPostmanApiOptions, ): Promise<IPushResult>
+export async function pushEnvironment( environment: IPostmanEnvironmentPayload, options: IPostmanApiOptions, link?: IPostmanEnvironmentLink, ): Promise<IPushResult>
 ```
+
+Uploads an environment: updates the one this project owns, creates the
+first one, and refuses to touch anybody else's.
+
+## Why a name is not enough
+
+The environment used to be found by name, and a unique match was taken
+as permission to overwrite it. Two projects in one workspace, or a
+workspace where somebody created the environment by hand, share names
+like `Local` and `Dev`; the `PUT` that follows replaces every variable
+of a record that belongs to somebody else. A name says what an
+environment is called, not whose it is.
+
+So the environment this project created is found by the id Tanit
+derived for it — the same way collections are found — and the only
+other way to write over an existing one is an explicit link, checked
+against the workspace before anything is sent.
 
 #### `verifyApiKey`
 
