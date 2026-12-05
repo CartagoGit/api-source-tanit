@@ -17,7 +17,7 @@
       "requiredApprovals": 0,
       "releaseRequiredApprovals": 0,
       "mergeMethod": "merge",
-      "deleteMergedWorkRef": false,
+      "deleteMergedWorkRef": true,
       "linearHistory": false
     }
   },
