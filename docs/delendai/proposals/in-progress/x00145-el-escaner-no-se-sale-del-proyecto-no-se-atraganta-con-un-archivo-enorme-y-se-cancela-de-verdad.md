@@ -40,25 +40,19 @@ Cancelar no cancela: openSession (packages/core/session/project-session.service.
 
 - global_gate: none
 
-### S1 — S1
+### S1 — El escaneo se queda dentro, no se atraganta y se cancela
 - **Status**: pending
-- **Files**: `packages/core/helpers/fs-walk.helper.ts`, `tests/core/fs-walk.helper.spec.ts`, `docs/delendai/proposals/in-progress/x00145-el-escaner-no-se-sale-del-proyecto-no-se-atraganta-con-un-archivo-enorme-y-se-cancela-de-verdad.md`
-- **Gate**: none
-- **Decisions**: Un enlace se sigue solo si su destino esta dentro de la raiz que se esta recorriendo. La comparacion se hace sobre la ruta ya resuelta —el realpath que el recorrido ya calcula— y por segmentos, no por prefijo de cadena: la comprobacion que ya hace ensureInside y que el repositorio aprendio a proposito. Un enlace que apunta fuera no se sigue y no es un error: es una decision de alcance, y el escaneo sigue con el resto del proyecto.
+- **Files**: `packages/core/helpers/fs-walk.helper.ts`, `packages/core/helpers/read-bounded-text.helper.ts`, `packages/core/discovery/generation.pipeline.ts`, `packages/core/session/project-session.service.ts`, `tests/core/fs-walk.helper.spec.ts`, `tests/core/session/session-lifecycle.spec.ts`, `docs/delendai/proposals/in-progress/x00145-el-escaner-no-se-sale-del-proyecto-no-se-atraganta-con-un-archivo-enorme-y-se-cancela-de-verdad.md`
+- **Gate**: type
+- **Decisions**: Los tres defectos se corrigen en un slice porque comparten el recorrido: el presupuesto se aplica donde el recorrido lee y la senal se comprueba en el mismo bucle. Un enlace se sigue solo si su destino esta dentro de la raiz que se esta recorriendo, comparando la ruta ya resuelta por segmentos — la comprobacion que ya hace `ensureInside` y que este recorrido no usaba. El limite de tamano (2 MiB por archivo) se aplica al leer: el escaner puede encontrar un archivo grande pero no lo lee, y la advertencia dice cuanto pesaba y cual era el limite. La senal de aborto baja desde `openSession` hasta el recorrido, que la comprueba antes de cada carpeta y de cada archivo, de modo que cancelar detiene el trabajo en el momento y no al final.
 - acceptance:
-  - "tests/core/fs-walk.helper.spec.ts: un enlace a un directorio de fuera de la raiz no aporta ningun archivo al resultado."
-  - "tests/core/fs-walk.helper.spec.ts: un enlace a un directorio de dentro de la raiz si aporta sus archivos."
-  - "tests/core/fs-walk.helper.spec.ts: un enlace roto se ignora, como hasta ahora."
-
-### S2 — S2
-- **Status**: pending
-- **Files**: `packages/core/session/project-session.service.ts`, `packages/core/discovery/generation.pipeline.ts`, `packages/core/helpers/read-bounded-text.helper.ts`, `tests/core/session/session-lifecycle.spec.ts`, `docs/delendai/proposals/in-progress/x00145-el-escaner-no-se-sale-del-proyecto-no-se-atraganta-con-un-archivo-enorme-y-se-cancela-de-verdad.md`
-- **Gate**: none
-- **Decisions**: La senal de aborto baja hasta el trabajo: openSession la pasa al escaneo, el escaneo la pasa al recorrido, y el recorrido la comprueba antes de cada carpeta y antes de cada archivo. Cancelar una sesion deja de consumir CPU en el momento de cancelar, no al final del escaneo. El presupuesto de tamano es un numero del repositorio, en un contrato, y se aplica al leer. El limite es de 2 MiB por archivo: por encima de eso un fichero ya no es codigo que Tanit pueda resumir, y leerlo entero es leerlo dos veces (una en el disco, otra en la cadena que se concatena): el escaner puede encontrar un archivo grande pero no lo lee, y la advertencia dice cuanto pesaba y cual era el limite.
-- acceptance:
-  - "tests/core/session/session-lifecycle.spec.ts: un escaneo cancelado se detiene antes de terminar y no publica un resultado."
-  - "tests/core/session/session-lifecycle.spec.ts: un escaneo que no se cancela recorre lo mismo que antes."
-  - "tests/core/session/session-lifecycle.spec.ts: un archivo por encima del presupuesto no se lee y el escaneo sigue con los demas."
+  - ""tests/core/fs-walk.helper.spec.ts: un enlace a un directorio de fuera de la raiz no aporta ningun archivo al resultado.""
+  - ""tests/core/fs-walk.helper.spec.ts: un enlace a un directorio de dentro de la raiz si aporta sus archivos.""
+  - ""tests/core/fs-walk.helper.spec.ts: un enlace roto se ignora, como hasta ahora.""
+  - ""tests/core/fs-walk.helper.spec.ts: un archivo por encima del presupuesto no se lee, y la advertencia dice el limite y su tamano.""
+  - ""tests/core/session/session-lifecycle.spec.ts: un escaneo cancelado se detiene antes de terminar y no publica un resultado.""
+  - ""tests/core/session/session-lifecycle.spec.ts: un escaneo que no se cancela recorre lo mismo que antes.""
+  - ""tests/core/session/session-lifecycle.spec.ts: cancelar una sesion compartida por dos llamadas no cancela el escaneo mientras la otra llamada siga viva.""
 
 ## acceptance
 
