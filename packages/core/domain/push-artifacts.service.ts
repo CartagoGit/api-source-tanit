@@ -62,14 +62,6 @@ export function describePushFailure(error: unknown): IPushFailure {
 }
 
 /**
- * Uploads the collection and, optionally, its environments.
- *
- * @param request The collection, the specs, the configuration, the key
- *   and the workspace — plus, when the caller already signed in, who
- *   that was.
- * @returns What reached Postman, and what did not.
- */
-/**
  * The bindings this push carries, checked before anything is written.
  *
  * A binding says "the environment Tanit builds as `Local` is the one
@@ -134,6 +126,14 @@ export function contradictionOf(
   return undefined;
 }
 
+/**
+ * Uploads the collection and, optionally, its environments.
+ *
+ * @param request The collection, the specs, the configuration, the key
+ *   and the workspace — plus, when the caller already signed in, who
+ *   that was, and the bindings it carries.
+ * @returns What reached Postman, and what did not.
+ */
 export async function pushProjectArtifacts(
   request: IPushArtifactsRequest,
 ): Promise<IPushArtifactsResult> {
