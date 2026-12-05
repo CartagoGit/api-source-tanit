@@ -2,10 +2,14 @@
 id: x00143
 title: "Alinear DelendAI estable con el guard y el catálogo de Tanit"
 kind: fix
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-04
+last-transition-id: 4e29323e-b884-416d-9f77-89a4732e67e6
+last-correlation-id: 4e29323e-b884-416d-9f77-89a4732e67e6
+last-transition-from: ready
+last-transition-at: 2026-12-05T00:15:29.031Z
 ---
 
 # x00143 — Alinear DelendAI estable con el guard y el catálogo de Tanit
