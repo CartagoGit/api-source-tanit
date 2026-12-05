@@ -33,7 +33,7 @@
  * aparece en la salida: el fallo de credenciales dice qué variable
  * falta, nunca qué vale — y tampoco lo dice cuando todo va bien.
  */
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
@@ -53,7 +53,7 @@ import {
 } from "../../packages/contracts/constants/release/signing.constant.js";
 
 /**
- * El presupuesto de esta suite es el suyo.
+ * El presupuesto de los tests que hacen criptografia de verdad.
  *
  * Aqui no se prueba una funcion: se prepara una release entera, se
  * firma con GPG de verdad, se genera un keyring y se verifican mas de
@@ -63,10 +63,15 @@ import {
  * que afirman— en cuanto la maquina tenia otra cosa que hacer, que es
  * justo cuando un gate de release no debe mentir sobre su resultado.
  *
+ * El presupuesto es **de estos tests y no de la suite**: los que solo
+ * comprueban el workflow, la politica o la matriz se quedan con los
+ * 30 segundos de siempre, para que uno que se bloquee avise en medio
+ * minuto en lugar de esperar cinco.
+ *
  * El numero es un techo, no un objetivo: un test que va rapido sigue
  * yendo rapido.
  */
-vi.setConfig({ testTimeout: 300_000 });
+const CRYPTO_BUDGET_MS = 300_000;
 
 /** El script que mide el staging y escribe el manifest. */
 const PREPARE = join(REPO_ROOT, "scripts", "release", "prepare-artifacts.mjs");
@@ -483,7 +488,7 @@ describe("the release manifest", () => {
     }
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it describes semver, platform, bundle, path, digest, signature and references", async () => {
     const stage = await dryRunStaging("tanit-release-manifest");
@@ -520,7 +525,7 @@ describe("the release manifest", () => {
     }
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("the artifacts this machine cannot sign are described as unsigned", async () => {
     const stage = await dryRunStaging("tanit-release-unsigned-shape");
@@ -536,7 +541,7 @@ describe("the release manifest", () => {
     }
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("the per-platform manifests merge into one release manifest", async () => {
     const stage = await dryRunStaging("tanit-release-merge");
@@ -579,7 +584,7 @@ describe("the release manifest", () => {
     expect(mergedManifest.artifacts.length).toBe(RELEASE_TARGET_MATRIX.length);
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("the production assertion fails closed when a target of the matrix is missing", async () => {
     const stage = await dryRunStaging("tanit-release-production");
@@ -630,7 +635,7 @@ describe("the release manifest", () => {
 
     await rm(stage, { recursive: true, force: true });
     await rm(config, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 });
 
 // ---------------------------------------------------------------------------
@@ -658,7 +663,7 @@ describe.skipIf(!HAS_GPG)("the linux signing path", () => {
     expect(existsSync(join(stage, "linux", "x64", "keyring", "tanit-release-keyring.gpg"))).toBe(true);
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("the manifest records the signature of the checksums", async () => {
     const stage = await dryRunStaging("tanit-release-checksums-signature");
@@ -673,7 +678,7 @@ describe.skipIf(!HAS_GPG)("the linux signing path", () => {
     expect(checksums?.signature?.keyId.length ?? 0).toBeGreaterThan(0);
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("the Linux verifier accepts the dry run staging", async () => {
     const stage = await dryRunStaging("tanit-release-verified");
@@ -710,7 +715,7 @@ describe.skipIf(!HAS_GPG)("the linux signing path", () => {
     expect(verified.output).toContain("SHA256SUMS: every checksum matches");
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("the throwaway key of the dry run survives a clock that is behind", async () => {
     const stage = await tempDir("tanit-release-clock");
@@ -756,7 +761,7 @@ describe.skipIf(!HAS_GPG)("the linux signing path", () => {
     await rm(stage, { recursive: true, force: true });
     await rm(outside, { recursive: true, force: true });
     await removeGpgHome(home);
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it signs with a key that is not in the runner's default keyring", async () => {
     const stage = await dryRunStaging("tanit-release-explicit-key");
@@ -785,7 +790,7 @@ describe.skipIf(!HAS_GPG)("the linux signing path", () => {
     await rm(stage, { recursive: true, force: true });
     await removeGpgHome(home);
     await removeGpgHome(empty);
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it signs the installers and nothing else, and the published keyring keeps its digest", async () => {
     const stage = await tempDir("tanit-release-signing-scope");
@@ -873,7 +878,7 @@ describe.skipIf(!HAS_GPG)("the linux signing path", () => {
 
     await rm(stage, { recursive: true, force: true });
     await removeGpgHome(home);
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it refuses to sign when the keyring it is told to import does not exist", async () => {
     const stage = await dryRunStaging("tanit-release-missing-keyring");
@@ -894,7 +899,7 @@ describe.skipIf(!HAS_GPG)("the linux signing path", () => {
 
     await rm(stage, { recursive: true, force: true });
     await rm(root, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("the passphrase never appears in the gpg command line", async () => {
     const stage = await dryRunStaging("tanit-release-passphrase");
@@ -934,7 +939,7 @@ describe.skipIf(!HAS_GPG)("the linux signing path", () => {
     await rm(stage, { recursive: true, force: true });
     await removeGpgHome(home);
     await rm(shim, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it refuses a signature that does not verify against the published keyring", async () => {
     const stage = await dryRunStaging("tanit-release-wrongkey");
@@ -964,7 +969,7 @@ describe.skipIf(!HAS_GPG)("the linux signing path", () => {
     expect(verified.output).toContain("does not verify against the published keyring");
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it refuses a checksum file whose signature does not verify", async () => {
     const stage = await dryRunStaging("tanit-release-bad-checksum-signature");
@@ -994,7 +999,7 @@ describe.skipIf(!HAS_GPG)("the linux signing path", () => {
     expect(verified.output).toContain("does not verify against the published keyring");
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it refuses an artifact that changed after it was signed", async () => {
     const stage = await dryRunStaging("tanit-release-after-sign");
@@ -1026,7 +1031,7 @@ describe.skipIf(!HAS_GPG)("the linux signing path", () => {
     expect(verified.output).toContain("digest does not match");
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 });
 
 // ---------------------------------------------------------------------------
@@ -1050,7 +1055,7 @@ describe("the signature verifier", () => {
     expect(result.output).toContain("not signed");
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it recomputes the digest instead of trusting the manifest", async () => {
     const stage = await dryRunStaging("tanit-release-tampered");
@@ -1076,7 +1081,7 @@ describe("the signature verifier", () => {
     expect(result.output).toContain("digest does not match");
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it refuses a staging with a file the manifest does not describe", async () => {
     const stage = await dryRunStaging("tanit-release-leftover");
@@ -1096,7 +1101,7 @@ describe("the signature verifier", () => {
     expect(result.output).toContain("does not describe");
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it fails closed when a native tool is missing", async () => {
     const stage = await dryRunStaging("tanit-release-native");
@@ -1150,7 +1155,7 @@ describe("the signature verifier", () => {
     expect(result.output).toContain("codesign");
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it refuses a signature path that escapes the staging", async () => {
     const root = await tempDir("tanit-release-traversal-signature");
@@ -1195,7 +1200,7 @@ describe("the signature verifier", () => {
     expect(result.output).toContain("escapes the staging directory");
 
     await rm(root, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it refuses a receipt path that escapes the staging", async () => {
     const root = await tempDir("tanit-release-traversal-receipt");
@@ -1241,7 +1246,7 @@ describe("the signature verifier", () => {
     expect(result.output).toContain("escapes the staging directory");
 
     await rm(root, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it refuses a checksum file that points outside the staging", async () => {
     const root = await tempDir("tanit-release-checksum-traversal");
@@ -1276,7 +1281,7 @@ describe("the signature verifier", () => {
     expect(result.output).toContain("the checksums do not match the artifacts inside the staging");
 
     await rm(root, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it reports every problem instead of dying at the first one", async () => {
     const stage = await dryRunStaging("tanit-release-every-problem");
@@ -1343,7 +1348,7 @@ describe("the signature verifier", () => {
     expect(result.status).toBe(1);
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it does not write into the staging it verifies", async () => {
     const stage = await dryRunStaging("tanit-release-readonly");
@@ -1366,7 +1371,7 @@ describe("the signature verifier", () => {
     expect(after).toEqual(before);
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 });
 
 // ---------------------------------------------------------------------------
@@ -1459,7 +1464,7 @@ describe("the publish gate", () => {
     expect(new Set(names).size, "two assets share a name").toBe(names.length);
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it attaches the per-artifact signatures", async () => {
     const stage = await dryRunStaging("tanit-release-gate-signatures");
@@ -1474,7 +1479,7 @@ describe("the publish gate", () => {
     expect(signatures.some((line) => line.includes(".deb.sig"))).toBe(true);
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it refuses a staging that misses a target of the matrix", async () => {
     const stage = await dryRunStaging("tanit-release-gate-missing");
@@ -1489,7 +1494,7 @@ describe("the publish gate", () => {
     expect(result.output).toContain("does not cover the target macos/x64/dmg");
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it refuses to attach an unsigned artifact", async () => {
     const stage = await dryRunStaging("tanit-release-gate-unsigned");
@@ -1499,7 +1504,7 @@ describe("the publish gate", () => {
     expect(result.output).toContain("does not attach an unsigned artifact");
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("it accepts a staging where every artifact is signed", async () => {
     const stage = await dryRunStaging("tanit-release-gate-signed");
@@ -1512,7 +1517,7 @@ describe("the publish gate", () => {
     expect(attached.length).toBeGreaterThan(RELEASE_TARGET_MATRIX.length);
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 });
 
 // ---------------------------------------------------------------------------
@@ -1531,7 +1536,7 @@ describe("the missing credentials matrix", () => {
     const result = run("bun", ["run", PREPARE, "--check-credentials", "--os", "linux"]);
     expect(result.status, result.output).toBe(0);
     expect(result.output).toContain("Signing is disabled");
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test.for(SIGNING_PROVIDERS.map((provider) => [provider.id, provider] as const))(
     "%s names every missing variable and never prints a value",
@@ -1648,7 +1653,7 @@ describe("the missing credentials matrix", () => {
     }
 
     await rm(config, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("the repository ships with signing disabled", async () => {
     const raw = JSON.parse(await readFile(CONFIG, "utf8")) as {
@@ -1790,7 +1795,7 @@ describe("the release policy", () => {
     expect(allowed.status, allowed.output).toBe(0);
 
     await rm(stage, { recursive: true, force: true });
-  });
+  }, CRYPTO_BUDGET_MS);
 
   test("the macOS image is built after the bundle is notarized and stapled", async () => {
     const workflow = await readFile(WORKFLOW, "utf8");
