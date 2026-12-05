@@ -73,4 +73,4 @@ Los cinco son el mismo fallo de fondo: el documento afirma mas de lo que ha obse
 ## Ledger
 
 Contributions to the proposal as a whole, one record per line.
-- ledger: {"agent":"minimax-m3.1-flash","at":"2026-12-05T17:05:23.110Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"phase":"create","unit":"wip/minimax-m3.1-flash/create/x00144-all-g1/openapi-fidelity"}
+- ledger: {"activeMs":256110,"agent":"minimax-m3.1-flash","at":"2026-12-05T17:05:23.110Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3.1-flash/create/x00144-all-g1/openapi-fidelity","wallMs":2759000}
