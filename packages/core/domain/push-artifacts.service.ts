@@ -114,7 +114,11 @@ export async function pushProjectArtifacts(
         // to hold.
         const link = stated ?? (recalled === undefined ? undefined : { ...recalled, remembered: true });
         const pushedEnvironment = await pushEnvironment(environment, options, link);
-        if (request.projectRoot !== undefined && options.workspaceId !== undefined) {
+        if (request.projectRoot !== undefined) {
+          // The memory is kept with or without a workspace: without one
+          // it lives under the account's personal workspace, which is
+          // where the environments it created are. A push that does not
+          // remember them can create but never update.
           await rememberBinding(
             request.projectRoot,
             options.workspaceId,

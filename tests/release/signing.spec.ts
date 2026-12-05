@@ -694,7 +694,12 @@ describe.skipIf(!HAS_GPG)("the linux signing path", () => {
     expect(verified.output).toContain("SHA256SUMS: every checksum matches");
 
     await rm(stage, { recursive: true, force: true });
-  });
+    // This test stages a whole release and then verifies more than a
+    // thousand artifacts with the published keyring: the default 30
+    // seconds is a budget for a unit test, not for this one. Without
+    // an explicit budget it fails whenever the machine is busy —which
+    // is exactly when a release gate should not lie about its result.
+  }, 300_000);
 
   test("the throwaway key of the dry run survives a clock that is behind", async () => {
     const stage = await tempDir("tanit-release-clock");
