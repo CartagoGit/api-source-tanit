@@ -276,6 +276,41 @@ describe("push — successful upload branches", () => {
   });
 
   /**
+   * The help promises that the flag can be repeated, so it has to be.
+   * Reading only the first occurrence left the second in the dark: the
+   * push failed on an environment the user *had* linked, and the
+   * message told them to write the same flag again.
+   */
+  test("honours every --environment-link the command carries", async () => {
+    const root = await generatedProject("push-repeated-environment-link");
+    const remote = vi.fn(postmanFetch({
+      environments: {
+        status: 200,
+        body: {
+          environments: [
+            { uid: "manual-local", id: "manual-local-id", name: "Local" },
+            { uid: "manual-dev", id: "manual-dev-id", name: "Dev" },
+          ],
+          environment: { uid: "environment-uid" },
+        },
+      },
+    }));
+    vi.stubGlobal("fetch", remote);
+
+    const outcome = await runPush([
+      "--project-root", root, "--api-key", "pmak-coverage", "--workspace", "team",
+      "--environment-link=Local=manual-local",
+      "--environment-link=Dev=manual-dev",
+    ]);
+    expect(outcome.code).toBe(0);
+    const updated = remote.mock.calls
+      .filter(([input, init]) => String(input).includes("/environments/") && init?.method === "PUT")
+      .map(([input]) => String(input));
+    expect(updated.some((url) => url.includes("manual-local"))).toBe(true);
+    expect(updated.some((url) => url.includes("manual-dev"))).toBe(true);
+  });
+
+  /**
    * The reason says what happened; the action says what to do about it.
    * Printing only the first leaves the reader with a refusal and no way
    * out of it.

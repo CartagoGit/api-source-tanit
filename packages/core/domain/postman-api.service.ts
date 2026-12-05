@@ -134,7 +134,7 @@ export async function pushEnvironment(
     // belonging to this project. Overwriting it would replace somebody
     // else's variables, so the upload stops here.
     throw new PostmanApiError(
-      `Postman already has an environment named "${environment.name}"${where(options)}, ` +
+      `Postman already has an environment named "${environment.name}" in ${where(options)}, ` +
         "and nothing binds it to this project.",
       409,
       undefined,
@@ -145,12 +145,16 @@ export async function pushEnvironment(
 
   const existing = owned ?? linked;
   if (existing) {
+    // The environment that is already there keeps the name it has in
+    // Postman. Tanit manages the variables; the name in Postman belongs
+    // to whoever renamed it, and renaming it back on every push would
+    // be a fight the user never asked for.
     await request(`/environments/${encodeURIComponent(existing.uid)}`, {
       method: "PUT",
-      body: { environment },
+      body: { environment: { ...environment, name: existing.name } },
       options,
     });
-    return { action: "updated", uid: existing.uid, name: environment.name };
+    return { action: "updated", uid: existing.uid, name: existing.name };
   }
 
   const created = await request<{ environment?: { uid?: string } }>("/environments", {
@@ -185,8 +189,8 @@ export async function pushEnvironment(
 /** Where the environments are, said the way the reader understands it. */
 function where(options: IPostmanApiOptions): string {
   return options.workspaceId === undefined
-    ? " in your personal workspace"
-    : " in the selected workspace";
+    ? "your personal workspace"
+    : "the selected workspace";
 }
 
 /** Verifies that the API key is valid. Returns the associated user. */
@@ -289,11 +293,19 @@ async function findCollectionByPostmanId(
  * The environment a link points at, once the list has confirmed it.
  *
  * The link says "the environment named X is the one with this UID". Two
- * things have to hold for that to be usable: the UID has to be in the
- * list that was fetched, and the environment it names has to be the one
- * the link claims. A link that points at nothing, or at an environment
- * with another name, is refused — using it would write over a record
- * the link never described.
+ * kinds of link say that, and they do not mean the same thing:
+ *
+ *   - A **remembered** link is the project's own memory of an
+ *     environment Tanit created: it says "this project owns this UID".
+ *     A UID in Postman identifies one environment for good, so a
+ *     renamed environment is still the same environment — refusing it
+ *     left the project unable to update it ever again, and the only
+ *     way out was deleting the memory by hand.
+ *   - A **declared** link is the user's claim: "the environment I call
+ *     X is the one with this UID". If the environment with that UID has
+ *     another name, the claim does not hold, and writing over it would
+ *     replace somebody else's variables. It is refused — with a
+ *     message that says what is actually true and a remedy that works.
  *
  * **The list that was fetched is the scope that was asked for**: with a
  * workspace, the workspace's environments; without one, the account's
@@ -320,12 +332,13 @@ function linkedEnvironment(
       "Check the UID, or push without environments.",
     );
   }
-  if (match.name !== link.name) {
+  if (match.name !== link.name && link.remembered !== true) {
     throw new PostmanApiError(
-      `The environment bound to "${link.name}" is called "${match.name}" in Postman.`,
+      `The environment with UID "${link.uid}" is called "${match.name}" in Postman, not "${link.name}".`,
       409,
       undefined,
-      "Check the UID, or push without environments.",
+      `Link it with --environment-link=${match.name}=${link.uid} and push again, ` +
+        "or push without environments.",
     );
   }
   if (typeof match.uid !== "string" || !match.uid.trim()) {
