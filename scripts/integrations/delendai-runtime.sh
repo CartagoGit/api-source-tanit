@@ -1,26 +1,18 @@
 #!/usr/bin/env bash
 # Optional development integration: links and verifies the DelendAI install
-# that the machine's global `delendai` command runs, the stable channel at
-# ~/.local/share/delendai/stable.
-# The adjacent JSON pin names the version and the commit the optional
-# integration links against; that runtime is the pinned version of the same
-# channel ($DELENDAI_RUNTIME_DIR names another, as the CI checkout does), and
-# an install that is a git checkout is also held to the pinned commit.
+# the optional integration runs against.
 #
-# Two runtimes, two jobs:
+# The adjacent JSON pin names the version and the commit that install must
+# have; an install that is a git checkout is also held to the pinned commit.
+# The install lives in the channel's version directory
+# ($HOME/.local/share/delendai/<version>), and $DELENDAI_RUNTIME_DIR names
+# another, as the CI checkout does.
 #
-#   - the **pinned** runtime is what the integration links against, so the
-#     plugin keeps running against the core and the contracts it declares;
-#   - the **development** runtime is what the `delendai` command runs, and the
-#     git guard has to run it too: the guard refuses a ref whose shape the
-#     runtime would not name, so both must be the same installation and read
-#     the same `delendai.config.json`.
-#
-# The guard is installed by the runtime itself (`delendai guard install`),
-# which points the hooks at the entry point that runs the command. Pointing
-# them at another install by hand is what made `work enter` fail with
-# "Could not create <ref>": the hook that refused the ref was judging with
-# the other installation's template.
+# The **git guard** is the runtime's own business and is installed by the
+# runtime itself (`delendai guard install`), which points the hooks at the
+# entry point that runs the command. Pointing them at another install by hand
+# is what made `work enter` fail with "Could not create <ref>": the hook that
+# refused the ref was judging with the other installation's template.
 #
 #   bash scripts/integrations/delendai-runtime.sh --link --verify
 set -euo pipefail
@@ -54,21 +46,13 @@ fi
 actual_version="$(bun -e 'console.log((await Bun.file(process.argv[1]).json()).version)' "$runtime_real/packages/core/package.json")"
 [[ "$actual_version" == "$pin_version" ]] || fail "core version differs: $actual_version."
 core_link="$project_dir/integrations/delendai/node_modules/@delendai/core"
-contracts_link="$project_dir/integrations/delendai/node_modules/@delendai/contracts"
 if [[ "$link" == true ]]; then
   mkdir -p "$(dirname -- "$core_link")"
   [[ ! -e "$core_link" || -L "$core_link" ]] || fail 'core dependency is a directory; replace it explicitly before linking.'
   ln -sfn "$runtime_real/packages/core" "$core_link"
-  # The contracts come from the same runtime as the core. A sibling checkout
-  # would move under the project on its own, and the project does not depend
-  # on a checkout that is not this one.
-  [[ ! -e "$contracts_link" || -L "$contracts_link" ]] || fail 'contracts dependency is a directory; replace it explicitly before linking.'
-  ln -sfn "$runtime_real/packages/contracts" "$contracts_link"
 fi
 resolved_core="$(realpath "$core_link" 2>/dev/null || true)"
 [[ "$resolved_core" == "$(realpath "$runtime_real/packages/core")" ]] || fail 'integration core does not resolve to the pinned runtime; run this script with --link.'
-resolved_contracts="$(realpath "$contracts_link" 2>/dev/null || true)"
-[[ "$resolved_contracts" == "$(realpath "$runtime_real/packages/contracts")" ]] || fail 'integration contracts do not resolve to the pinned runtime; run this script with --link.'
 # The guard and the commands: one installation. The runtime installs its own
 # hooks and points them at the entry point that runs the command, so the hook
 # and the command can never judge by different rules.

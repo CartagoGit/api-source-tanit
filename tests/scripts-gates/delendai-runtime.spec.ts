@@ -27,8 +27,6 @@ const git = (...args) => {
 const install = async (dir, version) => {
  await mkdir(join(dir, 'packages/core'), {recursive:true});
  await writeFile(join(dir, 'packages/core/package.json'), JSON.stringify({version}));
- await mkdir(join(dir, 'packages/contracts'), {recursive:true});
- await writeFile(join(dir, 'packages/contracts/package.json'), JSON.stringify({name:'@delendai/contracts', version}));
 };
 const HOOKS = ['pre-commit','commit-msg','reference-transaction','pre-push'];
 const report = (state) => ({
