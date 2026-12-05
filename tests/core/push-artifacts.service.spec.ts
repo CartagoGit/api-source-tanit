@@ -1,31 +1,34 @@
 /**
  * The push decision that belongs to the core.
  *
- * The CLI, the app and the desktop all push through this service:
- * the CLI calls it, and the app and the desktop go through the
- * Application API, which calls it too. A decision taken only in the
- * command line is a decision two of the three consumers do not take —
- * and this file is the proof that the decision is here.
+ * The CLI, the app and the desktop all push through this service: the
+ * CLI calls it, and the app and the desktop go through the Application
+ * API, which calls it too. A decision taken only in the command line is
+ * a decision two of the three consumers do not take — and this file is
+ * the proof that the decision is here.
  */
 import { describe, expect, test } from "vitest";
 import {
   contradictionOf,
   pushProjectArtifacts,
 } from "../../packages/core/domain/push-artifacts.service.js";
+import type { PostmanCollection } from "../../packages/contracts/interfaces/core/postman.interface.js";
+import type { ProjectConfig } from "../../packages/contracts/interfaces/core/project-config.interface.js";
 import type { IPostmanEnvironmentLink } from "../../packages/contracts/interfaces/core/domain.interface.js";
+import { POSTMAN_SCHEMA_URL } from "../../packages/contracts/constants/core/postman.constant.js";
 
-const collection = {
+const collection: PostmanCollection = {
   info: {
     name: "Demo API",
     description: "",
-    schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    schema: POSTMAN_SCHEMA_URL,
     _postman_id: "11111111-2222-3333-4444-555555555555",
   },
   variable: [],
   item: [],
 };
 
-const config = {
+const config: ProjectConfig = {
   name: "demo",
   collectionName: "demo",
   collectionDescription: "",
@@ -70,11 +73,11 @@ function recordingFetch(): {
 
 const request = (
   impl: typeof fetch,
-  environmentLinks?: IPostmanEnvironmentLink[],
+  environmentLinks?: ReadonlyArray<IPostmanEnvironmentLink>,
 ) => ({
-  collection: collection as never,
+  collection,
   specs: [],
-  config: config as never,
+  config,
   options: { apiKey: "pmak-core", fetchImpl: impl, workspaceId: "team" },
   withEnvironments: true,
   verifiedUser: "core-user",
@@ -119,18 +122,12 @@ describe("the bindings a push carries", () => {
 describe("the push refuses a contradiction before it writes", () => {
   test("the core refuses two UIDs for the same environment, and nothing is written", async () => {
     const { calls, impl } = recordingFetch();
-    const result = await pushProjectArtifacts({
-      collection: collection as never,
-      specs: [],
-      config: config as never,
-      options: { apiKey: "pmak-core", fetchImpl: impl, workspaceId: "team" },
-      withEnvironments: true,
-      verifiedUser: "core-user",
-      environmentLinks: [
+    const result = await pushProjectArtifacts(
+      request(impl, [
         { name: "Local", uid: "uid-one" },
         { name: "Local", uid: "uid-two" },
-      ],
-    });
+      ]),
+    );
 
     expect(result.error).toBeDefined();
     expect(result.error?.reason).toContain("uid-one");
@@ -145,18 +142,12 @@ describe("the push refuses a contradiction before it writes", () => {
 
   test("the core refuses one UID bound to two environments, and nothing is written", async () => {
     const { calls, impl } = recordingFetch();
-    const result = await pushProjectArtifacts({
-      collection: collection as never,
-      specs: [],
-      config: config as never,
-      options: { apiKey: "pmak-core", fetchImpl: impl, workspaceId: "team" },
-      withEnvironments: true,
-      verifiedUser: "core-user",
-      environmentLinks: [
+    const result = await pushProjectArtifacts(
+      request(impl, [
         { name: "Local", uid: "shared" },
         { name: "Dev", uid: "shared" },
-      ],
-    });
+      ]),
+    );
 
     expect(result.error).toBeDefined();
     expect(result.error?.reason).toContain("shared");
@@ -169,15 +160,13 @@ describe("the push refuses a contradiction before it writes", () => {
 describe("a push without contradictions still works", () => {
   test("the collection and the environments are uploaded", async () => {
     const { calls, impl } = recordingFetch();
-    const result = await pushProjectArtifacts(request(impl, [
-      { name: "Local", uid: "uid-one" },
-    ]));
+    const result = await pushProjectArtifacts(
+      request(impl, [{ name: "Local", uid: "uid-one" }]),
+    );
 
     expect(result.error).toBeNull();
     expect(result.collection).toMatchObject({ action: "created", uid: "collection-uid" });
     expect(result.environments.length).toBeGreaterThan(0);
-    expect(
-      calls.some(({ method }) => method === "POST"),
-    ).toBe(true);
+    expect(calls.some(({ method }) => method === "POST")).toBe(true);
   });
 });
