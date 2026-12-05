@@ -169,7 +169,7 @@ two implementations that agree by accident.
 | Check | `apisrc check --project-root <path>` | Drift report with exit code 0/1 and actionable diagnostics. The app shows the routes the collection is missing and the requests the code does not declare. |
 | Sync | `apisrc sync --project-root <path>` | Uses the existing generation pipeline; `--dry-run` inspects without writing. The app reaches the same pipeline through `sync`, `export` and `dry-run`. |
 | Validate | `apisrc validate --project-root <path>` | Schema/collection diagnostics and non-zero exit on errors. The app separates the errors from the warnings. |
-| Push | `apisrc push --project-root <path> --workspace <id>` | Collection/environment actions; keys are never written to disk or diagnostics. The app sends the key it has saved, and the key does not come back. |
+| Push | `apisrc push --project-root <path> --workspace <id>` | Collection/environment actions; keys are never written to disk or diagnostics. The app sends the key it has saved, and the key does not come back. An environment that already existed under the same name is only updated when it is bound to this project: `--environment-link=<name>=<uid>`, repeatable and comma-separated. The binding is remembered per workspace in `.tanit/postman-bindings.json`, so the next push updates it without the flag. |
 | Stats | `apisrc stats --project-root <path>` | Counts per method and per zone. The app shows the same numbers, because there is only one function that counts. |
 | Live | `apisrc watch --project-root <path>` | Watches source changes; auto-export is opt-in and off by default. |
 

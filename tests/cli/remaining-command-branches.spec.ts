@@ -304,6 +304,38 @@ describe("push — successful upload branches", () => {
     expect(printed).toContain("--environment-link=Local=");
   });
 
+  /**
+   * A push without `--workspace` uploads to the account's personal
+   * workspace. The environments it creates there must be updatable next
+   * time, or the project can create but never update.
+   */
+  test("remembers the binding of a push without a workspace", async () => {
+    const root = await generatedProject("push-personal-workspace");
+    const created = (init?: { method?: string; body?: string }) => {
+      const sent = init?.body ? JSON.parse(init.body) as { environment?: { name?: string } } : {};
+      const name = sent.environment?.name ?? "";
+      return { environments: [], environment: { uid: `uid-${name.toLowerCase()}` } };
+    };
+    vi.stubGlobal("fetch", postmanFetch({ environments: { status: 200, body: created } }));
+    const first = await runPush(["--project-root", root, "--api-key", "pmak-coverage"]);
+    expect(first.code).toBe(0);
+
+    const remote = ["Local", "Dev", "Staging", "Production"].map((name) => ({
+      uid: `uid-${name.toLowerCase()}`,
+      id: `postman-own-${name.toLowerCase()}`,
+      name,
+    }));
+    vi.stubGlobal("fetch", postmanFetch({
+      environments: {
+        status: 200,
+        body: { environments: remote, environment: { uid: "uid-local" } },
+      },
+    }));
+    const second = await runPush(["--project-root", root, "--api-key", "pmak-coverage"]);
+    expect(second.code).toBe(0);
+    expect(second.environments[0]).toMatchObject({ action: "updated", uid: "uid-local" });
+  });
+
   test("keeps a legacy ID set in the config when exporting and pushing", async () => {
     const root = await generatedProject("custom-config");
     const oldId = collectionIdFor({ collectionName: "sample-express (Postman)", projectName: "sample-express" });

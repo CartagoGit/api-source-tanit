@@ -118,12 +118,23 @@ export async function pushEnvironment(
   const linked =
     owned === null && link !== undefined ? linkedEnvironment(remote, link, options) : null;
 
-  if (owned === null && linked === null && remote.some((item) => item.name === environment.name)) {
+  // A remembered binding whose environment is gone means this project's
+  // environment is no longer there: creating it again is what the
+  // project wants, even if somebody else now holds the name. The name
+  // being taken does not make the POST a wrong write — it makes a second
+  // environment with the same name.
+  const forgotten = link?.remembered === true && linked === null;
+  if (
+    owned === null &&
+    linked === null &&
+    !forgotten &&
+    remote.some((item) => item.name === environment.name)
+  ) {
     // The name is taken by an environment that carries no proof of
     // belonging to this project. Overwriting it would replace somebody
     // else's variables, so the upload stops here.
     throw new PostmanApiError(
-      `Postman already has an environment named "${environment.name}" in the selected workspace, ` +
+      `Postman already has an environment named "${environment.name}"${where(options)}, ` +
         "and nothing binds it to this project.",
       409,
       undefined,
@@ -149,11 +160,33 @@ export async function pushEnvironment(
     options,
   });
 
+  const uid = created.environment?.uid ?? "";
+  if (uid.trim() === "") {
+    // Postman created the environment but did not say which one. Without
+    // the uid there is nothing to bind, nothing to update next time, and
+    // nothing to tell the user: reporting a success here would leave a
+    // project that can create but never update, with no uid to bind by
+    // hand either.
+    throw new PostmanApiError(
+      `Postman created the environment "${environment.name}" but did not return its UID.`,
+      502,
+      undefined,
+      "Check the environment in Postman and push again.",
+    );
+  }
+
   return {
     action: "created",
-    uid: created.environment?.uid ?? "",
+    uid,
     name: environment.name,
   };
+}
+
+/** Where the environments are, said the way the reader understands it. */
+function where(options: IPostmanApiOptions): string {
+  return options.workspaceId === undefined
+    ? " in your personal workspace"
+    : " in the selected workspace";
 }
 
 /** Verifies that the API key is valid. Returns the associated user. */
@@ -253,29 +286,26 @@ async function findCollectionByPostmanId(
 }
 
 /**
- * The environment a link points at, once the workspace has confirmed it.
+ * The environment a link points at, once the list has confirmed it.
  *
  * The link says "the environment named X is the one with this UID". Two
  * things have to hold for that to be usable: the UID has to be in the
- * selected workspace, and the environment it names has to be the one the
- * link claims. A link that points at nothing, or at an environment with
- * another name, is refused — using it would write over a record the link
- * never described.
+ * list that was fetched, and the environment it names has to be the one
+ * the link claims. A link that points at nothing, or at an environment
+ * with another name, is refused — using it would write over a record
+ * the link never described.
+ *
+ * **The list that was fetched is the scope that was asked for**: with a
+ * workspace, the workspace's environments; without one, the account's
+ * personal workspace. The UID identifies one environment across the whole
+ * account, so a link does not need a workspace to be checked — what
+ * needs one is the *name*, which says nothing about whose it is.
  */
 function linkedEnvironment(
   remote: readonly IRemoteItem[],
   link: IPostmanEnvironmentLink,
   options: IPostmanApiOptions,
 ): IRemoteItem | null {
-  if (!options.workspaceId) {
-    throw new PostmanApiError(
-      "Select a Postman workspace before updating the existing environment.",
-      409,
-      undefined,
-      "Pass --workspace <id> and push again; without a workspace there is no " +
-        "way to tell whose environment it would be.",
-    );
-  }
   const match = remote.find((item) => item.uid === link.uid);
   if (!match) {
     if (link.remembered === true) {
@@ -284,7 +314,7 @@ function linkedEnvironment(
       return null;
     }
     throw new PostmanApiError(
-      `The environment bound to "${link.name}" is not in the selected workspace.`,
+      `The environment bound to "${link.name}" is not in ${where(options)}.`,
       409,
       undefined,
       "Check the UID, or push without environments.",

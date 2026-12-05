@@ -372,6 +372,60 @@ describe("pushEnvironment", () => {
     ).rejects.toMatchObject({ status: 409 });
     expect(calls.map(({ method }) => method)).toEqual(["GET"]);
   });
+
+  /**
+   * The environment this project had is gone and somebody else now
+   * holds the name. Creating it again is what the project wants: the
+   * POST makes a second environment with that name, and it does not
+   * touch the other one.
+   */
+  test("creates it again when the remembered environment is gone, even if the name is taken", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments?workspace=team-a": {
+        environments: [{ uid: "7-theirs", id: "env-other", name: "Local" }],
+        environment: { uid: "7-new" },
+      },
+    });
+    const result = await pushEnvironment(
+      owned,
+      { ...options(impl), workspaceId: "team-a" },
+      { name: "Local", uid: "7-gone", remembered: true },
+    );
+    expect(result).toMatchObject({ action: "created", uid: "7-new" });
+    expect(calls.map(({ method }) => method)).toEqual(["GET", "POST"]);
+  });
+
+  /**
+   * A UID identifies one environment across the whole account, so a link
+   * does not need a workspace to be checked: the list that was fetched
+   * is the scope that was asked for.
+   */
+  test("updates a linked environment without a workspace selected", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments": { environments: [{ uid: "7-mine", id: "env-other", name: "Local" }] },
+    });
+    const result = await pushEnvironment(
+      owned,
+      options(impl),
+      { name: "Local", uid: "7-mine" },
+    );
+    expect(result).toMatchObject({ action: "updated", uid: "7-mine" });
+    expect(calls.map(({ method }) => method)).toEqual(["GET", "PUT"]);
+  });
+
+  /**
+   * Without a UID there is nothing to bind, nothing to update next
+   * time, and nothing to tell the user.
+   */
+  test("does not report a success when Postman returns no UID", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments": { environments: [], environment: {} },
+    });
+    await expect(pushEnvironment(environment, options(impl))).rejects.toMatchObject({
+      status: 502,
+    });
+    expect(calls.map(({ method }) => method)).toEqual(["GET", "POST"]);
+  });
 });
 
 describe("errors", () => {
