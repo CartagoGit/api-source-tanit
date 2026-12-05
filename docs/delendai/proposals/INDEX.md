@@ -9,6 +9,7 @@ any change will be detected by `bun run lint:proposals` and rejected.
 | --- | --- | --- |
 | `f00026` | `feat` | [`ready/feats/f00026-analizar-repositorios-git-remotos-y-comparar-ramas.md`](ready/feats/f00026-analizar-repositorios-git-remotos-y-comparar-ramas.md) |
 | `r-200d4db4` | `refactor` | [`ready/refactors/r-200d4db4-dejar-de-configurar-el-runtime-de-delendai-desde-tanit.md`](ready/refactors/r-200d4db4-dejar-de-configurar-el-runtime-de-delendai-desde-tanit.md) |
+| `x-98a37e21` | `fix` | [`ready/fixes/x-98a37e21-restaurar-la-politica-de-integracion-que-x00082-fijo-y-un-commit-sin-titular-revertio.md`](ready/fixes/x-98a37e21-restaurar-la-politica-de-integracion-que-x00082-fijo-y-un-commit-sin-titular-revertio.md) |
 | `x00138` | `fix` | [`ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md`](ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md) |
 | `x00139` | `fix` | [`ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md`](ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md) |
 | `x00140` | `fix` | [`ready/fixes/x00140-verificar-la-identidad-de-los-entornos-postman-antes-de-actualizarlos.md`](ready/fixes/x00140-verificar-la-identidad-de-los-entornos-postman-antes-de-actualizarlos.md) |
