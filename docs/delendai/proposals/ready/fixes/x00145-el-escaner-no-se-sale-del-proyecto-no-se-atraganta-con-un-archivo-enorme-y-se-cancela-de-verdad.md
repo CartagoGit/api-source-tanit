@@ -38,7 +38,7 @@ Cancelar no cancela: openSession (packages/core/session/project-session.service.
 
 ### S1 — S1
 - **Status**: pending
-- **Files**: `packages/core/helpers/fs-walk.helper.ts`, `tests/core/fs-walk.helper.spec.ts`
+- **Files**: `packages/core/helpers/fs-walk.helper.ts`, `tests/core/fs-walk.helper.spec.ts`, `docs/delendai/proposals/ready/fixes/x00145-el-escaner-no-se-sale-del-proyecto-no-se-atraganta-con-un-archivo-enorme-y-se-cancela-de-verdad.md`
 - **Gate**: none
 - **Decisions**: Un enlace se sigue solo si su destino esta dentro de la raiz que se esta recorriendo. La comparacion se hace sobre la ruta ya resuelta —el realpath que el recorrido ya calcula— y por segmentos, no por prefijo de cadena: la comprobacion que ya hace ensureInside y que el repositorio aprendio a proposito. Un enlace que apunta fuera no se sigue y no es un error: es una decision de alcance, y el escaneo sigue con el resto del proyecto.
 - acceptance:
@@ -48,7 +48,7 @@ Cancelar no cancela: openSession (packages/core/session/project-session.service.
 
 ### S2 — S2
 - **Status**: pending
-- **Files**: `packages/core/session/project-session.service.ts`, `packages/core/discovery/generation.pipeline.ts`, `packages/core/helpers/read-bounded-text.helper.ts`, `tests/core/session/session-lifecycle.spec.ts`
+- **Files**: `packages/core/session/project-session.service.ts`, `packages/core/discovery/generation.pipeline.ts`, `packages/core/helpers/read-bounded-text.helper.ts`, `tests/core/session/session-lifecycle.spec.ts`, `docs/delendai/proposals/ready/fixes/x00145-el-escaner-no-se-sale-del-proyecto-no-se-atraganta-con-un-archivo-enorme-y-se-cancela-de-verdad.md`
 - **Gate**: none
 - **Decisions**: La senal de aborto baja hasta el trabajo: openSession la pasa al escaneo, el escaneo la pasa al recorrido, y el recorrido la comprueba antes de cada carpeta y antes de cada archivo. Cancelar una sesion deja de consumir CPU en el momento de cancelar, no al final del escaneo. El presupuesto de tamano es un numero del repositorio, en un contrato, y se aplica al leer: el escaner puede encontrar un archivo grande pero no lo lee, y la advertencia dice cuanto pesaba y cual era el limite.
 - acceptance:
