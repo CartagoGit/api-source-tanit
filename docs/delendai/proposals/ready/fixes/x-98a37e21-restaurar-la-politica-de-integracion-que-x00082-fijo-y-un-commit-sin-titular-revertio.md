@@ -32,9 +32,10 @@ El commit `5154f45b` ("chore(wip): keep the uncommitted work found at start", 9 
 
 ### S1 — S1
 - **Status**: pending
-- **Files**: `delendai.config.json`
+- **DependsOn**: [S2]
+- **Files**: `delendai.config.json`, `CONTRIBUTING.md`, `package.json`, `scripts/gates/lint-integration-policy.script.ts`, `tests/scripts-gates/integration-policy.spec.ts`
 - **Gate**: lint
-- **Decisions**: Las tres politicas vuelven a lo que `x00082` fijo y lo que `CONTRIBUTING.md` documenta. `requireLatestIntegration` vuelve a `true`: una entrega se valida contra la integracion actual, y con cuatro agentes concurrentes la revalidacion la hace el runtime. `releaseRequiredApprovals` vuelve a `1`: una release la aprueba alguien que no la escribio. `deleteMergedWorkRef` vuelve a `true`: en este repo una unidad publica una propuesta entera, de modo que borrar la rama al integrar no deja slice sin publicar — es la razon que `x00082` escribio y que la politica del runtime, pensada para otros repositorios, no contempla.
+- **Decisions**: Las tres politicas vuelven a lo que `x00082` fijo y lo que `CONTRIBUTING.md` documenta. `requireLatestIntegration` vuelve a `true`: una entrega se valida contra la integracion actual, y con cuatro agentes concurrentes la revalidacion la hace el runtime. `releaseRequiredApprovals` vuelve a `1`: una release la aprueba alguien que no la escribio. `deleteMergedWorkRef` vuelve a `true`: en este repo una unidad publica una propuesta entera, de modo que borrar la rama al integrar no deja slice sin publicar — es la razon que `x00082` escribio y que la politica del runtime, pensada para otros repositorios, no contempla. El gate compara la configuracion con el documento, y el valor esperado vive en el gate: un documento que se corrige a si mismo no puede servir de referencia.
 - acceptance:
   - ""`bun -e 'const c = await Bun.file(\"delendai.config.json\").json(); console.log(c.development.integration.requireLatestIntegration, c.development.integration.releaseRequiredApprovals, c.development.integration.deleteMergedWorkRef)'` imprime `true 1 true`.""
   - ""`grep -n 'deleteMergedWorkRef' CONTRIBUTING.md` nombra un valor y el gate `lint:integration-policy` comprueba que es el mismo que el de `delendai.config.json`.""
