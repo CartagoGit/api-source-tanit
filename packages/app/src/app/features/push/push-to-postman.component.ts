@@ -67,7 +67,12 @@ export class PushToPostmanComponent {
       this.result.set(result);
       this.message.set(
         result.error !== null
-          ? result.error.reason
+          ? // The reason says what happened; the action says what to do
+            // about it. A refusal with only the first leaves the reader
+            // with no way out of it.
+            result.error.nextAction === undefined
+            ? result.error.reason
+            : `${result.error.reason} ${result.error.nextAction}`
           : result.dryRun
             ? `Dry run: ${result.requests} request(s) would go up.`
             : `Collection ${result.collection?.action ?? "uploaded"}.`,
