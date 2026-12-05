@@ -30,35 +30,27 @@ El commit `5154f45b` ("chore(wip): keep the uncommitted work found at start", 9 
 
 - global_gate: none
 
-### S1 — S1
+### S1 — La politica vuelve y un gate la impide volver a revertirse
 - **Status**: pending
-- **DependsOn**: [S2]
 - **Files**: `delendai.config.json`, `CONTRIBUTING.md`, `package.json`, `scripts/gates/lint-integration-policy.script.ts`, `tests/scripts-gates/integration-policy.spec.ts`
 - **Gate**: lint
-- **Decisions**: Las tres politicas vuelven a lo que `x00082` fijo y lo que `CONTRIBUTING.md` documenta. `requireLatestIntegration` vuelve a `true`: una entrega se valida contra la integracion actual, y con cuatro agentes concurrentes la revalidacion la hace el runtime. `releaseRequiredApprovals` vuelve a `1`: una release la aprueba alguien que no la escribio. `deleteMergedWorkRef` vuelve a `true`: en este repo una unidad publica una propuesta entera, de modo que borrar la rama al integrar no deja slice sin publicar — es la razon que `x00082` escribio y que la politica del runtime, pensada para otros repositorios, no contempla. El gate compara la configuracion con el documento, y el valor esperado vive en el gate: un documento que se corrige a si mismo no puede servir de referencia.
+- **Decisions**: Las tres politicas vuelven a lo que `x00082` fijo y lo que `CONTRIBUTING.md` documenta. `requireLatestIntegration` vuelve a `true`: una entrega se valida contra la integracion actual, y con cuatro agentes concurrentes la revalidacion la hace el runtime. `releaseRequiredApprovals` vuelve a `1`: una release la aprueba alguien que no la escribio. `deleteMergedWorkRef` vuelve a `true`: en este repo una unidad publica una propuesta entera, de modo que borrar la rama al integrar no deja slice sin publicar — es la razon que `x00082` escribio y que la politica del runtime, pensada para otros repositorios, no contempla. El gate compara la configuracion con el documento, y el valor esperado vive en el gate: un documento que se corrige a si mismo no puede servir de referencia. El gate, sus pruebas y el cableado de `package.json` van en el mismo slice que los valores porque no tienen sentido por separado: un gate que compara contra un documento que no dice nada falla al entrar, y una politica sin gate se revierte otra vez sin que nadie lo diga.
 - acceptance:
   - ""`bun -e 'const c = await Bun.file(\"delendai.config.json\").json(); console.log(c.development.integration.requireLatestIntegration, c.development.integration.releaseRequiredApprovals, c.development.integration.deleteMergedWorkRef)'` imprime `true 1 true`.""
   - ""`grep -n 'deleteMergedWorkRef' CONTRIBUTING.md` nombra un valor y el gate `lint:integration-policy` comprueba que es el mismo que el de `delendai.config.json`.""
-  - ""`bun run lint:work-refs` sale 0 y sigue diciendo que ningun resto de trabajo ya integrado se queda.""
-
-### S2 — S2
-- **Status**: pending
-- **Files**: `new:scripts/gates/lint-integration-policy.script.ts`, `new:tests/scripts-gates/integration-policy.spec.ts`
-- **Gate**: lint
-- **Decisions**: Un gate que compare la politica de `delendai.config.json` con la que `CONTRIBUTING.md` documenta. Asi un commit sin titular —o cualquiera— no puede volver a apartar la configuracion del documento sin que el lint lo diga. El gate falla nombrando el valor que espera y el que encuentra.
-- acceptance:
   - ""En `tests/scripts-gates/integration-policy.spec.ts`, un caso cambia en memoria `deleteMergedWorkRef` a false y el gate falla nombrando el valor esperado y el encontrado.""
   - ""En `tests/scripts-gates/integration-policy.spec.ts`, un caso cambia en memoria `releaseRequiredApprovals` a 0 y el gate falla nombrando el valor esperado y el encontrado.""
   - ""`bun run lint` incluye el gate nuevo y sale 0 con la configuracion actual.""
+  - ""`bun run lint:work-refs` sale 0 y sigue diciendo que ningun resto de trabajo ya integrado se queda.""
 
 ## acceptance
 
-- "`bun -e 'const c = await Bun.file(\"delendai.config.json\").json(); console.log(c.development.integration.requireLatestIntegration, c.development.integration.releaseRequiredApprovals, c.development.integration.deleteMergedWorkRef)'` imprime `true 1 true`."
+- "`bun -e 'const c = await Bun.file("delendai.config.json").json(); console.log(c.development.integration.requireLatestIntegration, c.development.integration.releaseRequiredApprovals, c.development.integration.deleteMergedWorkRef)'` imprime `true 1 true`."
 - "`grep -n 'deleteMergedWorkRef' CONTRIBUTING.md` nombra un valor y el gate `lint:integration-policy` comprueba que es el mismo que el de `delendai.config.json`."
-- "`bun run lint:work-refs` sale 0 y sigue diciendo que ningun resto de trabajo ya integrado se queda."
 - "En `tests/scripts-gates/integration-policy.spec.ts`, un caso cambia en memoria `deleteMergedWorkRef` a false y el gate falla nombrando el valor esperado y el encontrado."
 - "En `tests/scripts-gates/integration-policy.spec.ts`, un caso cambia en memoria `releaseRequiredApprovals` a 0 y el gate falla nombrando el valor esperado y el encontrado."
 - "`bun run lint` incluye el gate nuevo y sale 0 con la configuracion actual."
+- "`bun run lint:work-refs` sale 0 y sigue diciendo que ningun resto de trabajo ya integrado se queda."
 
 ## Ledger
 
