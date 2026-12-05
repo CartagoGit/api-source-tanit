@@ -83,6 +83,14 @@ export interface IPushArtifactsRequest {
    * explicit link.
    */
   readonly environmentLinks?: ReadonlyArray<IPostmanEnvironmentLink> | undefined;
+  /**
+   * The project root, when the caller knows it.
+   *
+   * The bindings this project already has with Postman are remembered
+   * there, and a push that does not know the project cannot remember
+   * what it learns.
+   */
+  readonly projectRoot?: string | undefined;
   /** The account, when the caller already signed in. */
   readonly verifiedUser?: string | undefined;
   /** Called with the raw error, for the human's trace. */

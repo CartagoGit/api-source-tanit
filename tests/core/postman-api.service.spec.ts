@@ -318,6 +318,28 @@ describe("pushEnvironment", () => {
     ).rejects.toMatchObject({ status: 409 });
     expect(calls.some(({ method }) => method !== "GET")).toBe(false);
   });
+
+  /**
+   * Two backends in one workspace, both with an environment called
+   * `Local`: one is this project's and the other is somebody else's.
+   * The one this project owns is updated and the other is left alone,
+   * even though the names are the same.
+   */
+  test("updates its own environment and leaves the homonymous one of another backend alone", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments?workspace=team-a": {
+        environments: [
+          { uid: "7-ours", id: "env-owned", name: "Local" },
+          { uid: "7-theirs", id: "env-other", name: "Local" },
+        ],
+      },
+    });
+    const result = await pushEnvironment(owned, { ...options(impl), workspaceId: "team-a" });
+    expect(result).toMatchObject({ action: "updated", uid: "7-ours" });
+    const writes = calls.filter(({ method }) => method === "PUT");
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.url).toMatch(/\/environments\/7-ours$/);
+  });
 });
 
 describe("errors", () => {

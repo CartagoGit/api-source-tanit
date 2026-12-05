@@ -111,6 +111,7 @@ export async function runPush(
   } catch (err) {
     const failure = describePushFailure(err);
     console.error(`✗ ${failure.reason}`);
+    if (failure.nextAction) console.error(`  ${failure.nextAction}`);
     // The detail goes to the person who ran the command, and only to
     // them: it can carry the request, and with it the key.
     if (err instanceof PostmanApiError && err.detail) console.error(`  ${err.detail}`);
@@ -166,6 +167,7 @@ export async function runPush(
     config: result.config,
     options,
     withEnvironments,
+    projectRoot: root,
     ...(environmentLinks.length > 0 ? { environmentLinks } : {}),
     verifiedUser: usuario,
     onApiError: (err) => {
@@ -175,6 +177,10 @@ export async function runPush(
 
   if (pushed.error) {
     console.error(`✗ ${pushed.error.reason}`);
+    // The reason says what happened; the action says what to do about
+    // it. Printing only the first leaves the reader with a refusal and
+    // no way out of it.
+    if (pushed.error.nextAction) console.error(`  ${pushed.error.nextAction}`);
     return {
       code: 1,
       user: pushed.user,

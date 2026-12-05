@@ -6,6 +6,9 @@ node_modules/
 # mundo, y escribir ahi mezclaba nuestra salida con la de quien usa la
 # herramienta.
 tanit/
+# Estado local del proyecto: los vinculos con los entornos de Postman
+# pertenecen a una cuenta y a un workspace, asi que no se versionan.
+.tanit/
 /build/
 
 *.log

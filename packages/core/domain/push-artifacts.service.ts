@@ -23,6 +23,11 @@ import {
   pushEnvironment,
   verifyApiKey,
 } from "./postman-api.service.js";
+import {
+  bindingsFor,
+  readBindings,
+  rememberBinding,
+} from "./postman-bindings.service.js";
 import type {
   IPushArtifactsRequest,
   IPushArtifactsResult,
@@ -92,12 +97,25 @@ export async function pushProjectArtifacts(
         [...(config.environments ?? defaultEnvironments(config.baseUrl))],
         collection.info._postman_id ?? "",
       );
+      // What this project is already bound to in this workspace. The
+      // link the caller passes wins: it is the explicit statement, and
+      // the remembered one is what the last push learned.
+      const remembered = request.projectRoot === undefined
+        ? []
+        : bindingsFor(await readBindings(request.projectRoot), options.workspaceId);
       for (const environment of built) {
-        const pushedEnvironment = await pushEnvironment(
-          environment,
-          options,
-          request.environmentLinks?.find((link) => link.name === environment.name),
-        );
+        const link =
+          request.environmentLinks?.find((candidate) => candidate.name === environment.name) ??
+          remembered.find((candidate) => candidate.name === environment.name);
+        const pushedEnvironment = await pushEnvironment(environment, options, link);
+        if (request.projectRoot !== undefined) {
+          await rememberBinding(
+            request.projectRoot,
+            options.workspaceId,
+            environment.name,
+            pushedEnvironment.uid,
+          );
+        }
         environments.push({
           action: pushedEnvironment.action,
           uid: pushedEnvironment.uid,
