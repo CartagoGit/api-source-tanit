@@ -2,16 +2,16 @@
 id: x00144
 title: "El documento OpenAPI dice la verdad sobre las operaciones, los esquemas y las respuestas"
 kind: fix
-status: in-progress
+status: review
 type: proposal
 track: general
 date: 2026-12-05
 delendai-version: 0.3.0
 createdAt: 2026-12-05T17:05:14.666Z
-last-transition-id: 57c25820-2b49-495d-a7e4-2bcb8afd1d82
-last-correlation-id: 57c25820-2b49-495d-a7e4-2bcb8afd1d82
-last-transition-from: ready
-last-transition-at: 2026-12-05T17:36:22.115Z
+last-transition-id: bb161139-7038-473b-bb34-4fe4a8882556
+last-correlation-id: bb161139-7038-473b-bb34-4fe4a8882556
+last-transition-from: in-progress
+last-transition-at: 2026-12-05T18:06:38.048Z
 ---
 
 # x00144 — El documento OpenAPI dice la verdad sobre las operaciones, los esquemas y las respuestas
@@ -47,7 +47,7 @@ Los cinco son el mismo fallo de fondo: el documento afirma mas de lo que ha obse
 - global_gate: none
 
 ### S1 — S1
-- **Status**: pending
+- **Status**: review
 - **Files**: `packages/core/exporters/openapi.exporter.ts`, `tests/core/exporters/openapi.spec.ts`, `docs/delendai/proposals/ready/fixes/x00144-el-documento-openapi-dice-la-verdad-sobre-las-operaciones-los-esquemas-y-las-respuestas.md`
 - **Gate**: none
 - **Decisions**: Los cinco defectos se corrigen en el mismo fichero, asi que son un slice: los ficheros de un slice son disjuntos de los de los demas. El identificador de una operacion lleva un sufijo derivado del nombre de la operacion cuando dos rutas se normalizan igual, para que no cambie al insertar otra operacion delante. Un nombre de esquema ocupado por otra forma no se reutiliza: el segundo lleva un nombre propio y su $ref se escribe con ese nombre. Una tupla sale con minItems y maxItems iguales al numero de posiciones. Una union sale con anyOf. Un endpoint sin respuestas inferidas sale con default, que es la unica forma que OpenAPI 3.1 ofrece para decir que no se ha observado ninguna.
@@ -59,6 +59,9 @@ Los cinco son el mismo fallo de fondo: el documento afirma mas de lo que ha obse
   - "tests/core/exporters/openapi.spec.ts: un caso con una tupla de dos posiciones sale con minItems 2 y maxItems 2."
   - "tests/core/exporters/openapi.spec.ts: un caso con una union sale con anyOf y una interseccion con allOf."
   - "tests/core/exporters/openapi.spec.ts: un caso sin respuestas inferidas sale sin responses.200."
+- shipped-in: `eb8c35cbfb12`
+- review-state: in_review
+- review-implementer: minimax-m3.1-flash
 
 ## acceptance
 
@@ -73,4 +76,4 @@ Los cinco son el mismo fallo de fondo: el documento afirma mas de lo que ha obse
 ## Ledger
 
 Contributions to the proposal as a whole, one record per line.
-- ledger: {"activeMs":256110,"agent":"minimax-m3.1-flash","at":"2026-12-05T17:05:23.110Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3.1-flash/create/x00144-all-g1/openapi-fidelity","wallMs":2759000}
+- ledger: {"activeMs":256110,"agent":"minimax-m3.1-flash","at":"2026-12-05T17:05:23.110Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3.1-flash/create/x00144-all-g1/openapi-fidelity","wallMs":3419000}
