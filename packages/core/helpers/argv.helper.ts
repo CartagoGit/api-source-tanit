@@ -97,12 +97,34 @@ export function readBooleanFlags<T extends Record<string, string>>(
 /**
  * Parse a `--flag a,b,c` style comma-separated list. Returns an empty
  * array when the flag is absent.
+ *
+ * **Every occurrence counts.** A list flag that is written twice is two
+ * halves of the same list, not one half of it and a silent remainder:
+ * `--environment-link Local=1 --environment-link Dev=2` says two links,
+ * and reading only the first one left the second in the dark — the push
+ * failed on an environment the user *had* linked, and the message told
+ * them to write the same flag again. Both spellings work (`--flag v` and
+ * `--flag=v`), and a value may itself be a comma-separated list.
  */
 export function readFlagList(
   argv: ReadonlyArray<string>,
   name: string,
 ): string[] {
-  const value = readFlag(argv, name);
-  if (!value) return [];
-  return value.split(",").map((s) => s.trim()).filter(Boolean);
+  const values: string[] = [];
+  for (let index = 0; index < argv.length; index += 1) {
+    const argument = argv[index];
+    if (argument === undefined) continue;
+    if (argument === name) {
+      // `--output-dir --json` is not a value: it is the next flag.
+      const next = argv[index + 1];
+      if (next !== undefined && !next.startsWith("--")) values.push(next);
+      continue;
+    }
+    const prefix = `${name}=`;
+    if (argument.startsWith(prefix)) values.push(argument.slice(prefix.length));
+  }
+  return values
+    .flatMap((value) => value.split(","))
+    .map((entry) => entry.trim())
+    .filter(Boolean);
 }
