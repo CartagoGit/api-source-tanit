@@ -2558,6 +2558,14 @@ export function readFlagList( argv: ReadonlyArray<string>, name: string, ): stri
 Parse a `--flag a,b,c` style comma-separated list. Returns an empty
 array when the flag is absent.
 
+**Every occurrence counts.** A list flag that is written twice is two
+halves of the same list, not one half of it and a silent remainder:
+`--environment-link Local=1 --environment-link Dev=2` says two links,
+and reading only the first one left the second in the dark — the push
+failed on an environment the user *had* linked, and the message told
+them to write the same flag again. Both spellings work (`--flag v` and
+`--flag=v`), and a value may itself be a comma-separated list.
+
 ### `packages/core/helpers/atomic-write.helper.ts`
 
 Write a whole file, or don't write it at all.
