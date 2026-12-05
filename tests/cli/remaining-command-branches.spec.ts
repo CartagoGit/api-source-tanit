@@ -276,6 +276,74 @@ describe("push — successful upload branches", () => {
   });
 
   /**
+   * The remedy the error used to offer named the **remote** name, and
+   * the link is matched by the **local** one: following it changed
+   * nothing and the push failed again on the same environment. The
+   * link a user writes is the local name with the UID, and it has to
+   * work when the environment was renamed in Postman.
+   *
+   * This is the test the auditor asked for: the CLI is run with
+   * exactly the binding the user would write, against a remote whose
+   * name is not the local one.
+   */
+  test("the binding a user writes works against a renamed environment", async () => {
+    const root = await generatedProject("push-renamed-environment");
+    const remote = vi.fn(postmanFetch({
+      environments: {
+        status: 200,
+        body: {
+          environments: [
+            { uid: "uid-local", id: "postman-own-local", name: "Development" },
+          ],
+          environment: { uid: "uid-local" },
+        },
+      },
+    }));
+    vi.stubGlobal("fetch", remote);
+
+    const outcome = await runPush([
+      "--project-root", root, "--api-key", "pmak-coverage", "--workspace", "team",
+      "--environment-link=Local=uid-local",
+    ]);
+    expect(outcome.code).toBe(0);
+    // The environment that was really touched is the one that is
+    // reported: the reader has to know which one it was.
+    expect(outcome.environments[0]).toMatchObject({
+      action: "updated",
+      uid: "uid-local",
+      name: "Development",
+    });
+    const writes = remote.mock.calls.filter(([input, init]) =>
+      String(input).includes("/environments/") && init?.method === "PUT");
+    expect(writes).toHaveLength(1);
+  });
+
+  /**
+   * Two different UIDs for the same environment are a contradiction
+   * about a remote write: the reader cannot know which one they meant,
+   * and the other one would be silently ignored.
+   */
+  test("refuses two different UIDs for the same environment", async () => {
+    const root = await generatedProject("push-contradictory-links");
+    const remote = vi.fn(postmanFetch({}));
+    vi.stubGlobal("fetch", remote);
+
+    const outcome = await runPush([
+      "--project-root", root, "--api-key", "pmak-coverage", "--workspace", "team",
+      "--environment-link=Local=uid-one",
+      "--environment-link=Local=uid-two",
+    ]);
+    expect(outcome.code).toBe(1);
+    expect(outcome.error?.reason).toContain("uid-one");
+    expect(outcome.error?.reason).toContain("uid-two");
+    // Nothing was uploaded: the contradiction is caught before the
+    // first write.
+    expect(
+      remote.mock.calls.filter(([, init]) => init?.method === "PUT" || init?.method === "POST"),
+    ).toHaveLength(0);
+  });
+
+  /**
    * The help promises that the flag can be repeated, so it has to be.
    * Reading only the first occurrence left the second in the dark: the
    * push failed on an environment the user *had* linked, and the
