@@ -2,12 +2,16 @@
 id: r-200d4db4
 title: "Dejar de configurar el runtime de DelendAI desde Tanit"
 kind: refactor
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-05
 delendai-version: 0.3.0
 createdAt: 2026-12-05T02:50:58.662Z
+last-transition-id: c0cd6e90-7f06-4322-b2ba-1a31c9a97c31
+last-correlation-id: c0cd6e90-7f06-4322-b2ba-1a31c9a97c31
+last-transition-from: ready
+last-transition-at: 2026-12-05T10:27:31.677Z
 ---
 
 # r-200d4db4 — Dejar de configurar el runtime de DelendAI desde Tanit

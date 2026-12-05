@@ -62,9 +62,13 @@ function jsonResponse(status: number, body: unknown): ITestFetchResponse {
 function postmanFetch(overrides: {
   readonly me?: { status: number; body: unknown };
   readonly collections?: { status: number; body: unknown };
-  readonly environments?: { status: number; body: unknown };
+  readonly environments?: {
+    readonly status: number;
+    /** A body, or a factory that answers with the one the call deserves. */
+    readonly body: unknown | ((init?: { method?: string; body?: string }) => unknown);
+  };
 }): (input: string | URL, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<ITestFetchResponse> {
-  return (async (input: string | URL, _init?: { method?: string; headers?: Record<string, string>; body?: string }) => {
+  return (async (input: string | URL, init?: { method?: string; headers?: Record<string, string>; body?: string }) => {
     const pathname = new URL(String(input)).pathname;
     if (pathname === "/me") {
       return jsonResponse(overrides.me?.status ?? 200, overrides.me?.body ?? {
@@ -82,11 +86,16 @@ function postmanFetch(overrides: {
       return jsonResponse(200, { collection: { uid: "existing-collection" } });
     }
     if (pathname === "/environments") {
-      const body = overrides.environments?.body ?? {
-        environments: [],
-        environment: { uid: "environment-uid" },
-      };
+      const body = typeof overrides.environments?.body === "function"
+        ? overrides.environments.body(init)
+        : overrides.environments?.body ?? {
+          environments: [],
+          environment: { uid: "environment-uid" },
+        };
       return jsonResponse(overrides.environments?.status ?? 200, body);
+    }
+    if (pathname.startsWith("/environments/")) {
+      return jsonResponse(200, { environment: { uid: "existing-environment" } });
     }
     return jsonResponse(404, { error: "not found" });
   }) as typeof fetch;
@@ -185,6 +194,114 @@ describe("push — successful upload branches", () => {
     const writes = remote.mock.calls.filter(([, init]) => init?.method === "PUT" || init?.method === "POST");
     expect(writes).toHaveLength(1);
     expect(writes[0]?.[1]).toMatchObject({ method: "POST", body: expect.stringContaining(selected._postman_id) });
+  });
+
+  /**
+   * A name is not an authorization. The workspace already holds an
+   * environment called `Local` that carries no proof of belonging to
+   * this project — another project's, or one made by hand — and writing
+   * over it would replace its variables.
+   */
+  test("refuses an environment that only matches by name, and writes it once it is linked", async () => {
+    const root = await generatedProject("push-environment-link");
+    const remote = vi.fn(postmanFetch({
+      environments: {
+        status: 200,
+        body: {
+          environments: [{ uid: "manual-environment", id: "manual-id", name: "Local" }],
+          environment: { uid: "environment-uid" },
+        },
+      },
+    }));
+    vi.stubGlobal("fetch", remote);
+
+    const refused = await runPush([
+      "--project-root", root, "--api-key", "pmak-coverage", "--workspace", "team",
+    ]);
+    expect(refused.code).toBe(1);
+    expect(refused.error?.reason).toContain("nothing binds it to this project");
+    // Nothing was written to the environment that belongs to somebody else.
+    expect(
+      remote.mock.calls.filter(([input, init]) =>
+        String(input).includes("/environments/") && init?.method === "PUT"),
+    ).toHaveLength(0);
+
+    const linked = await runPush([
+      "--project-root", root, "--api-key", "pmak-coverage", "--workspace", "team",
+      "--environment-link=Local=manual-environment",
+    ]);
+    expect(linked.code).toBe(0);
+    expect(linked.environments[0]).toMatchObject({ action: "updated", uid: "manual-environment" });
+  });
+
+  /**
+   * Postman does not promise that it keeps the id Tanit derives for an
+   * environment it creates. The binding is remembered for that reason,
+   * and the second push has to work because of the memory, not because
+   * the id survived.
+   */
+  test("remembers the binding so the next push updates without being told again", async () => {
+    const root = await generatedProject("push-remembered-binding");
+    /** Postman answers with a UID of its own for each environment it creates. */
+    const created = (init?: { method?: string; body?: string }) => {
+      const sent = init?.body ? JSON.parse(init.body) as { environment?: { name?: string } } : {};
+      const name = sent.environment?.name ?? "";
+      return { environments: [], environment: { uid: `uid-${name.toLowerCase()}` } };
+    };
+    vi.stubGlobal("fetch", postmanFetch({ environments: { status: 200, body: created } }));
+    const first = await runPush([
+      "--project-root", root, "--api-key", "pmak-coverage", "--workspace", "team",
+    ]);
+    expect(first.code).toBe(0);
+    expect(first.environments[0]).toMatchObject({ action: "created", uid: "uid-local" });
+
+    // Postman kept its own id, not the one Tanit derived: the round trip
+    // does not preserve it, which is exactly what the memory is for.
+    const remote = ["Local", "Dev", "Staging", "Production"].map((name) => ({
+      uid: `uid-${name.toLowerCase()}`,
+      id: `postman-own-${name.toLowerCase()}`,
+      name,
+    }));
+    vi.stubGlobal("fetch", postmanFetch({
+      environments: {
+        status: 200,
+        body: { environments: remote, environment: { uid: "uid-local" } },
+      },
+    }));
+    const second = await runPush([
+      "--project-root", root, "--api-key", "pmak-coverage", "--workspace", "team",
+    ]);
+    expect(second.code).toBe(0);
+    expect(second.environments[0]).toMatchObject({ action: "updated", uid: "uid-local" });
+  });
+
+  /**
+   * The reason says what happened; the action says what to do about it.
+   * Printing only the first leaves the reader with a refusal and no way
+   * out of it.
+   */
+  test("prints the action that follows a refusal", async () => {
+    const root = await generatedProject("push-refusal-action");
+    vi.stubGlobal("fetch", postmanFetch({
+      environments: {
+        status: 200,
+        body: { environments: [{ uid: "manual-environment", id: "manual-id", name: "Local" }] },
+      },
+    }));
+    const errors: string[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((line: unknown) => {
+      errors.push(String(line));
+    });
+    try {
+      await runPush([
+        "--project-root", root, "--api-key", "pmak-coverage", "--workspace", "team",
+      ]);
+    } finally {
+      spy.mockRestore();
+    }
+    const printed = errors.join("\n");
+    expect(printed).toContain("nothing binds it to this project");
+    expect(printed).toContain("--environment-link=Local=");
   });
 
   test("keeps a legacy ID set in the config when exporting and pushing", async () => {

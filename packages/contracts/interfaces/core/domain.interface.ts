@@ -71,6 +71,47 @@ export interface IPostmanEnvironmentPayload {
   readonly values: ReadonlyArray<Record<string, unknown>>;
 }
 
+/**
+ * The Postman environment that belongs to this project, named by the UID
+ * Postman gave it.
+ *
+ * An environment created through the API keeps the id Tanit derived for
+ * it, and that id says which project it belongs to. Postman does not
+ * promise that, though, so an environment that already existed under the
+ * same name — another project's, or one made by hand — carries no such
+ * proof. Writing to it would replace its variables with this project's,
+ * which is exactly what nobody asked for.
+ *
+ * A link is the explicit statement that one of them is this project's:
+ * the name Tanit builds and the UID Postman assigned. It is checked
+ * against the workspace before anything is written, and a link that does
+ * not hold there is refused rather than used.
+ */
+export interface IPostmanEnvironmentLink {
+  /** The environment's name, as Tanit builds it. */
+  readonly name: string;
+  /** The UID Postman assigned to it (`<userId>-<uuid>`). */
+  readonly uid: string;
+  /**
+   * The binding is what the last push learned, not what the user just
+   * stated.
+   *
+   * A stated binding that does not hold is a refusal: the user said
+   * "this environment is mine" and the workspace says otherwise. A
+   * remembered one that does not hold means the environment is gone, and
+   * creating it again is what the project wants.
+   */
+  readonly remembered?: boolean;
+}
+
+/**
+ * The Postman environments a project is bound to, per workspace.
+ *
+ * The workspace key is the one the push used; the empty string is the
+ * account's default workspace.
+ */
+export type IPostmanEnvironmentBindings = Record<string, Record<string, string>>;
+
 /** Result of uploading an artifact. */
 export interface IPushResult {
   /** `"created"` if it did not exist, `"updated"` if it was overwritten. */

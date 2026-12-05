@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 488 símbolos en 196 módulos.
+> 491 símbolos en 197 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -1994,14 +1994,72 @@ already exists; otherwise, creates it.
 #### `pushEnvironment`
 
 ```ts
-export async function pushEnvironment( environment: IPostmanEnvironmentPayload, options: IPostmanApiOptions, ): Promise<IPushResult>
+export async function pushEnvironment( environment: IPostmanEnvironmentPayload, options: IPostmanApiOptions, link?: IPostmanEnvironmentLink, ): Promise<IPushResult>
 ```
+
+Uploads an environment: updates the one this project owns, creates the
+first one, and refuses to touch anybody else's.
+
+## Why a name is not enough
+
+The environment used to be found by name, and a unique match was taken
+as permission to overwrite it. Two projects in one workspace, or a
+workspace where somebody created the environment by hand, share names
+like `Local` and `Dev`; the `PUT` that follows replaces every variable
+of a record that belongs to somebody else. A name says what an
+environment is called, not whose it is.
+
+So the environment this project created is found by the id Tanit
+derived for it — the same way collections are found — and the only
+other way to write over an existing one is an explicit link, checked
+against the workspace before anything is sent.
 
 #### `verifyApiKey`
 
 ```ts
 export async function verifyApiKey( options: IPostmanApiOptions, ): Promise<
 ```
+
+### `packages/core/domain/postman-bindings.service.ts`
+
+The Postman environments this project is bound to, remembered per workspace.
+
+#### `readBindings`
+
+```ts
+export const readBindings = async (projectRoot: string): Promise<IPostmanEnvironmentBindings> =>
+```
+
+The bindings this project remembers, or none at all.
+
+A file that is not there, is not JSON, or has another shape means
+"nothing is bound yet": that is a state a project starts in, not a
+failure.
+
+#### `bindingsFor`
+
+```ts
+export const bindingsFor = ( bindings: IPostmanEnvironmentBindings, workspaceId: string | undefined, ): IPostmanEnvironmentLink[] =>
+```
+
+The bindings of one workspace, as the links the push understands.
+
+A workspace that was never pushed to has no entry and yields no
+links, which is what makes the first push create the environments
+instead of looking for them.
+
+#### `rememberBinding`
+
+```ts
+export const rememberBinding = async ( projectRoot: string, workspaceId: string | undefined, name: string, uid: string, ): Promise<void> =>
+```
+
+Remembers that an environment of this project is the one Postman gave
+this UID.
+
+The write is atomic — a temporary file and a rename — so a reader
+never sees half a file, and best-effort: a project whose disk says
+no still pushes.
 
 ### `packages/core/domain/postman-method.helper.ts`
 

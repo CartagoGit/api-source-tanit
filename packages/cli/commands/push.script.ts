@@ -14,12 +14,13 @@ import { resolveProjectContext } from "../../core/discovery/project-context.serv
 import { generateWithAllFrameworks } from "../../frameworks/index.js";
 import { PostmanApiError, verifyApiKey } from "../../core/domain/postman-api.service.js";
 import { describePushFailure, pushProjectArtifacts } from "../../core/domain/push-artifacts.service.js";
-import { readFlag } from "../../core/helpers/argv.helper.js";
+import { readFlag, readFlagList } from "../../core/helpers/argv.helper.js";
 import type {
   IPushFailure,
   IPushOutcome,
 } from "../../contracts/interfaces/cli/push-outcome.interface.js";
 import type { IProjectContext } from "../../contracts/interfaces/core/project-context.interface.js";
+import type { IPostmanEnvironmentLink } from "../../contracts/interfaces/core/domain.interface.js";
 
 /** What is returned when nothing has been uploaded yet. */
 function sinSubir(code: number, error: IPushFailure | null): IPushOutcome {
@@ -32,6 +33,38 @@ function sinSubir(code: number, error: IPushFailure | null): IPushOutcome {
     environments: [],
     error,
   };
+}
+
+/**
+ * The Postman environments the user binds to this project.
+ *
+ * `--environment-link=Local=12345-uuid` says that the environment Postman
+ * gave that UID is the one this project calls `Local`. Several links
+ * are separated by commas.
+ *
+ * The link exists because an environment that already existed under
+ * the same name belongs to somebody else until somebody says otherwise:
+ * without it, the upload refuses rather than replacing its variables.
+ *
+ * An entry that is not a `name=uid` pair is said out loud: a link that
+ * is ignored without a word leaves the reader with a refusal and no
+ * idea that they wrote the flag wrong.
+ */
+function readEnvironmentLinks(argv: ReadonlyArray<string>): IPostmanEnvironmentLink[] {
+  const links: IPostmanEnvironmentLink[] = [];
+  for (const entry of readFlagList(argv, "--environment-link")) {
+    const separator = entry.indexOf("=");
+    const name = separator === -1 ? "" : entry.slice(0, separator).trim();
+    const uid = separator === -1 ? "" : entry.slice(separator + 1).trim();
+    if (name === "" || uid === "") {
+      console.error(
+        `  Ignoring --environment-link="${entry}": it is not a <name>=<uid> pair.`,
+      );
+      continue;
+    }
+    links.push({ name, uid });
+  }
+  return links;
 }
 
 /**
@@ -66,6 +99,7 @@ export async function runPush(
   const workspaceId = readFlag(argv, "--workspace") ?? undefined;
   const withEnvironments = !argv.includes("--no-environments");
   const options = { apiKey, workspaceId };
+  const environmentLinks = readEnvironmentLinks(argv);
 
   // `push` **did not read `--project-root`**: it only used the singleton,
   // so passing the flag did nothing. It now resolves like the rest.
@@ -87,6 +121,7 @@ export async function runPush(
   } catch (err) {
     const failure = describePushFailure(err);
     console.error(`✗ ${failure.reason}`);
+    if (failure.nextAction) console.error(`  ${failure.nextAction}`);
     // The detail goes to the person who ran the command, and only to
     // them: it can carry the request, and with it the key.
     if (err instanceof PostmanApiError && err.detail) console.error(`  ${err.detail}`);
@@ -142,6 +177,8 @@ export async function runPush(
     config: result.config,
     options,
     withEnvironments,
+    projectRoot: root,
+    ...(environmentLinks.length > 0 ? { environmentLinks } : {}),
     verifiedUser: usuario,
     onApiError: (err) => {
       if (err instanceof PostmanApiError && err.detail) console.error(`  ${err.detail}`);
@@ -150,6 +187,10 @@ export async function runPush(
 
   if (pushed.error) {
     console.error(`✗ ${pushed.error.reason}`);
+    // The reason says what happened; the action says what to do about
+    // it. Printing only the first leaves the reader with a refusal and
+    // no way out of it.
+    if (pushed.error.nextAction) console.error(`  ${pushed.error.nextAction}`);
     return {
       code: 1,
       user: pushed.user,

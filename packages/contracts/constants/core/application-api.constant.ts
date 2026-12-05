@@ -217,6 +217,23 @@ export const PushInputSchema = z.object({
   workspaceId: z.string().min(1).optional(),
   /** Upload the environments too. `true` unless somebody says otherwise. */
   withEnvironments: z.boolean().optional(),
+  /**
+   * The Postman environments that belong to this project, by name and
+   * UID.
+   *
+   * An environment Tanit created carries its own id and that is enough
+   * to recognize it. One that already existed under the same name
+   * belongs to somebody else until somebody says otherwise, and this is
+   * how they say it.
+   */
+  environmentLinks: z
+    .array(
+      z.object({
+        name: z.string().min(1),
+        uid: z.string().min(1),
+      }),
+    )
+    .optional(),
   /** Say what would happen without doing it. */
   dryRun: z.boolean().optional(),
 });
