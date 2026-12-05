@@ -47,6 +47,7 @@ Tanit guardaba `scripts/integrations/delendai-runtime.sh` mas un pin de commit (
   - ""`bun run lint:docs` sale 0: ningun documento vigente nombra un fichero que ya no existe.""
   - ""`bunx vitest run --project cli tests/scripts-gates/integration-delendai-workflow.spec.ts` pasa: el job del plugin ya no fija ni verifica una version del runtime.""
   - ""`bun run validate` sale 0.""
+- shipped-in: `fae379e27a3c`
 
 ## acceptance
 
