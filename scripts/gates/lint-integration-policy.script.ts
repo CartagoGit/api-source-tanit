@@ -58,10 +58,17 @@ const EXPECTED = {
 /** La clave de la politica y el nombre con que el documento la nombra. */
 const KEYS = Object.keys(EXPECTED) as ReadonlyArray<keyof typeof EXPECTED>;
 
-/** El valor que el documento afirma para una clave, o `undefined`. */
+/**
+ * El valor que el documento afirma para una clave, o `undefined`.
+ *
+ * La clave es cualquier nombre: el gate solo pregunta por las tres
+ * politicas, pero el lector es general — y una prueba tiene que poder
+ * preguntar por una clave que **no** es una politica para comprobar que
+ * no encuentra nada donde no hay nada.
+ */
 export const documentedValue = (
   contributing: string,
-  key: keyof typeof EXPECTED,
+  key: string,
 ): boolean | number | undefined => {
   const line = contributing
     .split("\n")
