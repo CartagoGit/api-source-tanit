@@ -2,16 +2,16 @@
 id: x-98a37e21
 title: "Restaurar la politica de integracion que x00082 fijo y un commit sin titular revertio"
 kind: fix
-status: in-progress
+status: review
 type: proposal
 track: general
 date: 2026-12-05
 delendai-version: 0.3.0
 createdAt: 2026-12-05T10:34:53.889Z
-last-transition-id: 2e2d1fa5-5e3a-488c-ad1a-369e1e22aed4
-last-correlation-id: 2e2d1fa5-5e3a-488c-ad1a-369e1e22aed4
-last-transition-from: ready
-last-transition-at: 2026-12-05T12:01:16.901Z
+last-transition-id: b0912a04-760e-42bb-9b2c-93e73245da46
+last-correlation-id: b0912a04-760e-42bb-9b2c-93e73245da46
+last-transition-from: in-progress
+last-transition-at: 2026-12-05T17:16:30.374Z
 ---
 
 # x-98a37e21 — Restaurar la politica de integracion que x00082 fijo y un commit sin titular revertio
@@ -38,7 +38,7 @@ Lo que ese mismo commit toco **no** se toca aqui. `requireLatestIntegration` y `
 - global_gate: none
 
 ### S1 — La politica vuelve y un gate la impide volver a revertirse
-- **Status**: pending
+- **Status**: review
 - **Files**: `delendai.config.json`, `CONTRIBUTING.md`, `package.json`, `scripts/gates/lint-integration-policy.script.ts`, `tests/scripts-gates/integration-policy.spec.ts`
 - **Gate**: lint
 - **Decisions**: `deleteMergedWorkRef` vuelve a `true`, que es lo que `x00082` fijo y lo que `CONTRIBUTING.md` documenta. El gate compara la configuracion con el documento para **las tres filas que el documento declara** —`mergeMethod`, `linearHistory` y `deleteMergedWorkRef`— y el valor esperado vive en el gate: un documento que se corrige a si mismo no puede servir de referencia. El gate, sus pruebas y el cableado de `package.json` van en el mismo slice que los valores porque no tienen sentido por separado: un gate que compara contra un documento que no dice nada falla al entrar, y una politica sin gate se revierte otra vez sin que nadie lo diga. `requireLatestIntegration` y `releaseRequiredApprovals` quedan fuera a proposito: los deriva el gate de proteccion de ramas de la proteccion viva de GitHub, y este gate compara lo que el documento escribe, no lo que GitHub tiene.
@@ -49,6 +49,10 @@ Lo que ese mismo commit toco **no** se toca aqui. `requireLatestIntegration` y `
   - ""En `tests/scripts-gates/integration-policy.spec.ts`, un caso cambia en memoria `releaseRequiredApprovals` a 0 y el gate **no** lo reporta: esa cifra la vigila el gate de proteccion de ramas, no este.""
   - ""`bun run lint` incluye el gate nuevo y sale 0 con la configuracion actual.""
   - ""`bun run lint:work-refs` sale 0 y sigue diciendo que ningun resto de trabajo ya integrado se queda.""
+- ledger: {"activeMs":816000,"agent":"minimax-m3.1-flash","at":"2026-12-05T17:16:28.397Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3.1-flash/create/x-98a37e21-all-g1/restore-integration-policy","wallMs":21010397}
+- shipped-in: `51e6c30b5759`
+- review-state: in_review
+- review-implementer: minimax-m3.1-flash
 
 ## acceptance
 
