@@ -29,7 +29,7 @@
  * same reason — a project on a read-only disk still pushes, it just
  * has to be told the binding again.
  */
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import { POSTMAN_BINDINGS_PATH } from "../../contracts/constants/core/postman-bindings.constant.js";
@@ -38,6 +38,16 @@ import type {
   IPostmanEnvironmentLink,
 } from "../../contracts/interfaces/core/domain.interface.js";
 import { writeJsonAtomic } from "../helpers/atomic-write.helper.js";
+import { readBoundedText } from "../helpers/read-bounded-text.helper.js";
+
+/**
+ * How big the bindings file may be before it is not read.
+ *
+ * It holds a name and a UID per environment. A megabyte is already far
+ * more than any project needs, and reading it costs memory that the
+ * push would not otherwise use.
+ */
+const MAX_BINDINGS_BYTES = 1024 * 1024;
 
 const isBindings = (value: unknown): value is IPostmanEnvironmentBindings => {
   if (typeof value !== "object" || value === null) return false;
@@ -52,15 +62,20 @@ const isBindings = (value: unknown): value is IPostmanEnvironmentBindings => {
 /**
  * The bindings this project remembers, or none at all.
  *
- * A file that is not there, is not JSON, or has another shape means
- * "nothing is bound yet": that is a state a project starts in, not a
- * failure.
+ * A file that is not there, is not JSON, has another shape, or is
+ * bigger than it should be means "nothing is bound yet": that is a state
+ * a project starts in, not a failure. The size limit is what keeps a
+ * file that grew enormous from taking the memory it would take to read
+ * it — the file holds a few names and UIDs, and nothing else belongs
+ * there.
  */
 export const readBindings = async (projectRoot: string): Promise<IPostmanEnvironmentBindings> => {
   try {
-    const parsed: unknown = JSON.parse(
-      await readFile(join(projectRoot, POSTMAN_BINDINGS_PATH), "utf8"),
+    const { text } = await readBoundedText(
+      join(projectRoot, POSTMAN_BINDINGS_PATH),
+      MAX_BINDINGS_BYTES,
     );
+    const parsed: unknown = JSON.parse(text);
     return isBindings(parsed) ? parsed : {};
   } catch {
     return {};
@@ -73,6 +88,10 @@ export const readBindings = async (projectRoot: string): Promise<IPostmanEnviron
  * A workspace that was never pushed to has no entry and yields no
  * links, which is what makes the first push create the environments
  * instead of looking for them.
+ *
+ * The empty key is the account's personal workspace: it is where a
+ * push without `--workspace` keeps its memory, so that the second push
+ * finds the environments it created.
  */
 export const bindingsFor = (
   bindings: IPostmanEnvironmentBindings,

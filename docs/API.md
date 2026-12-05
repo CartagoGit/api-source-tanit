@@ -2032,9 +2032,12 @@ export const readBindings = async (projectRoot: string): Promise<IPostmanEnviron
 
 The bindings this project remembers, or none at all.
 
-A file that is not there, is not JSON, or has another shape means
-"nothing is bound yet": that is a state a project starts in, not a
-failure.
+A file that is not there, is not JSON, has another shape, or is
+bigger than it should be means "nothing is bound yet": that is a state
+a project starts in, not a failure. The size limit is what keeps a
+file that grew enormous from taking the memory it would take to read
+it — the file holds a few names and UIDs, and nothing else belongs
+there.
 
 #### `bindingsFor`
 
@@ -2047,6 +2050,10 @@ The bindings of one workspace, as the links the push understands.
 A workspace that was never pushed to has no entry and yields no
 links, which is what makes the first push create the environments
 instead of looking for them.
+
+The empty key is the account's personal workspace: it is where a
+push without `--workspace` keeps its memory, so that the second push
+finds the environments it created.
 
 #### `rememberBinding`
 

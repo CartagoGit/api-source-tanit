@@ -2,12 +2,16 @@
 id: x-98a37e21
 title: "Restaurar la politica de integracion que x00082 fijo y un commit sin titular revertio"
 kind: fix
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-05
 delendai-version: 0.3.0
 createdAt: 2026-12-05T10:34:53.889Z
+last-transition-id: 2e2d1fa5-5e3a-488c-ad1a-369e1e22aed4
+last-correlation-id: 2e2d1fa5-5e3a-488c-ad1a-369e1e22aed4
+last-transition-from: ready
+last-transition-at: 2026-12-05T12:01:16.901Z
 ---
 
 # x-98a37e21 — Restaurar la politica de integracion que x00082 fijo y un commit sin titular revertio
