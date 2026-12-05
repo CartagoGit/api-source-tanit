@@ -34,6 +34,7 @@ import type {
   IPushedArtifact,
   IPushFailure,
 } from "../../contracts/interfaces/cli/push-outcome.interface.js";
+import type { IPostmanEnvironmentLink } from "../../contracts/interfaces/core/domain.interface.js";
 
 /**
  * Translates an API failure into something a caller can act on.
@@ -68,6 +69,71 @@ export function describePushFailure(error: unknown): IPushFailure {
  *   that was.
  * @returns What reached Postman, and what did not.
  */
+/**
+ * The bindings this push carries, checked before anything is written.
+ *
+ * A binding says "the environment Tanit builds as `Local` is the one
+ * with this UID". Two of them can contradict each other in two ways,
+ * and both are contradictions about a **remote write**:
+ *
+ *   - Two UIDs for the same environment: the reader cannot know which
+ *     one they meant, and the other would be silently ignored.
+ *   - One UID for two environments: the same remote environment would
+ *     be written twice, and the second write would carry the first
+ *     one's variables away.
+ *
+ * The check lives here, in the core, and not in the CLI: the app and
+ * the desktop go through the Application API, and a decision that only
+ * the command line takes is a decision two of the three consumers do
+ * not take. The CLI still says it out loud first, because a message
+ * before the work is better than a message after it.
+ *
+ * @returns The refusal, or `undefined` when the bindings agree.
+ */
+export function contradictionOf(
+  links: ReadonlyArray<IPostmanEnvironmentLink> | undefined,
+): PostmanApiError | undefined {
+  if (links === undefined || links.length === 0) return undefined;
+  const byName = new Map<string, Set<string>>();
+  const byUid = new Map<string, Set<string>>();
+  for (const link of links) {
+    const uids = byName.get(link.name) ?? new Set<string>();
+    uids.add(link.uid);
+    byName.set(link.name, uids);
+    const names = byUid.get(link.uid) ?? new Set<string>();
+    names.add(link.name);
+    byUid.set(link.uid, names);
+  }
+  const names = [...byName.entries()].filter(([, uids]) => uids.size > 1);
+  if (names.length > 0) {
+    const described = names
+      .map(([name, uids]) => `"${name}" (${[...uids].join(", ")})`)
+      .join(", ");
+    return new PostmanApiError(
+      `--environment-link is given two different UIDs for the same environment: ${described}. ` +
+        "A remote write cannot be ambiguous.",
+      409,
+      undefined,
+      "Say which UID is the right one, once: --environment-link=<name>=<uid>. " +
+        "Nothing was uploaded.",
+    );
+  }
+  const shared = [...byUid.entries()].filter(([, bound]) => bound.size > 1);
+  if (shared.length > 0) {
+    const described = shared
+      .map(([uid, bound]) => `the UID "${uid}" (${[...bound].join(", ")})`)
+      .join(", ");
+    return new PostmanApiError(
+      `--environment-link binds ${described}: the same Postman environment cannot be two ` +
+        "of this project's environments.",
+      409,
+      undefined,
+      "Bind each environment to its own UID, once each. Nothing was uploaded.",
+    );
+  }
+  return undefined;
+}
+
 export async function pushProjectArtifacts(
   request: IPushArtifactsRequest,
 ): Promise<IPushArtifactsResult> {
@@ -82,6 +148,20 @@ export async function pushProjectArtifacts(
       request.onApiError?.(error);
       return { user: null, collection: null, environments: [], error: describePushFailure(error) };
     }
+  }
+
+  // The bindings are checked before the first write, and not only in
+  // the CLI: a contradiction is refused while the remote is still
+  // untouched.
+  const contradiction = contradictionOf(request.environmentLinks);
+  if (contradiction !== undefined) {
+    request.onApiError?.(contradiction);
+    return {
+      user,
+      collection: null,
+      environments: [],
+      error: describePushFailure(contradiction),
+    };
   }
 
   const environments: IPushedArtifact[] = [];

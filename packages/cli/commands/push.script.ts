@@ -13,7 +13,7 @@
 import { resolveProjectContext } from "../../core/discovery/project-context.service.js";
 import { generateWithAllFrameworks } from "../../frameworks/index.js";
 import { PostmanApiError, verifyApiKey } from "../../core/domain/postman-api.service.js";
-import { describePushFailure, pushProjectArtifacts } from "../../core/domain/push-artifacts.service.js";
+import { contradictionOf, describePushFailure, pushProjectArtifacts } from "../../core/domain/push-artifacts.service.js";
 import { readFlag, readFlagList } from "../../core/helpers/argv.helper.js";
 import type {
   IPushFailure,
@@ -73,23 +73,10 @@ function readEnvironmentLinks(argv: ReadonlyArray<string>): {
     }
     links.push({ name, uid });
   }
-  const names = [...new Set(links.map((link) => link.name))];
-  const conflicts = names.filter((name) => {
-    const uids = new Set(links.filter((link) => link.name === name).map((link) => link.uid));
-    return uids.size > 1;
-  });
-  if (conflicts.length === 0) return { links, conflict: undefined };
-  const described = conflicts
-    .map((name) => {
-      const uids = [...new Set(links.filter((link) => link.name === name).map((link) => link.uid))];
-      return `"${name}" (${uids.join(", ")})`;
-    })
-    .join(", ");
+  const contradiction = contradictionOf(links);
   return {
     links,
-    conflict:
-      `--environment-link is given two different UIDs for the same environment: ${described}. ` +
-      "A remote write cannot be ambiguous.",
+    conflict: contradiction === undefined ? undefined : contradiction.message,
   };
 }
 
