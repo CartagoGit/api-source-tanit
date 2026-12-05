@@ -2,13 +2,17 @@
 id: x00143
 title: "Alinear DelendAI estable con el guard y el catálogo de Tanit"
 kind: fix
-status: in-progress
+status: done
 type: proposal
 track: general
 date: 2026-12-04
  f01df2fa9b3c40659bd9916080f7862fb1e625de
 shipped-in:
   - "a842a8e9936bcfed1af1ce93321d9ed9bda5a5f8"
+last-transition-id: 0df6999a-5300-4291-8db5-0dec01e2835a
+last-correlation-id: 0df6999a-5300-4291-8db5-0dec01e2835a
+last-transition-from: review
+last-transition-at: 2026-12-05T02:41:59.362Z
 ---
 
 # x00143 — Alinear DelendAI estable con el guard y el catálogo de Tanit
@@ -49,6 +53,7 @@ El aviso de seguridad que impedia publicar tambien viaja en esta unidad: `bun au
 - review-reviewer: minimax-m3.1-flash-preview
 - review-log: approved by minimax-m3.1-flash-preview — verified at a842a8e9936b, validate exit 0 and tests 23/23 claimed, no recorded run cited; acceptance 7/7: (1) delendai work enter --proposal=x00143 --slice=S1 --agent=minimax-m3.1-flash --print-path sale 0, imprime el worktree de la unidad, no crea ref nueva y el arbol… (2) delendai work status --json la reconoce: aparece en orphans[0].ref con la misma forma que la nueva (wip/<agente>/<kind>/<propuesta>-<slice>-g<generacion>/<tema… (3) lint:work-refs: 4 veredictos (el doctor del runtime), ningun resto de trabajo ya integrado. lint:proposals: OK. En develop, tras el merge, lint:work-refs pasa … (4) git status --porcelain da el mismo md5 antes y despues de dos arranques del CLI estable por stdio, y ambos salen vacios: ninguna escritura. (5) lint:mcp: OK. En develop, tras el merge: lint:mcp — .vscode/mcp.json al dia con .mcp.json (DelendAI:api-source-tanit). El generador escribe el TOML de Codex co… (6) 3 ficheros, 23 tests, exit 0. (7) exit 0, DelendAI 0.3.0. El script ya no escribe delendai.guard.entry a mano: usa delendai guard install, el mecanismo del propio runtime. delendai guard status… — Los dos puntos de la ronda anterior estan resueltos: el guard lo instala el propio runtime (delendai guard install) y ya no se escribe delendai.guard.entry a mano, y CONTRIBUTING.md nombra la identidad vigente (DelendAI:api-source-tanit, subcomando mcp, grant delendai:api-source-tanit/*). La slice aterrizo en develop por el PR #336 (merge a842a8e9), y en develop los dos gates que estaban en rojo —lint:mcp y security:audit— estan en verde. Criterios verificados uno a uno en el worktree de la entrega.
 - review-implementer: minimax-m3.1-flash
+- shipped-in: `a842a8e9936b`
 
 ## acceptance
 
