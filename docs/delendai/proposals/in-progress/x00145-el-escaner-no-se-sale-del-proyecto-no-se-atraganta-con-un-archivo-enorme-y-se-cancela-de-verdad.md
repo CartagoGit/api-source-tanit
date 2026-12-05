@@ -59,9 +59,10 @@ Cancelar no cancela: openSession (packages/core/session/project-session.service.
 - tests/core/fs-walk.helper.spec.ts: un enlace a un directorio de fuera de la raiz no aporta ningun archivo al resultado.
 - tests/core/fs-walk.helper.spec.ts: un enlace a un directorio de dentro de la raiz si aporta sus archivos.
 - tests/core/fs-walk.helper.spec.ts: un enlace roto se ignora, como hasta ahora.
+- tests/core/fs-walk.helper.spec.ts: un archivo por encima del presupuesto no se lee, y la advertencia dice el limite y su tamano.
 - tests/core/session/session-lifecycle.spec.ts: un escaneo cancelado se detiene antes de terminar y no publica un resultado.
 - tests/core/session/session-lifecycle.spec.ts: un escaneo que no se cancela recorre lo mismo que antes.
-- tests/core/session/session-lifecycle.spec.ts: un archivo por encima del presupuesto no se lee y el escaneo sigue con los demas.
+- tests/core/session/session-lifecycle.spec.ts: cancelar una sesion compartida por dos llamadas no cancela el escaneo mientras la otra siga viva.
 
 ## Ledger
 
