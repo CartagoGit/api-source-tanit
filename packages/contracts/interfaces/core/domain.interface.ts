@@ -92,7 +92,25 @@ export interface IPostmanEnvironmentLink {
   readonly name: string;
   /** The UID Postman assigned to it (`<userId>-<uuid>`). */
   readonly uid: string;
+  /**
+   * The binding is what the last push learned, not what the user just
+   * stated.
+   *
+   * A stated binding that does not hold is a refusal: the user said
+   * "this environment is mine" and the workspace says otherwise. A
+   * remembered one that does not hold means the environment is gone, and
+   * creating it again is what the project wants.
+   */
+  readonly remembered?: boolean;
 }
+
+/**
+ * The Postman environments a project is bound to, per workspace.
+ *
+ * The workspace key is the one the push used; the empty string is the
+ * account's default workspace.
+ */
+export type IPostmanEnvironmentBindings = Record<string, Record<string, string>>;
 
 /** Result of uploading an artifact. */
 export interface IPushResult {

@@ -36,6 +36,38 @@ function sinSubir(code: number, error: IPushFailure | null): IPushOutcome {
 }
 
 /**
+ * The Postman environments the user binds to this project.
+ *
+ * `--environment-link=Local=12345-uuid` says that the environment Postman
+ * gave that UID is the one this project calls `Local`. Several links
+ * are separated by commas.
+ *
+ * The link exists because an environment that already existed under
+ * the same name belongs to somebody else until somebody says otherwise:
+ * without it, the upload refuses rather than replacing its variables.
+ *
+ * An entry that is not a `name=uid` pair is said out loud: a link that
+ * is ignored without a word leaves the reader with a refusal and no
+ * idea that they wrote the flag wrong.
+ */
+function readEnvironmentLinks(argv: ReadonlyArray<string>): IPostmanEnvironmentLink[] {
+  const links: IPostmanEnvironmentLink[] = [];
+  for (const entry of readFlagList(argv, "--environment-link")) {
+    const separator = entry.indexOf("=");
+    const name = separator === -1 ? "" : entry.slice(0, separator).trim();
+    const uid = separator === -1 ? "" : entry.slice(separator + 1).trim();
+    if (name === "" || uid === "") {
+      console.error(
+        `  Ignoring --environment-link="${entry}": it is not a <name>=<uid> pair.`,
+      );
+      continue;
+    }
+    links.push({ name, uid });
+  }
+  return links;
+}
+
+/**
  * Uploads the collection and returns **what happened**, printing it
  * along the way.
  *
@@ -46,33 +78,11 @@ function sinSubir(code: number, error: IPushFailure | null): IPushOutcome {
  * happened, and the `generate` tool returned `ok: true` with
  * `collectionPath: "<not detected>"`.
  */
-/**
- * The Postman environments the user binds to this project.
- *
- * `--environment-link=Local=12345-uuid` says that the environment Postman
- * gave that UID is the one this project calls `Local`. Several links
- * are separated by commas.
- *
- * The link exists because an environment that already existed under
- * the same name belongs to somebody else until somebody says otherwise:
- * without it, the upload refuses rather than replacing its variables.
- */
-function readEnvironmentLinks(argv: ReadonlyArray<string>): IPostmanEnvironmentLink[] {
-  return readFlagList(argv, "--environment-link")
-    .map((entry): IPostmanEnvironmentLink | null => {
-      const separator = entry.indexOf("=");
-      if (separator === -1) return null;
-      const name = entry.slice(0, separator).trim();
-      const uid = entry.slice(separator + 1).trim();
-      return name !== "" && uid !== "" ? { name, uid } : null;
-    })
-    .filter((link): link is IPostmanEnvironmentLink => link !== null);
-}
-
 export async function runPush(
   argv: string[] = process.argv.slice(2),
   context?: IProjectContext,
-): Promise<IPushOutcome> {  const apiKey = readFlag(argv, "--api-key") ?? process.env["POSTMAN_API_KEY"] ?? "";
+): Promise<IPushOutcome> {
+  const apiKey = readFlag(argv, "--api-key") ?? process.env["POSTMAN_API_KEY"] ?? "";
   if (!apiKey) {
     console.error("Missing Postman API key.\n");
     console.error("  apisrc push --api-key <key>");

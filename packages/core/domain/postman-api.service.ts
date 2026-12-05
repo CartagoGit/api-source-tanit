@@ -112,7 +112,11 @@ export async function pushEnvironment(
     "environment",
     options,
   );
-  const linked = link === undefined ? null : linkedEnvironment(remote, link, options);
+  // The link is only consulted when the environment is not already
+  // recognised by its own id: an environment this project owns is
+  // updated whatever the memory says about it.
+  const linked =
+    owned === null && link !== undefined ? linkedEnvironment(remote, link, options) : null;
 
   if (owned === null && linked === null && remote.some((item) => item.name === environment.name)) {
     // The name is taken by an environment that carries no proof of
@@ -262,24 +266,36 @@ function linkedEnvironment(
   remote: readonly IRemoteItem[],
   link: IPostmanEnvironmentLink,
   options: IPostmanApiOptions,
-): IRemoteItem {
+): IRemoteItem | null {
   if (!options.workspaceId) {
     throw new PostmanApiError(
       "Select a Postman workspace before updating the existing environment.",
       409,
+      undefined,
+      "Pass --workspace <id> and push again; without a workspace there is no " +
+        "way to tell whose environment it would be.",
     );
   }
   const match = remote.find((item) => item.uid === link.uid);
   if (!match) {
+    if (link.remembered === true) {
+      // The environment this project had is gone. Creating it again is
+      // what the project wants, and it is the only thing left to do.
+      return null;
+    }
     throw new PostmanApiError(
       `The environment bound to "${link.name}" is not in the selected workspace.`,
       409,
+      undefined,
+      "Check the UID, or push without environments.",
     );
   }
   if (match.name !== link.name) {
     throw new PostmanApiError(
       `The environment bound to "${link.name}" is called "${match.name}" in Postman.`,
       409,
+      undefined,
+      "Check the UID, or push without environments.",
     );
   }
   if (typeof match.uid !== "string" || !match.uid.trim()) {

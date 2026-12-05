@@ -32,22 +32,14 @@
 import { mkdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-import type { IPostmanEnvironmentLink } from "../../contracts/interfaces/core/domain.interface.js";
+import { POSTMAN_BINDINGS_PATH } from "../../contracts/constants/core/postman-bindings.constant.js";
+import type {
+  IPostmanEnvironmentBindings,
+  IPostmanEnvironmentLink,
+} from "../../contracts/interfaces/core/domain.interface.js";
 import { writeJsonAtomic } from "../helpers/atomic-write.helper.js";
 
-/** Where the bindings live, inside the project. */
-export const BINDINGS_PATH = ".tanit/postman-bindings.json";
-
-/**
- * The remembered bindings: workspace → environment name → UID.
- *
- * The workspace key is the one the push used, and the empty string is
- * the account's default workspace — which is exactly the one that has
- * no name to tell it apart.
- */
-export type IEnvironmentBindings = Record<string, Record<string, string>>;
-
-const isBindings = (value: unknown): value is IEnvironmentBindings => {
+const isBindings = (value: unknown): value is IPostmanEnvironmentBindings => {
   if (typeof value !== "object" || value === null) return false;
   return Object.values(value).every(
     (workspace) =>
@@ -64,10 +56,10 @@ const isBindings = (value: unknown): value is IEnvironmentBindings => {
  * "nothing is bound yet": that is a state a project starts in, not a
  * failure.
  */
-export const readBindings = async (projectRoot: string): Promise<IEnvironmentBindings> => {
+export const readBindings = async (projectRoot: string): Promise<IPostmanEnvironmentBindings> => {
   try {
     const parsed: unknown = JSON.parse(
-      await readFile(join(projectRoot, BINDINGS_PATH), "utf8"),
+      await readFile(join(projectRoot, POSTMAN_BINDINGS_PATH), "utf8"),
     );
     return isBindings(parsed) ? parsed : {};
   } catch {
@@ -83,7 +75,7 @@ export const readBindings = async (projectRoot: string): Promise<IEnvironmentBin
  * instead of looking for them.
  */
 export const bindingsFor = (
-  bindings: IEnvironmentBindings,
+  bindings: IPostmanEnvironmentBindings,
   workspaceId: string | undefined,
 ): IPostmanEnvironmentLink[] => {
   const workspace = bindings[workspaceId ?? ""] ?? {};
@@ -106,7 +98,7 @@ export const rememberBinding = async (
 ): Promise<void> => {
   if (uid.trim() === "") return;
   try {
-    const path = join(projectRoot, BINDINGS_PATH);
+    const path = join(projectRoot, POSTMAN_BINDINGS_PATH);
     const bindings = await readBindings(projectRoot);
     const workspace = bindings[workspaceId ?? ""] ?? {};
     bindings[workspaceId ?? ""] = { ...workspace, [name]: uid };

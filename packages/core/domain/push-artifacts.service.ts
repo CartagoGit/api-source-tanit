@@ -104,11 +104,17 @@ export async function pushProjectArtifacts(
         ? []
         : bindingsFor(await readBindings(request.projectRoot), options.workspaceId);
       for (const environment of built) {
-        const link =
-          request.environmentLinks?.find((candidate) => candidate.name === environment.name) ??
-          remembered.find((candidate) => candidate.name === environment.name);
+        const stated = request.environmentLinks?.find(
+          (candidate) => candidate.name === environment.name,
+        );
+        const recalled = remembered.find((candidate) => candidate.name === environment.name);
+        // A remembered binding is what the last push learned; a stated
+        // one is what somebody just said. The first is a memory that the
+        // environment may have outgrown, the second is a claim that has
+        // to hold.
+        const link = stated ?? (recalled === undefined ? undefined : { ...recalled, remembered: true });
         const pushedEnvironment = await pushEnvironment(environment, options, link);
-        if (request.projectRoot !== undefined) {
+        if (request.projectRoot !== undefined && options.workspaceId !== undefined) {
           await rememberBinding(
             request.projectRoot,
             options.workspaceId,

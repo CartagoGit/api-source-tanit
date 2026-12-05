@@ -340,6 +340,38 @@ describe("pushEnvironment", () => {
     expect(writes).toHaveLength(1);
     expect(writes[0]?.url).toMatch(/\/environments\/7-ours$/);
   });
+
+  /**
+   * A binding the last push learned can be outgrown: the environment
+   * it names is gone. That is not a reason to refuse the push — the
+   * environment is simply created again.
+   */
+  test("creates it again when the remembered environment is gone", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments?workspace=team-a": { environments: [], environment: { uid: "7-new" } },
+    });
+    const result = await pushEnvironment(
+      owned,
+      { ...options(impl), workspaceId: "team-a" },
+      { name: "Local", uid: "7-gone", remembered: true },
+    );
+    expect(result).toMatchObject({ action: "created", uid: "7-new" });
+    expect(calls.map(({ method }) => method)).toEqual(["GET", "POST"]);
+  });
+
+  /**
+   * A link the user just stated is a claim, not a memory: if it does
+   * not hold in the workspace, the push stops.
+   */
+  test("refuses a stated link whose environment is gone", async () => {
+    const { impl, calls } = fakeFetch({
+      "/environments?workspace=team-a": { environments: [] },
+    });
+    await expect(
+      pushEnvironment(owned, { ...options(impl), workspaceId: "team-a" }, { name: "Local", uid: "7-gone" }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(calls.map(({ method }) => method)).toEqual(["GET"]);
+  });
 });
 
 describe("errors", () => {

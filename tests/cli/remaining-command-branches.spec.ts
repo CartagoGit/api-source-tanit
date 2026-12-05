@@ -275,6 +275,35 @@ describe("push — successful upload branches", () => {
     expect(second.environments[0]).toMatchObject({ action: "updated", uid: "uid-local" });
   });
 
+  /**
+   * The reason says what happened; the action says what to do about it.
+   * Printing only the first leaves the reader with a refusal and no way
+   * out of it.
+   */
+  test("prints the action that follows a refusal", async () => {
+    const root = await generatedProject("push-refusal-action");
+    vi.stubGlobal("fetch", postmanFetch({
+      environments: {
+        status: 200,
+        body: { environments: [{ uid: "manual-environment", id: "manual-id", name: "Local" }] },
+      },
+    }));
+    const errors: string[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((line: unknown) => {
+      errors.push(String(line));
+    });
+    try {
+      await runPush([
+        "--project-root", root, "--api-key", "pmak-coverage", "--workspace", "team",
+      ]);
+    } finally {
+      spy.mockRestore();
+    }
+    const printed = errors.join("\n");
+    expect(printed).toContain("nothing binds it to this project");
+    expect(printed).toContain("--environment-link=Local=");
+  });
+
   test("keeps a legacy ID set in the config when exporting and pushing", async () => {
     const root = await generatedProject("custom-config");
     const oldId = collectionIdFor({ collectionName: "sample-express (Postman)", projectName: "sample-express" });

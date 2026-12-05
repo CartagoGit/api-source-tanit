@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 493 símbolos en 197 módulos.
+> 491 símbolos en 197 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -2024,28 +2024,10 @@ export async function verifyApiKey( options: IPostmanApiOptions, ): Promise<
 
 The Postman environments this project is bound to, remembered per workspace.
 
-#### `BINDINGS_PATH`
-
-```ts
-export const BINDINGS_PATH = ".tanit/postman-bindings.json"
-```
-
-#### `IEnvironmentBindings`
-
-```ts
-export type IEnvironmentBindings = Record<string, Record<string, string>>
-```
-
-The remembered bindings: workspace → environment name → UID.
-
-The workspace key is the one the push used, and the empty string is
-the account's default workspace — which is exactly the one that has
-no name to tell it apart.
-
 #### `readBindings`
 
 ```ts
-export const readBindings = async (projectRoot: string): Promise<IEnvironmentBindings> =>
+export const readBindings = async (projectRoot: string): Promise<IPostmanEnvironmentBindings> =>
 ```
 
 The bindings this project remembers, or none at all.
@@ -2057,7 +2039,7 @@ failure.
 #### `bindingsFor`
 
 ```ts
-export const bindingsFor = ( bindings: IEnvironmentBindings, workspaceId: string | undefined, ): IPostmanEnvironmentLink[] =>
+export const bindingsFor = ( bindings: IPostmanEnvironmentBindings, workspaceId: string | undefined, ): IPostmanEnvironmentLink[] =>
 ```
 
 The bindings of one workspace, as the links the push understands.
