@@ -6,10 +6,7 @@ status: in-progress
 type: proposal
 track: general
 date: 2026-12-04
-last-transition-id: 333d532b-c0e5-40a4-80bb-684f9bf2bbbc
-last-correlation-id: 333d532b-c0e5-40a4-80bb-684f9bf2bbbc
-last-transition-from: ready
-last-transition-at: 2026-12-05T00:17:49.104Z
+ f01df2fa9b3c40659bd9916080f7862fb1e625de
 ---
 
 # x00143 — Alinear DelendAI estable con el guard y el catálogo de Tanit
