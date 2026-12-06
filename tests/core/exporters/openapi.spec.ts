@@ -27,6 +27,7 @@ import { createArrayNode, createObjectNode } from "../../../packages/core/schema
 import { createSchemaGraph } from "../../../packages/core/schema/serialize.helper";
 import { createEnumNode, createScalarNode } from "../../../packages/core/schema/scalar.helper";
 import { createIntersectionNode, createUnionNode } from "../../../packages/core/schema/union.helper";
+import { createReferenceNode } from "../../../packages/core/schema/reference.helper";
 
 /** Builds a minimal valid `EndpointSpec` for the exporter. */
 function spec(uri: string, method: EndpointSpec["method"], extra: Partial<EndpointSpec> = {}): EndpointSpec {
@@ -709,7 +710,7 @@ function refOf(operation: Record<string, unknown>): string {
 }
 
 /** A graph whose body holds a named `User` with one property. */
-function userGraph(property: string): ISchemaGraph {
+function userGraph(property: string, name = "User"): ISchemaGraph {
   const fieldId: SchemaNodeId = "n:0";
   const userId: SchemaNodeId = "n:1";
   const root: SchemaNodeId = "n:2";
@@ -721,7 +722,7 @@ function userGraph(property: string): ISchemaGraph {
         createObjectNode(
           userId,
           [{ name: property, node: fieldId, required: true }],
-          { name: "User" },
+          { name },
         ),
       ],
       [root, createObjectNode(root, [{ name: "user", node: userId, required: true }])],
@@ -729,3 +730,117 @@ function userGraph(property: string): ISchemaGraph {
     root,
   );
 }
+
+
+/**
+ * Las colisiones que quedan cuando el nombre asignado choca con un
+ * nombre que ya existe (auditoria 2026-12-06, §2.1 y §2.2).
+ *
+ * El asignador de nombres solo miraba los nombres que compartian
+ * base: `User` (email) tomaba `User`, el segundo `User` (iban)
+ * tomaba `User2`... y un `User2` real (address) tomaba `User2`
+ * tambien. Los dos ultimos se pisaban.
+ *
+ * Y las referencias se escribian por dos caminos: uno usaba el
+ * nombre asignado y el otro el nombre original. Con un renombrado,
+ * el segundo apuntaba al esquema equivocado.
+ */
+describe("OpenAPI exporter — las colisiones que quedan (x00144, ronda 2)", () => {
+  test("tres esquemas: User, otro User y un User2 real no se pisan", () => {
+    const doc = buildOpenApiDocument(
+      baseInput([
+        spec("/api/a", "POST", { schemaGraph: userGraph("email") }),
+        spec("/api/b", "POST", { schemaGraph: userGraph("iban") }),
+        // El tercero se llama `User2` DE VERDAD: es el que choca con
+        // el nombre que el asignador le da al segundo `User`.
+        spec("/api/c", "POST", { schemaGraph: userGraph("address", "User2") }),
+      ]),
+    );
+    const schemas = (doc["components"] as Record<string, Record<string, unknown>>)[
+      "schemas"
+    ] as Record<string, Record<string, unknown>>;
+
+    // Los tres cuerpos tienen que seguir ahi, cada uno con sus
+    // propiedades: tres esquemas, tres componentes.
+    expect(Object.keys(schemas)).toHaveLength(3);
+    const cuerpos = Object.values(schemas).map(
+      (schema) => Object.keys(schema["properties"] as Record<string, unknown>)[0],
+    );
+    expect(cuerpos.sort()).toEqual(["address", "email", "iban"]);
+
+    // Y cada $ref tiene que apuntar al suyo.
+    const paths = doc["paths"] as Record<string, Record<string, unknown>>;
+    const refs = ["/api/a", "/api/b", "/api/c"].map((path) =>
+      refOf(paths[path]?.["post"] as Record<string, unknown>),
+    );
+    expect(new Set(refs).size).toBe(3);
+    for (const ref of refs) {
+      const schema = schemas[ref];
+      expect(schema).toBeDefined();
+    }
+  });
+
+  test("una referencia renombrada dentro de una union apunta a su esquema", () => {
+    // Un `User` (email) y un `User` (iban): el segundo se renombra.
+    // La referencia al segundo, dentro de una union, debe apuntar al
+    // componente renombrado y no al original.
+    const emailId: SchemaNodeId = "n:0";
+    const ibanId: SchemaNodeId = "n:1";
+    const userAId: SchemaNodeId = "n:2";
+    const userBId: SchemaNodeId = "n:3";
+    const refId: SchemaNodeId = "n:4";
+    const unionId: SchemaNodeId = "n:5";
+    const root: SchemaNodeId = "n:6";
+
+    const graph = createSchemaGraph(
+      new Map<SchemaNodeId, ISchemaNode>([
+        [emailId, createScalarNode("string", emailId)],
+        [ibanId, createScalarNode("string", ibanId)],
+        [
+          userAId,
+          createObjectNode(
+            userAId,
+            [{ name: "email", node: emailId, required: true }],
+            { name: "User" },
+          ),
+        ],
+        [
+          userBId,
+          createObjectNode(
+            userBId,
+            [{ name: "iban", node: ibanId, required: true }],
+            { name: "User" },
+          ),
+        ],
+        [refId, createReferenceNode(userBId, refId)],
+        [unionId, createUnionNode([userAId, refId], unionId)],
+        [
+          root,
+          createObjectNode(root, [{ name: "either", node: unionId, required: false }]),
+        ],
+      ]),
+      root,
+    );
+
+    const doc = buildOpenApiDocument(baseInput([spec("/api/mixed", "POST", { schemaGraph: graph })]));
+    const schemas = (doc["components"] as Record<string, Record<string, unknown>>)[
+      "schemas"
+    ] as Record<string, Record<string, unknown>>;
+
+    // Los dos User conviven.
+    expect(Object.keys(schemas)).toHaveLength(2);
+
+    const schema = extractRequestSchema(doc, "/api/mixed", "post");
+    const properties = schema["properties"] as Record<string, unknown>;
+    const either = properties["either"] as Record<string, unknown>;
+    const anyOf = either["anyOf"] as ReadonlyArray<Record<string, unknown>>;
+
+    // La segunda rama es la referencia al User renombrado: tiene que
+    // apuntar al componente que contiene `iban`, no al que contiene
+    // `email`.
+    const ref = anyOf[1] as Record<string, unknown>;
+    const target = schemas[String(ref["$ref"]).replace("#/components/schemas/", "")];
+    expect(target).toBeDefined();
+    expect(Object.keys(target?.["properties"] as Record<string, unknown>)).toEqual(["iban"]);
+  });
+});
