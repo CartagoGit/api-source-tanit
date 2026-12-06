@@ -2,14 +2,14 @@
 id: a00022
 title: "Verificar los requisitos de la siguiente minor de Tanit"
 kind: audit
-status: in-progress
+status: review
 type: proposal
 track: general
 date: 2026-11-30
-last-transition-id: 83d0019b-b6c9-4f1f-9388-83ef296e166f
-last-correlation-id: 83d0019b-b6c9-4f1f-9388-83ef296e166f
-last-transition-from: ready
-last-transition-at: 2026-11-30T23:05:50.016Z
+last-transition-id: 1b329766-56b3-407c-b353-5e42e940cf7f
+last-correlation-id: 1b329766-56b3-407c-b353-5e42e940cf7f
+last-transition-from: in-progress
+last-transition-at: 2026-12-06T17:53:17.917Z
 shipped-in:
   - "b4223eb1795e0667f0a9995e31ca69a9d72d4042"
   - "d0541cf23f2bdeb8c85e0e2ae2a7c3043c7c1deb"
@@ -50,6 +50,7 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 - review-implementer: openai-gpt-6.2-sol
 - review-reviewer: openai-gpt-5.6-luna
 - review-log: approved by openai-gpt-5.6-luna — verified at b4223eb1795e, validate exit 0 and tests 24/24 claimed, no recorded run cited; acceptance 3/3: (1) /tmp/tanit31-static-proof-final.json, /tmp/tanit31-static-win.json, and /tmp/tanit31-static-embedded-win.json (2) /tmp/tanit31-static-win.json and /tmp/tanit31-static-embedded-win.json (3) 24 tests: 7 CLI and 17 HTTP; CI run /tmp/tanit31-static-land.run (46570707060) — Independent exact-head approval for b4223eb1795e0667f0a9995e31ca69a9d72d4042 integrated in ba0be23b5f39b0b1e1895e4335046bc4a5f3032b; 7 CLI and 17 HTTP tests, embedded bundle Windows proof, bytes/MIME, confinement, SPA reload, token/CSP, RPC 400/404 and origin/token checks verified; CI 46570707060.
+- shipped-in: `ba0be23b5f39`
 
 ### S2 — Aislar la escritura de entornos y colecciones Postman por workspace
 - **Status**: done
@@ -63,6 +64,7 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 - review-implementer: openai-gpt-6.2-sol
 - review-reviewer: openai-gpt-5.6-luna
 - review-log: approved by openai-gpt-5.6-luna — verified at d0541cf23f2b, validate exit 0 and tests 29/29 claimed, no recorded run cited; acceptance 2/2: (1) /tmp/tanit31-postman-focused-final.log (29 servicio/CLI simulados), /tmp/tanit31-postman-proof-final.json; workspace filtering, no-verified-PUT guards, paginat… (2) /tmp/tanit31-postman-focused-final.log and /tmp/tanit31-postman-proof-final.json; all cases use deterministic simulated fetches without real credentials. — Independent exact-head approval for d0541cf23f2bdeb8c85e0e2ae2a7c3043c7c1deb integrated in bdba65ab78825d32f55808da1ee2b60bc2f6d9f6; CI 46573425890 green; 29 deterministic service/CLI tests, exact proof, workspace filtering, no unverified PUT, pagination and two-workspace ambiguity verified; no material issue.
+- shipped-in: `bdba65ab7882`
 
 ### S3 — Recuperar la aplicación de operaciones HTTP detenidas
 - **Status**: done
@@ -76,6 +78,7 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 - review-implementer: openai-gpt-6.2-sol
 - review-reviewer: openai-gpt-5.6-luna
 - review-log: approved by openai-gpt-5.6-luna — verified at 74c0cb57bbe6, validate exit 0 and tests 26/26 claimed, no recorded run cited; acceptance 2/2: (1) Exact implementation c42f257f; DelendAI proof approved; 26 focused host-bridge tests; Angular AOT; Chrome real browser receipt /tmp/tanit31-deadline-browser.js… (2) 26 focused host-bridge tests cover bootstrap/response/body stalls, recovery, long analysis, token refresh, Live handshake cancellation; /tmp/tanit31-deadline-b… — Independent exact-head approval for 74c0cb57bbe67993b87dbd571c4edb1a7a2e7868 integrated in 0150ebc0a09b789186aeaa79f6603acff6df390f; CI 46575376394 SUCCESS; 26 focused tests, AOT and real Chrome 30.041s recovery; no material issue.
+- shipped-in: `0150ebc0a09b`
 
 ### S4 — Evitar identidad compartida en colecciones de proyectos distintos
 - **Status**: done
@@ -89,15 +92,20 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 - review-implementer: openai-gpt-6.2-sol
 - review-reviewer: openai-gpt-5.6-luna
 - review-log: approved by openai-gpt-5.6-luna — verified at 041a7a39c8b4, validate exit 0 and tests 79/79 claimed, no recorded run cited; acceptance 2/2: (1) CI 47420886466 ci-summary SUCCESS; /tmp/tanit-dec4-s4-proof-after-audit.json; /tmp/tanit-dec4-s4-focused.log 79/79; /tmp/tanit-dec4-s4-native.json. (2) CI 47420886466 coverage/desktop/package/audit; native Windows/WSL homónimos, raíz trasladada, repetibilidad e ID explícito portable en /tmp/tanit-dec4-s4-nativ…
+- shipped-in: `041a7a39c8b4`
 
 ### S5 — Verificar fidelidad del OpenAPI 3.1 anunciado
-- **Status**: pending
+- **Status**: review
 - **DependsOn**: [S4]
 - **Files**: `packages/frameworks/scanners/openapi.scanner.ts`, `tests/frameworks/openapi-scanner.spec.ts`, `new:tests/e2e/openapi-31-roundtrip.test.ts`, `docs/CLI.md`
 - **Gate**: e2e
 - acceptance:
   - "Medir con fixtures la ida y vuelta de operaciones, referencias y esquemas JSON declarados. Conservar los elementos soportados e indicar las limitaciones cuando se perdería información significativa."
   - "Registrar la matriz del subconjunto probado y mantener intacta la importación 3.0. Evitar anunciar equivalencia completa con JSON Schema 2020-12 mientras quede fuera del conjunto comprobado."
+- ledger: {"activeMs":266000,"agent":"minimax-m3.1-flash","at":"2026-12-06T17:53:14.384Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3.1-flash/implement/a00022-S5-g1/openapi-31-fidelity","wallMs":2466384}
+- shipped-in: `a8bceeafcf10`
+- review-state: in_review
+- review-implementer: minimax-m3.1-flash
 
 ### S6 — Consolidar configuración de entornos y documentación pública
 - **Status**: pending
