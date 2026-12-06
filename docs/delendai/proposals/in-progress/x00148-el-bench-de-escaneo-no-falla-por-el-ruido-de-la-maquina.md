@@ -2,10 +2,14 @@
 id: x00148
 title: "El bench de escaneo no falla por el ruido de la maquina"
 kind: fix
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-06
+last-transition-id: 5a3e754b-a9c6-4a14-9f4b-873724f75322
+last-correlation-id: 5a3e754b-a9c6-4a14-9f4b-873724f75322
+last-transition-from: ready
+last-transition-at: 2026-12-06T21:24:38.734Z
 ---
 
 # x00148 — El bench de escaneo no falla por el ruido de la maquina
@@ -45,7 +49,7 @@ El propio autor del gate lo avisa en su comentario: *"un gate que falla porque e
 
 ### S1 — La medida toma el minimo, que es el tiempo real
 - **Status**: ready
-- **Files**: `scripts/gates/bench-scan.script.ts`, `docs/delendai/proposals/ready/fixes/x00148-el-bench-de-escaneo-no-falla-por-el-ruido-de-la-maquina.md`
+- **Files**: `scripts/gates/bench-scan.script.ts`, `docs/delendai/proposals/in-progress/x00148-el-bench-de-escaneo-no-falla-por-el-ruido-de-la-maquina.md`
 - **Gate**: lint
 - **Decisions**: De las tres pasadas se toma el **menor**, no la mediana. Con contencion, el tiempo real de una operacion es el minimo de lo observado: la contencion puede esperar al proceso, nunca hacerlo ir mas rapido. El umbral no se toca — 1,6x sigue siendo 1,6x — lo que cambia es que la cifra comparada es la que de verdad mide el coste, y no la querefleja el estado de la maquina.
 - acceptance:
