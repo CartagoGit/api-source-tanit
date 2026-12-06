@@ -134,7 +134,7 @@ function spec(version: string): string {
 }
 
 /** The routes a version produces, scanned directly. */
-async function scanRoutes(root: string): Promise<ParsedRoute[]> {
+async function scanRoutes(root: string): Promise<ReadonlyArray<ParsedRoute>> {
   const match = await new OpenApiProjectScanner().resolve(root);
   return (await new OpenApiRouteScanner().scan(match)).routes;
 }
@@ -167,7 +167,7 @@ describe("OpenAPI round trip — 3.1 keeps what 3.0 keeps", () => {
     try {
       const routes30 = await scanRoutes(project30.root);
       const routes31 = await scanRoutes(project31.root);
-      const pairs = (routes: ParsedRoute[]) => routes.map((r) => `${r.method} ${r.uri}`).sort();
+      const pairs = (routes: ReadonlyArray<ParsedRoute>) => routes.map((r) => `${r.method} ${r.uri}`).sort();
       expect(pairs(routes31)).toEqual(pairs(routes30));
       expect(pairs(routes31)).toEqual(["GET /v1/pets/{petId}", "POST /v1/pets"]);
     } finally {
@@ -180,7 +180,7 @@ describe("OpenAPI round trip — 3.1 keeps what 3.0 keeps", () => {
     const project30 = await createTempProject({ "openapi.json": spec("3.0.3") });
     const project31 = await createTempProject({ "openapi.json": spec("3.1.0") });
     try {
-      const post = (routes: ParsedRoute[]) => routes.find((r) => r.method === "POST");
+      const post = (routes: ReadonlyArray<ParsedRoute>) => routes.find((r) => r.method === "POST");
       const routes30 = await scanRoutes(project30.root);
       const routes31 = await scanRoutes(project31.root);
       expect(post(routes31)?.[DECLARED_JSON_REQUEST]).toEqual(post(routes30)?.[DECLARED_JSON_REQUEST]);
