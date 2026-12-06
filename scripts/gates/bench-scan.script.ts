@@ -74,7 +74,17 @@ async function timeScan(root: string): Promise<{ ms: number; specs: number }> {
     runs.push(performance.now() - started);
   }
   runs.sort((a, b) => a - b);
-  return { ms: runs[1] ?? 0, specs: warm.metrics.specs };
+  // El **menor** de las tres, no la mediana.
+  //
+  // La contencion de la maquina (otra agente probando, un `nice` bajo)
+  // solo puede **alargar** una medida, nunca acortarla: el tiempo
+  // real es el minimo de lo observado. Con la mediana, una maquina
+  // cargada levanta las tres medidas y el ratio entre el proyecto
+  // pequeno y el grande se va: se midio 2,54x con la maquina a carga
+  // 20 y 0,61x con la maquina descargada, sobre el **mismo** codigo.
+  //
+  // El minimo no relaja el criterio: el umbral sigue siendo 1,6x.
+  return { ms: runs[0] ?? 0, specs: warm.metrics.specs };
 }
 
 /** Cuánto de ese tiempo es leer del disco, y cuánto sería una a una. */
