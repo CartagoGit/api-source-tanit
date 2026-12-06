@@ -2,10 +2,14 @@
 id: x00146
 title: "Una sola verdad sobre la version y el numero de frameworks"
 kind: fix
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-06
+last-transition-id: 3504bb40-eec8-4abc-8539-455e3cfb1b79
+last-correlation-id: 3504bb40-eec8-4abc-8539-455e3cfb1b79
+last-transition-from: ready
+last-transition-at: 2026-12-06T14:01:07.539Z
 ---
 
 # x00146 — Una sola verdad sobre la version y el numero de frameworks
