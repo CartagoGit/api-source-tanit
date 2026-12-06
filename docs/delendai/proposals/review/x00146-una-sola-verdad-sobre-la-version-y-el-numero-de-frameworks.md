@@ -2,14 +2,14 @@
 id: x00146
 title: "Una sola verdad sobre la version y el numero de frameworks"
 kind: fix
-status: in-progress
+status: review
 type: proposal
 track: general
 date: 2026-12-06
-last-transition-id: 3504bb40-eec8-4abc-8539-455e3cfb1b79
-last-correlation-id: 3504bb40-eec8-4abc-8539-455e3cfb1b79
-last-transition-from: ready
-last-transition-at: 2026-12-06T14:01:07.539Z
+last-transition-id: 1cb15a22-abd5-4da8-a763-b4c6425d6148
+last-correlation-id: 1cb15a22-abd5-4da8-a763-b4c6425d6148
+last-transition-from: in-progress
+last-transition-at: 2026-12-06T14:51:39.722Z
 ---
 
 # x00146 — Una sola verdad sobre la version y el numero de frameworks
@@ -40,8 +40,8 @@ Lo que hace dano no es que las cifras esten desfasadas: es que esten **desfasada
 - global_gate: none
 
 ### S1 — Una sola fuente de verdad, comprobada por un gate
-- **Status**: pending
-- **Files**: `docs/delendai/proposals/in-progress/x00146-una-sola-verdad-sobre-la-version-y-el-numero-de-frameworks.md`, `package.json`, `packages/desktop/Cargo.toml`, `packages/desktop/tauri.conf.json`, `docs/FRAMEWORKS.md`, `scripts/gates/lint-product-metadata.script.ts`, `tests/scripts-gates/product-metadata.spec.ts`, `scripts/build/frameworks-table.script.ts`, `packages/contracts/constants/frameworks/framework-ids.constant.ts`
+- **Status**: review
+- **Files**: `docs/delendai/proposals/review/x00146-una-sola-verdad-sobre-la-version-y-el-numero-de-frameworks.md`, `package.json`, `packages/desktop/Cargo.toml`, `packages/desktop/tauri.conf.json`, `docs/FRAMEWORKS.md`, `scripts/gates/lint-product-metadata.script.ts`, `tests/scripts-gates/product-metadata.spec.ts`, `scripts/build/frameworks-table.script.ts`, `packages/contracts/constants/frameworks/framework-ids.constant.ts`
 - **Gate**: lint
 - **Decisions**: La version vive en `package.json` (`version`), y tanto `tauri.conf.json` como `Cargo.toml` la toman de ahi en lugar de repetirla. Para Rust no hay una forma de leer el `package.json` en el `Cargo.toml` sin un build script, asi que el camino barato y fiable es el contrario: un gate que comprueba que los tres coinciden y falla si divergen. La cifra de frameworks sale del catalogo (`FRAMEWORK_IDS`), que es la lista que el producto recorre de verdad: contar ficheros confunde un scanner que existe en disco con uno que el producto usa (hay 26 ficheros y 25 frameworks declarados, porque `graphql-embedded` no entra en el catalogo). El gate compara las tres cifras contra esa fuente. El gate vive junto a los demas (`scripts/gates/`) y comprueba las tres cosas: version unica, frameworks contados desde disco, y ninguna cifra escrita a mano que se contradiga.
 - acceptance:
@@ -50,6 +50,10 @@ Lo que hace dano no es que las cifras esten desfasadas: es que esten **desfasada
   - "scripts/gates/lint-product-metadata.script.ts: la cifra de frameworks que dice el paquete y la que dice docs/FRAMEWORKS.md es la de los scanners en disco, y el gate sale 0."
   - "tests/scripts-gates/product-metadata.spec.ts: una version divergente en cualquiera de los tres manifiestos hace fallar el gate."
   - "tests/scripts-gates/product-metadata.spec.ts: una cifra de frameworks escrita a mano que no coincide con los scanners en disco hace fallar el gate."
+- ledger: {"activeMs":120000,"agent":"minimax-m3.1-flash","at":"2026-12-06T14:51:37.867Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3.1-flash/create/x00146-S1-g1/product-metadata","wallMs":3074867}
+- shipped-in: `f46f95a6a0ae`
+- review-state: in_review
+- review-implementer: minimax-m3.1-flash
 
 ## acceptance
 
