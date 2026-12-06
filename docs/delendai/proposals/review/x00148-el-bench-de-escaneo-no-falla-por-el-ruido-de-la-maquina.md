@@ -2,14 +2,14 @@
 id: x00148
 title: "El bench de escaneo no falla por el ruido de la maquina"
 kind: fix
-status: in-progress
+status: review
 type: proposal
 track: general
 date: 2026-12-06
-last-transition-id: 5a3e754b-a9c6-4a14-9f4b-873724f75322
-last-correlation-id: 5a3e754b-a9c6-4a14-9f4b-873724f75322
-last-transition-from: ready
-last-transition-at: 2026-12-06T21:24:38.734Z
+last-transition-id: ab14b764-5ca8-45bc-b3eb-1515c6ef348f
+last-correlation-id: ab14b764-5ca8-45bc-b3eb-1515c6ef348f
+last-transition-from: in-progress
+last-transition-at: 2026-12-06T22:08:37.651Z
 ---
 
 # x00148 — El bench de escaneo no falla por el ruido de la maquina
@@ -48,14 +48,18 @@ El propio autor del gate lo avisa en su comentario: *"un gate que falla porque e
 - global_gate: none
 
 ### S1 — La medida toma el minimo, que es el tiempo real
-- **Status**: ready
-- **Files**: `scripts/gates/bench-scan.script.ts`, `docs/delendai/proposals/in-progress/x00148-el-bench-de-escaneo-no-falla-por-el-ruido-de-la-maquina.md`
+- **Status**: review
+- **Files**: `scripts/gates/bench-scan.script.ts`, `docs/delendai/proposals/review/x00148-el-bench-de-escaneo-no-falla-por-el-ruido-de-la-maquina.md`
 - **Gate**: lint
 - **Decisions**: De las tres pasadas se toma el **menor**, no la mediana. Con contencion, el tiempo real de una operacion es el minimo de lo observado: la contencion puede esperar al proceso, nunca hacerlo ir mas rapido. El umbral no se toca — 1,6x sigue siendo 1,6x — lo que cambia es que la cifra comparada es la que de verdad mide el coste, y no la querefleja el estado de la maquina.
 - acceptance:
   - "scripts/gates/bench-scan.script.ts: la medida que se compara es el menor de las tres pasadas, no la mediana."
   - "scripts/gates/bench-scan.script.ts: el umbral de 1,6x no cambia."
   - "bun run bench:check sale 0 con el escaneo lineal, medido con la maquina descargada."
+- ledger: {"activeMs":389000,"agent":"minimax-m3.1-flash","at":"2026-12-06T22:08:35.107Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3.1-flash/create/x00148-S1-g1/bench-noise","wallMs":2695107}
+- shipped-in: `8b78b03a4b3f`
+- review-state: in_review
+- review-implementer: minimax-m3.1-flash
 
 ## acceptance
 
