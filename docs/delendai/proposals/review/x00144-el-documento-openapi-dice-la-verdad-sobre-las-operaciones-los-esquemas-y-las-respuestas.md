@@ -59,7 +59,7 @@ Los cinco son el mismo fallo de fondo: el documento afirma mas de lo que ha obse
   - "tests/core/exporters/openapi.spec.ts: un caso con una tupla de dos posiciones sale con minItems 2 y maxItems 2."
   - "tests/core/exporters/openapi.spec.ts: un caso con una union sale con anyOf y una interseccion con allOf."
   - "tests/core/exporters/openapi.spec.ts: un caso sin respuestas inferidas sale sin responses.200."
-- shipped-in: `eb8c35cbfb12`
+- shipped-in: `352ed4c1d51b`
 - review-state: in_review
 - review-implementer: minimax-m3.1-flash
 
