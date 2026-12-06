@@ -58,6 +58,7 @@ Cancelar no cancela: openSession (packages/core/session/project-session.service.
 - review-implementer: minimax-m3.1-flash
 - ledger: {"activeMs":0,"agent":"minimax-m3.1-flash","at":"2026-12-06T03:20:04.850Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3.1-flash/implement/x00145-S1-g1/scanner-hardening","wallMs":2281850}
 - ledger: {"activeMs":632000,"agent":"minimax-m3.1-flash","at":"2026-12-06T15:02:17.364Z","generation":2,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3.1-flash/implement/x00145-S1-g2/scanner-hardening-round2","wallMs":4799364}
+- ledger: {"activeMs":938000,"agent":"minimax-m3.1-flash","at":"2026-12-06T21:16:02.471Z","generation":3,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3.1-flash/implement/x00145-S1-g3/scan-global-budget","wallMs":11545471}
 
 ## acceptance
 
