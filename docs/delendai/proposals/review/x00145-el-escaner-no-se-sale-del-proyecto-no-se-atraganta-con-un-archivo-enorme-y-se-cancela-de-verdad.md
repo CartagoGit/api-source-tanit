@@ -53,7 +53,7 @@ Cancelar no cancela: openSession (packages/core/session/project-session.service.
   - ""tests/core/session/session-lifecycle.spec.ts: un escaneo cancelado se detiene antes de terminar y no publica un resultado.""
   - ""tests/core/session/session-lifecycle.spec.ts: un escaneo que no se cancela recorre lo mismo que antes.""
   - ""tests/core/session/session-lifecycle.spec.ts: cancelar una sesion compartida por dos llamadas no cancela el escaneo mientras la otra llamada siga viva.""
-- shipped-in: `2a6952c2f98b`
+- shipped-in: `22b27c1ca11d`
 - review-state: in_review
 - review-implementer: minimax-m3.1-flash
 
