@@ -31,7 +31,7 @@
  *     unchanged.
  */
 
-import { readFile } from "node:fs/promises";
+import { readSourceText } from "../helpers/read-bounded-text.helper.js";
 import { join } from "node:path";
 
 import { parse as babelParse, type ParserPlugin, type ParserOptions } from "@babel/parser";
@@ -88,7 +88,7 @@ export async function loadAst(args: {
   if (!isAstCapable(args.file.language)) return null;
   let raw: string;
   try {
-    raw = await readFile(join(args.projectRoot, ...args.file.relPath.split("/")), "utf8");
+    raw = await readSourceText(join(args.projectRoot, ...args.file.relPath.split("/")));
   } catch {
     return null;
   }

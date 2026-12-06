@@ -32,6 +32,7 @@ import { ensureInside } from "./path-containment.helper.js";
 import { MAX_SCANNED_FILE_BYTES } from "../../contracts/constants/core/runtime-limits.constant.js";
 import {
   currentScanContext,
+  isScanAborted,
   reportScanWarning,
   ScanAbortedError,
 } from "./scan-context.helper.js";
@@ -249,7 +250,12 @@ export async function collectFiles(
             }
             out.push(full);
           }
-        } catch {
+        } catch (error) {
+          // La cancelacion no es un enlace roto: si se traga aqui, el
+          // escaneo sigue trabajando hasta el final y la senal de
+          // aborto se pierde justo en el camino que mas se recorre
+          // (auditoria 2026-12-06, §3.4).
+          if (isScanAborted(error)) throw error;
           // Broken link: ignored.
         }
       }

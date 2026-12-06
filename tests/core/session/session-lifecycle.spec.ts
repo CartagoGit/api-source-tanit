@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { closeAllSessions, getSession, openSession } from "../../../packages/core/session/project-session.service.js";
+import {
+  cancelSessionOpening,
+  closeAllSessions,
+  getSession,
+  openSession,
+} from "../../../packages/core/session/project-session.service.js";
 import { SessionAbortedError, SessionClosedError } from "../../../packages/core/session/session-error.js";
 import { ScanAbortedError } from "../../../packages/core/helpers/scan-context.helper.js";
 import type { IDiscoveryOrchestrator } from "../../../packages/contracts/interfaces/core/scanner.interface.js";
@@ -188,5 +193,37 @@ describe("cancelling a scan", () => {
     await expect(first).rejects.toThrow(SessionAbortedError);
     // The scan was not cancelled: somebody was still waiting for it.
     expect(seen?.aborted).toBe(false);
+  });
+
+  test("cancelar explicitamente detiene el escaneo en curso", async () => {
+    // Cancelar a mano es distinto de que todos los llamantes se
+    // vayan: el abortador es del escaneo, no de sus consumidores
+    // (auditoria 2026-12-06, §3.1).
+    let senal: { readonly aborted: boolean } | undefined;
+    let liberado: (() => void) | undefined;
+    const esperando = new Promise<void>((resolve) => { liberado = resolve; });
+    generateCollectionsMock.mockImplementation(
+      async (_projectRoot: string, _options: unknown, signal?: { readonly aborted: boolean }) => {
+        senal = signal;
+        // El escaneo esta trabajando: el usuario cancela mientras tanto.
+        await esperando;
+        return [];
+      },
+    );
+
+    const apertura = openSession(root, options);
+    // El escaneo ya ha recibido su senal.
+    await vi.waitFor(() => expect(senal).toBeDefined());
+    expect(cancelSessionOpening(root)).toBe(true);
+
+    // Lo que importa no es solo que no se publique el resultado: es
+    // que el trabajo se detenga. Con la senal sin abortar, el escaneo
+    // sigue leyendo ficheros hasta el final (auditoria 2026-12-06,
+    // §3.1).
+    expect(senal?.aborted).toBe(true);
+
+    liberado?.();
+    await expect(apertura).rejects.toThrow(SessionAbortedError);
+    expect(getSession(root)).toBeNull();
   });
 });

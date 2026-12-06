@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 497 símbolos en 198 módulos.
+> 498 símbolos en 198 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -3005,8 +3005,27 @@ export function countItems(collection: PostmanCollection):
 #### `readBoundedText`
 
 ```ts
-export async function readBoundedText(path: string, limit: number): Promise<
+export async function readBoundedText( path: string, limit: number, options: IBoundedReadOptions =
 ```
+
+#### `readSourceText`
+
+```ts
+export async function readSourceText( path: string, limit: number = MAX_SCANNED_FILE_BYTES, ): Promise<string>
+```
+
+Reads a source file with a budget, and says so when it does not fit.
+
+The budget has to be applied **when the file is read**, not only
+when it is found: a file can grow between the walk and the read,
+and the incremental paths do not always go through the walk at all
+(auditoria 2026-12-06, §3.2).
+
+A file over the budget throws, exactly as `readBoundedText` does:
+the caller skips it, the same as it would skip an unreadable one.
+The difference is that here the user is **told**: a silent skip
+reads as "that file declares no endpoints", which is a different
+and wrong statement.
 
 ### `packages/core/helpers/read-files.helper.ts`
 
