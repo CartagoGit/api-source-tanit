@@ -10,6 +10,7 @@ any change will be detected by `bun run lint:proposals` and rejected.
 | `f00026` | `feat` | [`ready/feats/f00026-analizar-repositorios-git-remotos-y-comparar-ramas.md`](ready/feats/f00026-analizar-repositorios-git-remotos-y-comparar-ramas.md) |
 | `x00138` | `fix` | [`ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md`](ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md) |
 | `x00139` | `fix` | [`ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md`](ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md) |
+| `x00146` | `fix` | [`ready/fixes/x00146-una-sola-verdad-sobre-la-version-y-el-numero-de-frameworks.md`](ready/fixes/x00146-una-sola-verdad-sobre-la-version-y-el-numero-de-frameworks.md) |
 
 ## Bloqueadas
 
