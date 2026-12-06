@@ -1,6 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { OpenApiProjectScanner, OpenApiRouteScanner, OpenApiValidationProvider, parseYamlLite } from "../../packages/frameworks/scanners/openapi.scanner";
 import type { ParsedRoute } from "../../packages/contracts/interfaces/core/scanner.interface";
+import {
+  DECLARED_JSON_REQUEST,
+  DECLARED_JSON_RESPONSE,
+} from "../../packages/contracts/constants/core/client-consumption.constant";
 
 import { describeScannerContract } from "../helpers/scanner-contract";
 import { comprehensiveFixture, createTempProject } from "../helpers/scanner-fixture";
@@ -832,6 +836,265 @@ describe("OpenApiValidationProvider — resolve() branches", () => {
       const match = await new OpenApiProjectScanner().resolve(project.root);
       const result = await provider.resolve(rutaDe("POST", "/yaml"), match, EMPTY_SCAN_RESULT);
       expect(result.fields.map((f) => f.fieldName)).toEqual(["name"]);
+    } finally {
+      await project.cleanup();
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// OpenAPI 3.1: what is read, and what is not.
+//
+// The 3.1 document used to be accepted as if it were 3.0 with the
+// declared JSON schemas dropped on the way: the gate that decides
+// "this document declares JSON, and here is the declaration" only
+// answered yes for `3.0.x`. A 3.1 API therefore lost its request and
+// response schemas on the way in — silently, because the routes still
+// came out.
+//
+// The matrix in the scanner's header is the claim; these tests are
+// the proof that each row holds.
+// ---------------------------------------------------------------------------
+
+describe("OpenAPI 3.1 — the declared JSON schemas are read", () => {
+  const spec31 = (version: string) => JSON.stringify({
+    openapi: version,
+    info: { title: "Round Trip", version: "1.0.0" },
+    paths: {
+      "/pets": {
+        post: {
+          operationId: "createPet",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/PetInput" },
+              },
+            },
+          },
+          responses: {
+            "201": {
+              description: "Created",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    required: ["id", "name"],
+                    properties: {
+                      id: { type: "integer" },
+                      name: { type: "string" },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    components: {
+      schemas: {
+        PetInput: {
+          type: "object",
+          required: ["name"],
+          properties: { name: { type: "string" } },
+        },
+      },
+    },
+  });
+
+  test("a 3.1 document declares its JSON request body", async () => {
+    const project = await createTempProject({ "openapi.json": spec31("3.1.0") });
+    try {
+      const match = await new OpenApiProjectScanner().resolve(project.root);
+      const routes = (await new OpenApiRouteScanner().scan(match)).routes;
+      const post = routes.find((r) => r.method === "POST");
+      expect(post).toBeDefined();
+      const declared = post?.[DECLARED_JSON_REQUEST];
+      expect(declared).toBeDefined();
+      expect((declared?.schema as { $ref?: string }).$ref).toBe("#/components/schemas/PetInput");
+      expect(declared?.source.pointer).toBe("#/paths/~1pets/post/requestBody/content/application~1json/schema");
+    } finally {
+      await project.cleanup();
+    }
+  });
+
+  test("a 3.1 document declares its JSON response", async () => {
+    const project = await createTempProject({ "openapi.json": spec31("3.1.0") });
+    try {
+      const match = await new OpenApiProjectScanner().resolve(project.root);
+      const routes = (await new OpenApiRouteScanner().scan(match)).routes;
+      const post = routes.find((r) => r.method === "POST");
+      const declared = post?.[DECLARED_JSON_RESPONSE];
+      expect(declared).toBeDefined();
+      expect(declared?.status).toBe(201);
+      const schema = declared?.schema as { properties?: Record<string, { type?: string }> };
+      expect(Object.keys(schema.properties ?? {})).toEqual(["id", "name"]);
+      expect(declared?.source.pointer).toBe("#/paths/~1pets/post/responses/201/content/application~1json/schema");
+    } finally {
+      await project.cleanup();
+    }
+  });
+
+  test("a 3.0 document still declares them exactly the same", async () => {
+    const project = await createTempProject({ "openapi.json": spec31("3.0.3") });
+    try {
+      const match = await new OpenApiProjectScanner().resolve(project.root);
+      const routes = (await new OpenApiRouteScanner().scan(match)).routes;
+      const post = routes.find((r) => r.method === "POST");
+      expect(post?.[DECLARED_JSON_REQUEST]).toBeDefined();
+      expect(post?.[DECLARED_JSON_RESPONSE]).toBeDefined();
+    } finally {
+      await project.cleanup();
+    }
+  });
+
+  test("a version outside 3.0 and 3.1 declares nothing", async () => {
+    const project = await createTempProject({ "openapi.json": spec31("3.2.0") });
+    try {
+      const match = await new OpenApiProjectScanner().resolve(project.root);
+      const routes = (await new OpenApiRouteScanner().scan(match)).routes;
+      const post = routes.find((r) => r.method === "POST");
+      expect(post?.[DECLARED_JSON_REQUEST]).toBeUndefined();
+      expect(post?.[DECLARED_JSON_RESPONSE]).toBeUndefined();
+    } finally {
+      await project.cleanup();
+    }
+  });
+});
+
+describe("OpenAPI 3.1 — JSON Schema 2020-12 forms", () => {
+  test("a type set keeps the concrete type and drops the null", async () => {
+    const project = await createTempProject({
+      "openapi.json": JSON.stringify({
+        openapi: "3.1.0",
+        info: { title: "Types", version: "1.0.0" },
+        paths: {
+          "/types": {
+            post: {
+              requestBody: {
+                content: {
+                  "application/json": {
+                    schema: {
+                      type: "object",
+                      properties: {
+                        nickname: { type: ["string", "null"] },
+                        plain: { type: "string" },
+                      },
+                    },
+                  },
+                },
+              },
+              responses: { "200": { description: "OK" } },
+            },
+          },
+        },
+      }),
+    });
+    try {
+      const match = await new OpenApiProjectScanner().resolve(project.root);
+      const result = await new OpenApiRouteScanner().scan(match);
+      const route = result.routes.find((r) => r.method === "POST");
+      const fields = await new OpenApiValidationProvider().resolve(route!, match, result);
+      const byName = new Map(fields.fields.map((f) => [f.fieldName, f]));
+      expect(byName.get("nickname")?.type).toBe("string");
+      expect(byName.get("plain")?.type).toBe("string");
+    } finally {
+      await project.cleanup();
+    }
+  });
+
+  test("a type set with two concrete types stays untyped", async () => {
+    const project = await createTempProject({
+      "openapi.json": JSON.stringify({
+        openapi: "3.1.0",
+        info: { title: "Types", version: "1.0.0" },
+        paths: {
+          "/types": {
+            post: {
+              requestBody: {
+                content: {
+                  "application/json": {
+                    schema: {
+                      type: "object",
+                      properties: { either: { type: ["string", "number"] } },
+                    },
+                  },
+                },
+              },
+              responses: { "200": { description: "OK" } },
+            },
+          },
+        },
+      }),
+    });
+    try {
+      const match = await new OpenApiProjectScanner().resolve(project.root);
+      const result = await new OpenApiRouteScanner().scan(match);
+      const route = result.routes.find((r) => r.method === "POST");
+      const fields = await new OpenApiValidationProvider().resolve(route!, match, result);
+      expect(fields.fields.find((f) => f.fieldName === "either")?.type).toBe("any");
+    } finally {
+      await project.cleanup();
+    }
+  });
+
+  test("a const is read as a single-value enum", async () => {
+    const project = await createTempProject({
+      "openapi.json": JSON.stringify({
+        openapi: "3.1.0",
+        info: { title: "Const", version: "1.0.0" },
+        paths: {
+          "/const": {
+            post: {
+              requestBody: {
+                content: {
+                  "application/json": {
+                    schema: {
+                      type: "object",
+                      properties: { status: { const: "active" } },
+                    },
+                  },
+                },
+              },
+              responses: { "200": { description: "OK" } },
+            },
+          },
+        },
+      }),
+    });
+    try {
+      const match = await new OpenApiProjectScanner().resolve(project.root);
+      const result = await new OpenApiRouteScanner().scan(match);
+      const route = result.routes.find((r) => r.method === "POST");
+      const fields = await new OpenApiValidationProvider().resolve(route!, match, result);
+      const status = fields.fields.find((f) => f.fieldName === "status");
+      expect(status?.type).toBe("enum");
+      expect(status?.enumValues).toEqual(["active"]);
+    } finally {
+      await project.cleanup();
+    }
+  });
+
+  test("webhooks are reported instead of being dropped in silence", async () => {
+    const project = await createTempProject({
+      "openapi.json": JSON.stringify({
+        openapi: "3.1.0",
+        info: { title: "Hooks", version: "1.0.0" },
+        paths: {
+          "/pets": { get: { responses: { "200": { description: "OK" } } } },
+        },
+        webhooks: {
+          petCreated: {
+            post: { requestBody: { content: { "application/json": { schema: {} } } } },
+          },
+        },
+      }),
+    });
+    try {
+      const match = await new OpenApiProjectScanner().resolve(project.root);
+      const result = await new OpenApiRouteScanner().scan(match);
+      expect(result.evidence?.limitations.some((item) => /webhooks in openapi\.json were not scanned/.test(item))).toBe(true);
     } finally {
       await project.cleanup();
     }
