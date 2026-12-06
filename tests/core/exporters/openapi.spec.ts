@@ -231,7 +231,7 @@ describe("OpenAPI exporter — 3.1 nullability (a00011 C-4)", () => {
     expect(oneOf[1]).toEqual({ type: "null" });
   });
 
-  test("`nullable` wrapping `enum` emits `type: ['string', 'null']` with `enum` preserved", () => {
+  test("`nullable` wrapping `enum` emits `type: ['string', 'null']` with `null` added to the enum", () => {
     const enumId: SchemaNodeId = "n:0";
     const nullableId: SchemaNodeId = "n:1";
     const root: SchemaNodeId = "n:2";
@@ -263,11 +263,14 @@ describe("OpenAPI exporter — 3.1 nullability (a00011 C-4)", () => {
 
     // `enum` is serialized as `{ type: "string", enum: [...] }`. The
     // exporter treats it as a scalar (type === "string"), so the
-    // nullability goes as `type: ["string", "null"]` and preserves
-    // the `enum`.
+    // nullability goes as `type: ["string", "null"]`.
     expect(color["type"]).toEqual(["string", "null"]);
     expect(color["nullable"]).toBeUndefined();
-    expect(color["enum"]).toEqual(["red", "green", "blue"]);
+    // And the `enum` **grows with the type**: an enumeration that
+    // does not contain `null` still rejects `null`, so the document
+    // would contradict itself — the type admits it and the
+    // enumeration forbids it (auditoria 2026-12-06, §7).
+    expect(color["enum"]).toEqual(["red", "green", "blue", null]);
   });
 
   test("`nullable` wrapping `array` emits `type: ['array', 'null']` with `items` preserved", () => {

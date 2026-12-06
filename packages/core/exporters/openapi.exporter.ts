@@ -764,6 +764,15 @@ function emitNullable(
   // not only strict-sense scalars.
   const innerType = inner["type"];
   if (typeof innerType === "string") {
+    // Un `enum` que no incluye `null` seguiria rechazando `null`
+    // aunque el tipo lo admitiera: el tipo es una restriccion, el
+    // enum es otra, y el esquema completo exige las dos. Ampliar el
+    // tipo sin ampliar el enum deja un documento que se contradice
+    // a si mismo (auditoria 2026-12-06, §7).
+    const innerEnum = inner["enum"];
+    if (Array.isArray(innerEnum) && !innerEnum.includes(null)) {
+      return { ...inner, type: [innerType, "null"], enum: [...innerEnum, null] };
+    }
     return { ...inner, type: [innerType, "null"] };
   }
   // The inner has no own `type` (it's a `oneOf`/`allOf`/`$ref`): we
