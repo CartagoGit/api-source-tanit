@@ -171,7 +171,7 @@ describe("shared session openings", () => {
     expect(first).toBe(second);
     expect(first.projectRoot).toBe(root);
     expect(getSession(alias)).toBe(first);
-    expect(scan).toHaveBeenCalledExactlyOnceWith(root, options.generationOptions);
+    expect(scan).toHaveBeenCalledExactlyOnceWith(root, options.generationOptions, expect.anything());
   });
 
   test("filesystem roots stay intact without requiring an existing project directory", async () => {
@@ -180,7 +180,7 @@ describe("shared session openings", () => {
     expect(session.projectRoot).toBe(filesystemRoot);
     expect(getSession(filesystemRoot)).toBe(session);
     expect(getSession(".")).toBeNull();
-    expect(scan).toHaveBeenCalledExactlyOnceWith(filesystemRoot, options.generationOptions);
+    expect(scan).toHaveBeenCalledExactlyOnceWith(filesystemRoot, options.generationOptions, expect.anything());
   });
 
   test("the first opener's configuration owns a shared opening", async () => {

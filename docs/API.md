@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 492 símbolos en 197 módulos.
+> 497 símbolos en 198 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -980,7 +980,7 @@ pattern as `PostmanApiError` in `domain/postman-api.service.ts`.
 #### `generateCollection`
 
 ```ts
-export async function generateCollection( projectRoot: string, options: IGenerationOptions, ): Promise<IGenerationResult>
+export async function generateCollection( projectRoot: string, options: IGenerationOptions, signal?:
 ```
 
 Discovers the endpoints of a project and builds its collection.
@@ -1003,7 +1003,7 @@ context root.
 #### `generateCollections`
 
 ```ts
-export async function generateCollections( projectRoot: string, options: IGenerationOptions, ): Promise<ReadonlyArray<IGenerationResult>>
+export async function generateCollections( projectRoot: string, options: IGenerationOptions, signal?:
 ```
 
 Multi-service variant of `generateCollection`. Returns ALL the
@@ -2788,6 +2788,23 @@ Never throws. An unreadable directory or a link cycle are skipped and
 the rest of the tree is still walked — which is what this function
 promised and didn't deliver.
 
+Three things it also does now, because a walk that only lists paths
+is not enough to keep a scan honest:
+
+  1. **It stays inside the root.** A link that points outside is not
+     followed. Before, it was: the walk resolved the link with
+     `realpath` and returned the *link's* path — `proyecto/escape/
+     secret.ts` — a path that looks inside the project and whose
+     content is not. `ensureInside` is the check the rest of the
+     codebase already uses: it resolves the links and compares by
+     segments, not by string prefix.
+  2. **It has a budget.** A file bigger than `maxFileBytes` is not
+     handed over, so no scanner can pull a 200 MB generated file
+     into memory just because it asked for "every .ts file".
+  3. **It can be stopped.** The signal is checked before every
+     folder and every file, so cancelling stops the walk where it
+     is instead of at the end of it.
+
 #### `collectFilesFrom`
 
 ```ts
@@ -3160,6 +3177,55 @@ arrive. If several share method and URI, the name is the only thing
 left — and it does not matter whether it is GraphQL, tRPC, or a
 hand-written JSON-RPC. Asking this way avoids a list that has to be
 maintained every time a new framework is supported.
+
+### `packages/core/helpers/scan-context.helper.ts`
+
+The context of the scan that is running right now.
+
+#### `withScanContext`
+
+```ts
+export function withScanContext<T>(context: IScanContext, body: () => T): T
+```
+
+Runs `body` inside a scan context.
+
+Everything `body` awaits — including work started by a scanner it
+calls — runs in the same context.
+
+#### `currentScanContext`
+
+```ts
+export function currentScanContext(): IScanContext | undefined
+```
+
+#### `reportScanWarning`
+
+```ts
+export function reportScanWarning(message: string): void
+```
+
+Records a warning in the scan in flight.
+
+Outside a scan there is nobody to tell, and inventing a place to
+put it would only move the silence somewhere else.
+
+#### `ScanAbortedError`
+
+```ts
+export class ScanAbortedError extends Error
+```
+
+Thrown when a scan is cancelled.
+
+The session translates it into its own `SessionAbortedError`, which
+is what the callers of the session know about.
+
+#### `isScanAborted`
+
+```ts
+export function isScanAborted(error: unknown): boolean
+```
 
 ### `packages/core/helpers/schema-flatten.helper.ts`
 
