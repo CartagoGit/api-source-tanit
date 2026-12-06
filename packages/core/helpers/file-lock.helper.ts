@@ -19,7 +19,7 @@
  * dies holding the lock must not block the others forever.
  */
 import { constants } from "node:fs";
-import { mkdir, open, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, open, rm, stat } from "node:fs/promises";
 import { dirname } from "node:path";
 
 /** How long to wait for the lock, in milliseconds. */
@@ -68,12 +68,13 @@ export async function withFileLock<T>(
  */
 async function tryTake(lockPath: string): Promise<boolean> {
   try {
+    // El fichero se crea **en exclusiva** y se deja vacio: que exista
+    // es la senal del bloqueo, y el contenido no hace falta para
+    // nada. Escribirlo con un temporal y renombrar (lo que hace
+    // `writeFileAtomic`) romperia la exclusividad, porque el rename
+    // reemplaza el fichero en vez de crearlo.
     const handle = await open(lockPath, constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY);
-    try {
-      await handle.writeFile(String(process.pid));
-    } finally {
-      await handle.close();
-    }
+    await handle.close();
     return true;
   } catch {
     // It exists: is it abandoned?
@@ -89,10 +90,4 @@ async function tryTake(lockPath: string): Promise<boolean> {
 /** Waits without blocking the thread. */
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-/** Writes a file creating its directory. Used to prepare a lock in tests. */
-export async function writeLockFixture(path: string, content: string): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, content, "utf8");
 }
