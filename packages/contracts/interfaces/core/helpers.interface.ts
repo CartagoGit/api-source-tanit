@@ -54,6 +54,34 @@ export interface ICollectionIssue {
   readonly message: string;
 }
 
+/**
+ * Why the walk had to leave a file out, or flag it.
+ *
+ * `file_too_large` and `outside_root` are the two that change what
+ * the scan sees: the file is not read at all. `unreadable` is a
+ * softer one — the walk keeps going, and the file is simply not
+ * there.
+ */
+export type CollectFilesWarningReason = "file_too_large" | "outside_root" | "unreadable";
+
+/** A file the walk did not walk, and why. */
+export interface ICollectFilesWarning {
+  /** The path, as the walk found it. */
+  readonly path: string;
+  readonly reason: CollectFilesWarningReason;
+  /** Human-readable explanation. Never empty: this is what the user reads. */
+  readonly message: string;
+  /** Size of the file, when the reason is about size. */
+  readonly bytes?: number;
+  /** The budget that was exceeded, when the reason is about size. */
+  readonly limitBytes?: number;
+}
+
+/** A signal the walk can be asked to stop by. */
+export interface IWalkSignal {
+  readonly aborted: boolean;
+}
+
 /** Optional traversal settings. */
 export interface ICollectFilesOptions {
   /**
@@ -64,6 +92,29 @@ export interface ICollectFilesOptions {
    */
   readonly skipVendorDirs?: boolean;
   readonly followSymlinks?: boolean;
+  /**
+   * Biggest file, in bytes, the walk is willing to hand over.
+   *
+   * Above it the file is **not** returned: it is never read, so a
+   * 200 MB generated file cannot be pulled into memory by a scanner
+   * that asked for "every .ts file". Defaults to 2 MiB.
+   */
+  readonly maxFileBytes?: number;
+  /**
+   * Called for every file the walk could not hand over.
+   *
+   * Without it the walk still skips the file, but nobody says so —
+   * and a silent skip reads as "that file has no endpoints", which is
+   * a different and wrong statement.
+   */
+  readonly onWarning?: (warning: ICollectFilesWarning) => void;
+  /**
+   * Stops the walk where it is.
+   *
+   * Checked before every folder and every file, so cancelling stops
+   * the work at once instead of at the end of it.
+   */
+  readonly signal?: IWalkSignal;
 }
 
 /**

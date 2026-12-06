@@ -105,6 +105,24 @@ declare module "node:fs/promises" {
   export function unlink(path: string): Promise<void>;
 }
 
+// --- node:async_hooks ----------------------------------------------------
+declare module "node:async_hooks" {
+  /**
+   * Keeps a value with the asynchronous call chain that created it.
+   *
+   * Only what this repository uses is declared: the store, `run`,
+   * `getStore` and `enterWith`. Bun provides the module at runtime,
+   * the same as it provides `node:fs/promises`.
+   */
+  export class AsyncLocalStorage<T> {
+    constructor();
+    run<R>(store: T, callback: (...args: never[]) => R, ...args: never[]): R;
+    getStore(): T | undefined;
+    enterWith(store: T): void;
+    disable(): void;
+  }
+}
+
 // --- node:os -------------------------------------------------------------
 declare module "node:os" {
   export function tmpdir(): string;

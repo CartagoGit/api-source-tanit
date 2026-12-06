@@ -28,6 +28,21 @@ export const READ_CONCURRENCY = 16;
 export const DISCOVERY_CONCURRENCY = 8;
 
 /**
+ * Biggest source file the scanners are willing to read (2 MiB).
+ *
+ * The same budget `openapi.scanner.ts` uses for a specification: a
+ * document that describes an API is text, and 2 MiB of it is already
+ * far more than any real one.
+ *
+ * Above it the file is not read. Not truncated, not read in pieces:
+ * **not read**. A generated file of 200 MB must not become a 200 MB
+ * string in the middle of a scan — and the walk, which is the one
+ * place that decides which files exist, is where that decision
+ * belongs.
+ */
+export const MAX_SCANNED_FILE_BYTES = 2 * 1024 * 1024;
+
+/**
  * How long `watch` waits before regenerating after a change.
  *
  * A save in an editor fires several events in quick succession;

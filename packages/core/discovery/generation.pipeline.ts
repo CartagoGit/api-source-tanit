@@ -51,8 +51,10 @@ import {
   toIEndpointAuth,
 } from "./auth-scheme.helper.js";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { readBoundedText } from "../helpers/read-bounded-text.helper.js";
+import { MAX_SCANNED_FILE_BYTES } from "../../contracts/constants/core/runtime-limits.constant.js";
+import { withScanContext } from "../helpers/scan-context.helper.js";
 import type {
   IDetectedAuthScheme,
   IGenerationOptions,
@@ -201,6 +203,7 @@ export class MultipleServicesWithoutCombineError extends Error {
 export async function generateCollection(
   projectRoot: string,
   options: IGenerationOptions,
+  signal?: { readonly aborted: boolean },
 ): Promise<IGenerationResult> {
   // A non-existent root is a caller error, not an empty project.
   // Without this, a `--project-root` with a typo returned a
@@ -214,7 +217,10 @@ export async function generateCollection(
   }
 
   const context = resolveProjectContext({ projectRoot });
-  const result = await buildFor(context, options);
+  const warnings: string[] = [];
+  const result = await withScanContext({ warnings, signal }, () =>
+    buildFor(context, options),
+  );
   // Legacy single-collection contract: if buildFor returns a single
   // IGenerationResult (combineServices=true or a single service), we
   // return it as-is. If it returns an array, the caller has NOT
@@ -232,9 +238,9 @@ export async function generateCollection(
       throw new MultipleServicesWithoutCombineError(result.length, serviceIds);
     }
     const first: IGenerationResult = result[0] as IGenerationResult;
-    return first;
+    return { ...first, warnings: [...first.warnings, ...warnings] };
   }
-  return result as IGenerationResult;
+  return { ...(result as IGenerationResult), warnings: [...(result as IGenerationResult).warnings, ...warnings] };
 }
 
 /**
@@ -253,6 +259,7 @@ export async function generateCollection(
 export async function generateCollections(
   projectRoot: string,
   options: IGenerationOptions,
+  signal?: { readonly aborted: boolean },
 ): Promise<ReadonlyArray<IGenerationResult>> {
   if (!existsSync(projectRoot)) {
     throw new Error(
@@ -261,11 +268,22 @@ export async function generateCollections(
     );
   }
   const context = resolveProjectContext({ projectRoot });
-  const result = await buildFor(context, options);
+  // The scan context carries what the walk skipped and the signal that
+  // stops it, all the way down to the twenty-six scanners that call
+  // the walk without knowing either of them.
+  const warnings: string[] = [];
+  const result = await withScanContext({ warnings, signal }, () =>
+    buildFor(context, options),
+  );
   if (Array.isArray(result)) {
-    return result.slice() as ReadonlyArray<IGenerationResult>;
+    const results = result.slice() as ReadonlyArray<IGenerationResult>;
+    return results.map((entry) => ({
+      ...entry,
+      warnings: [...entry.warnings, ...warnings],
+    }));
   }
-  return [result as IGenerationResult];
+  const single = result as IGenerationResult;
+  return [{ ...single, warnings: [...single.warnings, ...warnings] }];
 }
 
 async function buildFor(
@@ -451,9 +469,14 @@ async function serviceOverridesFromWorkspaces(
     let text = "";
     for (const file of files) {
       try {
-        text += `\n${await readFile(file, "utf8")}`;
+        // Bounded: a file over the budget is not read at all. Reading
+        // it whole is how a 200 MB generated file became a 200 MB
+        // string in the middle of a scan.
+        const { text: content } = await readBoundedText(file, MAX_SCANNED_FILE_BYTES);
+        text += `\n${content}`;
       } catch {
-        // A missing metadata file is a normal legacy case.
+        // A missing metadata file is a normal legacy case, and a file
+        // over the budget is skipped on purpose.
       }
     }
 

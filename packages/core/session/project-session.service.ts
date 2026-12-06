@@ -25,6 +25,7 @@ import { watch as fsWatch } from "node:fs";
 import { SESSION_WATCH_IGNORED_DIRECTORY_NAMES } from "../../contracts/constants/core/session.constant.js";
 import { join, parse, sep } from "node:path";
 import { generateCollections } from "../discovery/generation.pipeline.js";
+import { isScanAborted } from "../helpers/scan-context.helper.js";
 import { newSessionId } from "./session-id.js";
 import {
   SessionAbortedError,
@@ -318,6 +319,19 @@ export async function openSession(
     opening.signals.push(signal);
   } else {
     const signals = [signal];
+    /**
+     * The signal the scan itself listens to.
+     *
+     * It is aborted when **every** caller has walked away: one caller
+     * cancelling must not stop a scan another caller is still waiting
+     * for. It is a getter and not an event because the callers only
+     * promise `aborted`, and the walk polls it between files anyway.
+     */
+    const shared = {
+      get aborted(): boolean {
+        return signals.length > 0 && signals.every((value) => value?.aborted);
+      },
+    };
     const id = newSessionId(key);
     const { generationOptions, watch: watchEnabled = false, watchDebounceMs = 500 } = options;
     // Defer the scan until its ownership entry is installed, including for a
@@ -328,9 +342,15 @@ export async function openSession(
       }
       let results;
       try {
-        results = await generateCollections(key, generationOptions);
+        // The scan receives the signal, so cancelling stops the work
+        // where it is instead of at the end of it.
+        results = await generateCollections(key, generationOptions, shared);
       } catch (error) {
-        if (_openings.get(key)?.promise !== pending || signals.every((value) => value?.aborted)) {
+        if (
+          _openings.get(key)?.promise !== pending ||
+          signals.every((value) => value?.aborted) ||
+          isScanAborted(error)
+        ) {
           throw new SessionAbortedError(id);
         }
         throw error;
