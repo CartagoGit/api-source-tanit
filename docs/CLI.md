@@ -282,6 +282,27 @@ component coordinates, including for request and response evidence. External
 scripts, conflicting imports, mixed languages and template expressions produce
 diagnostics.
 
+### What of OpenAPI 3.1 is read
+
+OpenAPI **3.0** and **3.1** are both read. 3.1 is *not* read as complete
+JSON Schema 2020-12: only the subset measured by
+`tests/e2e/openapi-31-roundtrip.test.ts` is claimed, and that test is the
+matrix of record.
+
+| Construct                              | 3.0 | 3.1 | Note                          |
+| -------------------------------------- | --- | --- | ------------------------------ |
+| `paths` with operations                | yes | yes | The operations are the routes.  |
+| `servers[0].url` as the base path      | yes | yes | 3.0's `basePath` still wins.   |
+| Local and contained `$ref`             | yes | yes | Depth and visit budget apply.  |
+| Declared JSON request/response schemas | yes | yes | The 3.1 gate used to drop them.|
+| `type: [T, "null"]`                    |  —  | yes | Read as `T`; 3.0 has no such form.|
+| `webhooks`                             |  —  | no  | Reported as a limitation.      |
+| `components.schemas` beyond `$ref`     | yes | yes | Passed through as declared.    |
+
+The last two rows are the honest edge of the subset: a `webhooks` entry has
+no path, so it cannot become a route, and Tanit does not claim equivalence
+with JSON Schema 2020-12 — it claims the rows above, and nothing more.
+
 ### OpenAPI consumer counts through the Application API
 
 Pass `consumerFrontends` to `dry-run` and `export` with target `openapi` to
