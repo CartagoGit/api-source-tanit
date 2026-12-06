@@ -28,6 +28,20 @@ let workDir = "";
 let binary = "";
 let project = "";
 
+/**
+ * Compilar el binario es trabajo de CPU puro: `bun build --compile`
+ * tarda ~2 s en una máquina descargada, pero compite por la CPU con
+ * todo lo demás que esté corriendo. Con la suite entera en paralelo y
+ * la máquina saturada, los 120 s de antes se quedaban cortos y el
+ * gate caía por un cuelgue que no existía: el build sí terminaba,
+ * solo que tarde.
+ *
+ * Por eso el margen es de 5 min y el hijo tiene el mismo plazo: si el
+ * build se cuelga de verdad, el timeout lo sigue cazando, y si solo
+ * va lento, el test no se cae por el reloj.
+ */
+const BUILD_TIMEOUT_MS = 300_000;
+
 beforeAll(async () => {
   workDir = await mkdtemp(join(tmpdir(), "apisrc-binary-"));
   project = join(workDir, "mi-api");
@@ -35,12 +49,13 @@ beforeAll(async () => {
 
   const build = await runProcess("bun", ["run", "build:binary", "--out", workDir], {
     cwd: REPO_ROOT,
+    timeoutMs: BUILD_TIMEOUT_MS,
   });
   expect(build.code, build.output).toBe(0);
   const artifacts = (await readdir(workDir)).filter((name) => name.startsWith(`${BIN_NAME}-`));
   expect(artifacts).toHaveLength(1);
   binary = join(workDir, artifacts[0]!);
-}, 120_000);
+}, BUILD_TIMEOUT_MS);
 
 afterAll(async () => {
   if (workDir) await rm(workDir, { recursive: true, force: true });
@@ -158,7 +173,7 @@ describe("compiled binary", () => {
     expect(code).toBe(1);
     expect(output).toContain("Unknown command");
   });
-}, 120_000);
+}, BUILD_TIMEOUT_MS);
 
 function countRequests(items: ReadonlyArray<Record<string, any>>): number {
   return items.reduce(
