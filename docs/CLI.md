@@ -255,13 +255,13 @@ services.
 Set `"compareRequestBodies": true` at the top level of the selection plan to
 check JSON request bodies for uniquely matched operations. The first supported
 case is a literal `fetch` body with an explicit JSON content type and an
-unambiguous, inline OpenAPI 3.0 declaration for a closed object. Each check
+unambiguous, inline OpenAPI 3.0 or 3.1 declaration for a closed object. Each check
 reports compatibility, incompatibility, or unknown and includes the contract
 source when available. Reports omit request body values.
 
 Set `"compareResponseBodies": true` to check the opposite direction. Tanit
 compares an inline `axios.get<{ ... }>()` type with the selected operation's
-single declared OpenAPI 3.0 JSON success response. Supported objects have
+single declared OpenAPI 3.0 or 3.1 JSON success response. Supported objects have
 named scalar fields, and the backend declaration must close the object.
 Multiple success statuses, custom Axios options and unresolved types produce
 an unknown verdict. The result can include the HTTP status and schema

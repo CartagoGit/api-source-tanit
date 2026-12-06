@@ -93,7 +93,7 @@ La auditoría y la lectura de develop identificaron corrupción de assets binari
 ### S5 — Verificar fidelidad del OpenAPI 3.1 anunciado
 - **Status**: pending
 - **DependsOn**: [S4]
-- **Files**: `packages/frameworks/scanners/openapi.scanner.ts`, `tests/frameworks/openapi-scanner.spec.ts`, `new:tests/e2e/openapi-31-roundtrip.test.ts`
+- **Files**: `packages/frameworks/scanners/openapi.scanner.ts`, `tests/frameworks/openapi-scanner.spec.ts`, `new:tests/e2e/openapi-31-roundtrip.test.ts`, `docs/CLI.md`
 - **Gate**: e2e
 - acceptance:
   - "Medir con fixtures la ida y vuelta de operaciones, referencias y esquemas JSON declarados. Conservar los elementos soportados e indicar las limitaciones cuando se perdería información significativa."
