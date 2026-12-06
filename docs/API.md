@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 499 símbolos en 198 módulos.
+> 498 símbolos en 198 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -3001,12 +3001,6 @@ export function countItems(collection: PostmanCollection):
 ```
 
 ### `packages/core/helpers/read-bounded-text.helper.ts`
-
-#### `IBoundedReadOptions`
-
-```ts
-export interface IBoundedReadOptions
-```
 
 #### `readBoundedText`
 

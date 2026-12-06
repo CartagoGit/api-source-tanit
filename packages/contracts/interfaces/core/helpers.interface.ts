@@ -82,6 +82,20 @@ export interface IWalkSignal {
   readonly aborted: boolean;
 }
 
+/** How to open a file for a bounded read. */
+export interface IBoundedReadOptions {
+  /**
+   * Follow a symbolic link to the file it points at.
+   *
+   * Off by default: `O_NOFOLLOW` is what makes the read refuse to
+   * open a link, and that matters where the path comes from a user
+   * (a manifest, a binding). The **scanner** reads code, and a link
+   * to code inside the project is legitimate — the walk already
+   * checked where it points.
+   */
+  readonly followSymlinks?: boolean;
+}
+
 /** Optional traversal settings. */
 export interface ICollectFilesOptions {
   /**

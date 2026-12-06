@@ -2,20 +2,7 @@ import { constants } from "node:fs";
 import { open } from "node:fs/promises";
 import { MAX_SCANNED_FILE_BYTES } from "../../contracts/constants/core/runtime-limits.constant.js";
 import { reportScanWarning } from "./scan-context.helper.js";
-
-/** How to open the file. */
-export interface IBoundedReadOptions {
-  /**
-   * Follow a symbolic link to the file it points at.
-   *
-   * Off by default: `O_NOFOLLOW` is what makes the read refuse to
-   * open a link, and that matters where the path comes from a user
-   * (a manifest, a binding). The **scanner** reads code, and a link
-   * to code inside the project is legitimate — the walk already
-   * checked where it points.
-   */
-  readonly followSymlinks?: boolean;
-}
+import type { IBoundedReadOptions } from "../../contracts/interfaces/core/helpers.interface.js";
 
 /** Read at most one byte over the limit, even if the file grows after stat. */
 export async function readBoundedText(
