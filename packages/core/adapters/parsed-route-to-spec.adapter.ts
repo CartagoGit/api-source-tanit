@@ -30,7 +30,7 @@
  * what closes the invariant "an Express project NEVER enters
  * `enrichCatalogWithFormRequests`".
  */
-import { readFile } from "node:fs/promises";
+import { readSourceText } from "../helpers/read-bounded-text.helper.js";
 import { join } from "node:path";
 import { SUPPORTED_METHODS } from "../../contracts/constants/core/postman.constant.js";
 import type { ValidationProvider } from "../../contracts/constants/core/validation-provider.constant.js";
@@ -450,7 +450,7 @@ export async function _peekSpec(projectRoot: string): Promise<string | null> {
     "swagger.yml",
   ]) {
     try {
-      const text = await readFile(join(projectRoot, rel), "utf8");
+      const text = await readSourceText(join(projectRoot, rel));
       if (text.length > 0) return rel;
     } catch {
       /* keep trying */

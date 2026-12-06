@@ -60,6 +60,11 @@ export async function readSourceText(
       reportScanWarning(
         `Skipped '${path}': it is over the ${limit} bytes a scanned file may have.`,
       );
+      // El fichero se **salta**, no revienta: el caller lo trata
+      // como uno ilegible y sigue. Antes se avisaba y luego se
+      // relanzaba, de modo que el aviso no servia de nada y el
+      // escaneo entero caia por un fichero grande.
+      return "";
     }
     throw error;
   }
