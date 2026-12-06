@@ -41,7 +41,7 @@ Lo que hace dano no es que las cifras esten desfasadas: es que esten **desfasada
 
 ### S1 — Una sola fuente de verdad, comprobada por un gate
 - **Status**: pending
-- **Files**: `package.json`, `packages/desktop/Cargo.toml`, `packages/desktop/tauri.conf.json`, `docs/FRAMEWORKS.md`, `scripts/gates/lint-product-metadata.script.ts`, `tests/scripts-gates/product-metadata.spec.ts`
+- **Files**: `docs/delendai/proposals/in-progress/x00146-una-sola-verdad-sobre-la-version-y-el-numero-de-frameworks.md`, `package.json`, `packages/desktop/Cargo.toml`, `packages/desktop/tauri.conf.json`, `docs/FRAMEWORKS.md`, `scripts/gates/lint-product-metadata.script.ts`, `tests/scripts-gates/product-metadata.spec.ts`
 - **Gate**: lint
 - **Decisions**: La version vive en `package.json` (`version`), y tanto `tauri.conf.json` como `Cargo.toml` la toman de ahi en lugar de repetirla. Para Rust no hay una forma de leer el `package.json` en el `Cargo.toml` sin un build script, asi que el camino barato y fiable es el contrario: un gate que comprueba que los tres coinciden y falla si divergen. La cifra de frameworks sale de contar los scanners en disco, que es lo unico que no se puede discutir, y tanto la tabla generada como la descripcion del paquete se regeneran desde ahi. El gate vive junto a los demas (`scripts/gates/`) y comprueba las tres cosas: version unica, frameworks contados desde disco, y ninguna cifra escrita a mano que se contradiga.
 - acceptance:
