@@ -3,6 +3,7 @@ import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { collectFiles, collectFilesFrom, isSourceJsTsFile } from "../../packages/core/helpers/fs-walk.helper";
+import { ScanAbortedError } from "../../packages/core/helpers/scan-context.helper";
 import type { ICollectFilesWarning } from "../../packages/contracts/interfaces/core/helpers.interface.js";
 
 let root = "";
@@ -232,6 +233,52 @@ describe("the walk stays inside the project", () => {
       expect(warnings[0]?.message).toContain("3000");
     } finally {
       await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("cancelar durante un enlace simbolico detiene el recorrido", async () => {
+    // El disparador de la cancelacion vive DENTRO de `node_modules`,
+    // que el recorrido siempre se salta. La unica manera de llegar a
+    // el es el enlace simbolico: asi la cancelacion ocurre dentro de
+    // la recursion del enlace, que es justo donde el `catch` la puede
+    // tragar (auditoria 2026-12-06, §3.4).
+    //
+    // Se prueban DOS nombres de enlace porque el resultado depende de
+    // en que posicion los deja `readdir`: si el enlace es la ultima
+    // entrada, el `catch` se traga la cancelacion y el recorrido
+    // TERMINA CON EXITO. Con dos nombres distintos, uno de los dos
+    // casos lo detecta siempre.
+    for (const nombre of ["aaa-enlace", "zzz-enlace"]) {
+      const dir = await mkdtemp(join(tmpdir(), "fs-walk-cancel-"));
+      try {
+        await mkdir(join(dir, "node_modules", "mio"), { recursive: true });
+        await writeFile(join(dir, "node_modules", "mio", "uno.txt"), "x");
+        await writeFile(join(dir, "node_modules", "mio", "dos.txt"), "x");
+        await symlink(join(dir, "node_modules", "mio"), join(dir, nombre));
+
+        let aborted = false;
+        const signal = {
+          get aborted(): boolean {
+            return aborted;
+          },
+        };
+        // El filtro ve el nombre del fichero: al llegar al primero,
+        // la cancelacion se activa, y la comprobacion de la iteracion
+        // siguiente (la del segundo fichero) la ve y lanza.
+        const matches = (): boolean => {
+          aborted = true;
+          return true;
+        };
+
+        // La cancelacion no es un enlace roto: si el `catch` del
+        // enlace se la traga, el recorrido sigue hasta el final y no
+        // lanza.
+        await expect(
+          collectFiles(dir, matches, { signal }),
+        ).rejects.toThrow(ScanAbortedError);
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
     }
   });
 });

@@ -23,7 +23,8 @@
  */
 
 import { createHash } from "node:crypto";
-import { readFile, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
+import { readSourceText } from "../helpers/read-bounded-text.helper.js";
 import type {
   IIndexedFile,
   IndexedLanguage,
@@ -112,7 +113,7 @@ export async function readIndexedFile(
 
   let content: string;
   try {
-    content = await readFile(absPath, "utf8");
+    content = await readSourceText(absPath);
   } catch {
     return null;
   }
