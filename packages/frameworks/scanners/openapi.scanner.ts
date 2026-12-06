@@ -10,8 +10,29 @@
  *
  * Limitations:
  * - Static-only reading (no `$ref` resolved from the network).
- * - OpenAPI 3.1 is not supported (it will be partially accepted as 3.0).
  * - Nested `examples` beyond the first level are not parsed.
+ *
+ * ## What is read, and how much of it is claimed
+ *
+ * OpenAPI **3.0** and **3.1** are both read. 3.1 is *not* read as
+ * complete JSON Schema 2020-12: only the subset measured by
+ * `tests/e2e/openapi-31-roundtrip.test.ts` is claimed, and that test
+ * is the matrix of record:
+ *
+ * | Construct                              | 3.0 | 3.1 | Note                          |
+ * | -------------------------------------- | --- | --- | ------------------------------ |
+ * | `paths` with operations                | yes | yes | The operations are the routes.  |
+ * | `servers[0].url` as the base path      | yes | yes | 3.0's `basePath` still wins.   |
+ * | Local and contained `$ref`             | yes | yes | Depth and visit budget apply.  |
+ * | Declared JSON request/response schemas | yes | yes | The 3.1 gate used to drop them.|
+ * | `type: [T, "null"]`                    |  —  | yes | Read as `T`; 3.0 has no such form.|
+ * | `webhooks`                             |  —  | no  | Reported as a limitation.      |
+ * | `components.schemas` beyond `$ref`     | yes | yes | Passed through as declared.    |
+ *
+ * The last two rows are the honest edge of the subset: a `webhooks`
+ * entry has no path, so it cannot become a route, and Tanit does not
+ * claim equivalence with JSON Schema 2020-12 — it claims the rows
+ * above, and nothing more.
  *
  * If no OpenAPI file exists, `detect()` returns 0.
  */
@@ -482,6 +503,13 @@ export class OpenApiRouteScanner implements IRouteScanner {
       const spec = document.value;
       const basePath = this.opts.basePath ?? readString(spec, "basePath") ?? serverPath(readArray(spec, "servers"));
       const paths = readObject(spec, "paths") ?? {};
+      const declaredJson = readsDeclaredJson(spec);
+      const webhooks = readObject(spec, "webhooks");
+      if (webhooks && Object.keys(webhooks).length > 0) {
+        documents.limitations.push(
+          `OpenAPI 3.1 webhooks in ${document.file} were not scanned: a webhook has no path, so it cannot become a route.`,
+        );
+      }
       const specDocsUrl = readString(readObject(spec, "externalDocs"), "url");
       if (specDocsUrl && ContractDocumentationUrlSchema.safeParse(specDocsUrl).success) {
         links.push({ url: specDocsUrl, file: document.file, pointer: "#/externalDocs/url" });
@@ -503,7 +531,7 @@ export class OpenApiRouteScanner implements IRouteScanner {
           if (!member) continue;
           const { file: sourceFile, pointer: sourcePointer } = member;
           const sourceReferences = uniqueReferences([...member.references, ...pathReferences]);
-          const rawOperation = directOpenApiOperation(spec, pathItemValue, method);
+          const rawOperation = directOpenApiOperation(pathItemValue, method, declaredJson);
           const declaration = directJsonRequestDeclaration(rawOperation);
           const response = directJsonResponseDeclaration(rawOperation);
           routes.push({
@@ -552,9 +580,28 @@ export class OpenApiRouteScanner implements IRouteScanner {
 }
 
 /** Read the declaration before the route resolver can elide an unresolved reference. */
-function directOpenApiOperation(document: unknown, rawPath: unknown, method: string) {
-  if (!/^3\.0\.[0-9]+$/u.test(readString(document, "openapi") ?? "") ||
-      !isRecord(rawPath) || Object.hasOwn(rawPath, "$ref")) return undefined;
+/**
+ * The OpenAPI versions whose declarations Tanit reads.
+ *
+ * 3.0 was the first one. 3.1 keeps the same shape for `paths`, the
+ * operations, `$ref` and the JSON media types, so a declaration is
+ * read exactly the same way — what changed is the schema dialect
+ * underneath, and that is measured, not assumed (see the matrix in
+ * the file header).
+ *
+ * Anything else — Swagger 2.0, a 3.x draft, a 4.x — stays out:
+ * reading it as if it were 3.0 would announce support that nobody
+ * measured.
+ */
+const SUPPORTED_OPENAPI_VERSION = /^3\.[01]\.[0-9]+$/u;
+
+/** Whether the document's declared JSON schemas are worth reading. */
+function readsDeclaredJson(document: unknown): boolean {
+  return SUPPORTED_OPENAPI_VERSION.test(readString(document, "openapi") ?? "");
+}
+
+function directOpenApiOperation(rawPath: unknown, method: string, declaredJson: boolean) {
+  if (!declaredJson || !isRecord(rawPath) || Object.hasOwn(rawPath, "$ref")) return undefined;
   const operation = readObject(rawPath, method);
   return operation && !Object.hasOwn(operation, "$ref") ? operation : undefined;
 }
@@ -959,9 +1006,22 @@ function pointerValue(root: unknown, pointer: string): unknown {
 // ---------------------------------------------------------------------------
 
 interface OpenApiSchema {
-  type?: string;
+  /**
+   * The declared type.
+   *
+   * 3.0 has one string. 3.1 inherits JSON Schema 2020-12, where the
+   * type is a set: `type: ["string", "null"]` says "a string that may
+   * be null", and `type: ["string", "number"]` says a union that this
+   * contract has no name for.
+   */
+  type?: string | string[];
   format?: string;
   enum?: unknown[];
+  /**
+   * The single allowed value — the 2020-12 way of saying "this field
+   * is exactly this", where 3.0 had to spell it as a one-value enum.
+   */
+  const?: unknown;
   maxLength?: number;
   minLength?: number;
   minimum?: number;
@@ -974,6 +1034,20 @@ interface OpenApiSchema {
   items?: OpenApiSchema;
 }
 
+/**
+ * The type of a field, out of a 3.0 type or a 2020-12 type set.
+ *
+ * `["string", "null"]` is a string that may be null: nullability is
+ * not a type of its own here, so the concrete type is the one that
+ * survives. A set with two concrete types has no name in this
+ * contract and stays undefined, which the caller reads as "any".
+ */
+function declaredType(schema: OpenApiSchema): string | undefined {
+  if (!Array.isArray(schema.type)) return schema.type;
+  const concrete = schema.type.filter((type) => type !== "null");
+  return concrete.length === 1 ? concrete[0] : undefined;
+}
+
 function schemaToField(
   name: string,
   location: IValidationSpec["location"],
@@ -982,7 +1056,8 @@ function schemaToField(
 ): IValidationSpec {
   const type = ((): IValidationSpec["type"] => {
     if (schema.enum && Array.isArray(schema.enum)) return "enum";
-    switch (schema.type) {
+    if (schema.const !== undefined) return "enum";
+    switch (declaredType(schema)) {
       case "integer":
         return "integer";
       case "number":
@@ -1011,6 +1086,9 @@ function schemaToField(
     ...(schema.format ? { format: schema.format } : {}),
     ...(Array.isArray(schema.enum)
       ? { enumValues: schema.enum.map((e) => String(e)) }
+      : {}),
+    ...(schema.const !== undefined && !Array.isArray(schema.enum)
+      ? { enumValues: [String(schema.const)] }
       : {}),
     ...(typeof schema.maxLength === "number" ? { maxLength: schema.maxLength } : {}),
     ...(typeof schema.minLength === "number" ? { minLength: schema.minLength } : {}),
