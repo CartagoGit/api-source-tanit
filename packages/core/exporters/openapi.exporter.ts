@@ -77,10 +77,10 @@ function fingerprint(text: string): string {
 /**
  * The component names in use, and the shape each one holds.
  *
- * Two services can declare a `User` with a different body. Before, the
- * second one overwrote the first and both endpoints ended up pointing
- * at the same schema — one of them wrong. Now the second one gets its
- * own name, and the `$ref` says which one it means.
+ * Two services can declare a `User` with a different body. Before,
+ * the second one overwrote the first and both endpoints ended up
+ * pointing at the same schema — one of them wrong. Now the second one
+ * gets its own name, and the `$ref` says which one it means.
  */
 interface IComponentNames {
   /** The component name for a shape called `base`. */
@@ -555,7 +555,10 @@ function emitSchemaNode(
     case "union":
       // `anyOf`, not `oneOf`: a union means "at least one of these
       // fits". `oneOf` means "exactly one fits", and a value that
-      // fits two alternatives at once makes the document wrong.
+      // fits two alternatives at once makes the document wrong — and
+      // `{"type": "string"} | {"type": "number"}` is the smallest
+      // example of a value that could fit both if the alternatives
+      // were widened.
       return {
         anyOf: (node.alternatives ?? []).map((alt) =>
           emitFromId(graph, alt, state),
@@ -846,12 +849,7 @@ export function buildOpenApiDocument(input: IExportInput): Record<string, unknow
       // had been kept.
       const verb = spec.method.toLowerCase();
       if (verb in bucket) continue;
-      const operation = buildOperation(
-        spec,
-        state,
-        allMarker,
-        operationIds.get(spec) ?? operationIdOf(spec),
-      );
+      const operation = buildOperation(spec, state, allMarker, operationIds.get(spec) ?? operationIdOf(spec));
       bucket[verb] = operation;
       if (allMarker === undefined && operationsByPath.get(JSON.stringify([verb, path])) === 1) {
         const count = counts.get(JSON.stringify([spec.method, spec.uri]));
