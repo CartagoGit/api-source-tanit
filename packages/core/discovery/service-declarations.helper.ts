@@ -19,40 +19,16 @@
  * the case where reading everything is pure waste.
  */
 import { readBoundedText } from "../helpers/read-bounded-text.helper.js";
+import type {
+  IServiceDeclarationLimits,
+  IServiceDeclarations,
+} from "../../contracts/interfaces/core/service-declarations.interface.js";
 
 /** The base URL a service declares. */
 const BASE_URL = /(?:baseUrl|base_url)\s*[=:]\s*["']([^"']+)["']/;
 
 /** The auth scheme a service declares. */
 const AUTH_SCHEME = /(?:scheme|auth_kind)\s*[=:]\s*["'](oauth2|apiKey|bearer)["']/;
-
-/** What the search found, and what it cost. */
-export interface IServiceDeclarations {
-  /** The first base URL declared, if any. */
-  readonly baseUrl?: string;
-  /** The first auth scheme declared, if any. */
-  readonly authScheme?: string;
-  /** How many bytes were read. */
-  readonly bytesRead: number;
-  /** How many files were read. */
-  readonly filesRead: number;
-  /** The budget ran out before the files did. */
-  readonly truncated: boolean;
-}
-
-/**
- * The limits the search runs under.
- *
- * They are arguments and not constants so the search can be measured
- * with small numbers: the behaviour under a real budget is the same
- * behaviour under a small one.
- */
-export interface IServiceDeclarationLimits {
-  /** How big one file may be. */
-  readonly maxFileBytes: number;
-  /** How much the whole service may add up. */
-  readonly maxTotalBytes: number;
-}
 
 /**
  * Looks for the base URL and the auth scheme in a service's files.
