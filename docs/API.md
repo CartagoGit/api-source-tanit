@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 497 símbolos en 198 módulos.
+> 499 símbolos en 199 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -2769,6 +2769,29 @@ fallback. Returns the trimmed value or `undefined`.
 
 ```ts
 export function __resetEnvAliasWarningsForTest(): void
+```
+
+### `packages/core/helpers/file-lock.helper.ts`
+
+A lock between processes, for the files two of them can write.
+
+#### `withFileLock`
+
+```ts
+export async function withFileLock<T>( lockPath: string, body: () => Promise<T>, timeoutMs: number = DEFAULT_TIMEOUT_MS, ): Promise<T>
+```
+
+Runs `body` holding the lock of `lockPath`.
+
+If the lock cannot be taken in time, `body` runs **anyway**: a
+binding that cannot be locked is still better written than lost,
+and refusing would break a push that had nothing to do with the
+contention.
+
+#### `writeLockFixture`
+
+```ts
+export async function writeLockFixture(path: string, content: string): Promise<void>
 ```
 
 ### `packages/core/helpers/fs-walk.helper.ts`
