@@ -62,6 +62,7 @@ Los cinco son el mismo fallo de fondo: el documento afirma mas de lo que ha obse
 - shipped-in: `352ed4c1d51b`
 - review-state: in_review
 - review-implementer: minimax-m3.1-flash
+- ledger: {"activeMs":80000,"agent":"minimax-m3.1-flash","at":"2026-12-06T05:31:15.738Z","generation":1,"models":[{"model":"gpt-6.1-sol","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3.1-flash/implement/x00144-S1-g1/openapi-fidelity","wallMs":9543738}
 
 ## acceptance
 
