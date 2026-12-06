@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { closeAllSessions, getSession, openSession } from "../../../packages/core/session/project-session.service.js";
-import { SessionClosedError } from "../../../packages/core/session/session-error.js";
+import { SessionAbortedError, SessionClosedError } from "../../../packages/core/session/session-error.js";
+import { ScanAbortedError } from "../../../packages/core/helpers/scan-context.helper.js";
 import type { IDiscoveryOrchestrator } from "../../../packages/contracts/interfaces/core/scanner.interface.js";
 
 const closeWatcher = vi.hoisted(() => vi.fn());
@@ -8,7 +9,19 @@ vi.mock("node:fs", async (importOriginal) => ({
   ...await importOriginal<typeof import("node:fs")>(),
   watch: vi.fn(() => ({ close: closeWatcher })),
 }));
-vi.mock("../../../packages/core/discovery/generation.pipeline.js", () => ({ generateCollections: vi.fn(async () => []) }));
+/** The pipeline, so the test can see the signal the scan was given. */
+const generateCollectionsMock = vi.hoisted(() =>
+  vi.fn(
+    async (
+      _projectRoot: string,
+      _options: unknown,
+      _signal?: { readonly aborted: boolean },
+    ) => [] as unknown[],
+  ),
+);
+vi.mock("../../../packages/core/discovery/generation.pipeline.js", () => ({
+  generateCollections: generateCollectionsMock,
+}));
 
 const orchestrator: IDiscoveryOrchestrator = {
   detectAll: async () => [],
@@ -22,6 +35,8 @@ const options = { generationOptions: { orchestrator }, watch: true };
 beforeEach(() => {
   closeAllSessions();
   closeWatcher.mockReset();
+  generateCollectionsMock.mockReset();
+  generateCollectionsMock.mockImplementation(async () => []);
 });
 afterEach(closeAllSessions);
 
@@ -100,5 +115,78 @@ describe("session lifecycle", () => {
     expect(closed).not.toHaveBeenCalled();
     session.close();
     expect(closed).toHaveBeenCalledExactlyOnceWith({ sessionId: session.id, projectRoot: root });
+  });
+});
+
+/**
+ * Cancelling has to stop the **work**, not only the waiter.
+ *
+ * Before the fix the scan ran to its end and the result was thrown
+ * away at the last moment: the CPU and the memory were spent anyway,
+ * and cancelling a big project took exactly as long as scanning it.
+ */
+describe("cancelling a scan", () => {
+  test("a cancelled scan stops before finishing and publishes no result", async () => {
+    const controller = new AbortController();
+    let seen: { readonly aborted: boolean } | undefined;
+    generateCollectionsMock.mockImplementation(
+      async (_projectRoot: string, _options: unknown, signal?: { readonly aborted: boolean }) => {
+        seen = signal;
+        // The user cancels while the scan is running.
+        controller.abort();
+        // The scan sees the signal, because it was given one.
+        expect(signal?.aborted).toBe(true);
+        throw new ScanAbortedError();
+      },
+    );
+
+    await expect(
+      openSession(root, { ...options, signal: controller.signal }),
+    ).rejects.toThrow(SessionAbortedError);
+    expect(seen).toBeDefined();
+    expect(getSession(root)).toBeNull();
+  });
+
+  test("a scan that is not cancelled walks the same as before", async () => {
+    const controller = new AbortController();
+    let seen: { readonly aborted: boolean } | undefined;
+    generateCollectionsMock.mockImplementation(
+      async (_projectRoot: string, _options: unknown, signal?: { readonly aborted: boolean }) => {
+        seen = signal;
+        return [];
+      },
+    );
+
+    const session = await openSession(root, { ...options, signal: controller.signal });
+    expect(seen?.aborted).toBe(false);
+    expect(getSession(root)).toBe(session);
+    expect(session.current().sessionId).toBe(session.id);
+  });
+
+  test("cancelling a session shared by two calls does not cancel the scan while the other call is alive", async () => {
+    const controller = new AbortController();
+    let release: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let seen: { readonly aborted: boolean } | undefined;
+    generateCollectionsMock.mockImplementation(
+      async (_projectRoot: string, _options: unknown, signal?: { readonly aborted: boolean }) => {
+        seen = signal;
+        await gate;
+        return [];
+      },
+    );
+
+    // The first caller starts the scan; the second one joins it.
+    const first = openSession(root, { ...options, signal: controller.signal });
+    const second = openSession(root, options);
+    // One caller walks away; the other one is still waiting.
+    controller.abort();
+    release?.();
+
+    const session = await second;
+    expect(session).toBeDefined();
+    await expect(first).rejects.toThrow(SessionAbortedError);
+    // The scan was not cancelled: somebody was still waiting for it.
+    expect(seen?.aborted).toBe(false);
   });
 });

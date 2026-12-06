@@ -104,6 +104,19 @@ export async function scanClientConsumption(
     usages.sort((left, right) => left.location.file.localeCompare(right.location.file));
     diagnostics.sort((left, right) => left.file.localeCompare(right.file));
   }
+  // A template the component points at but that is not part of the
+  // project: the link points outside it, or the file is not there.
+  //
+  // It used to be reported because the walk handed it over and the
+  // scanner refused to read it. The walk no longer hands it over —
+  // that is the fix — but the user still has to be told, because the
+  // alternative is a component that silently contributes no calls.
+  for (const path of owners.keys()) {
+    if (!files.some(({ relPath }) => relPath === path)) {
+      diagnostics.push({ file: path, reason: "unsupported-template" });
+    }
+  }
+  diagnostics.sort((left, right) => left.file.localeCompare(right.file));
   const result = options.backend === undefined ? { usages } : correlateClientUsages(usages, options.backend);
   const unresolved = usages.filter((usage) => usage.unresolvedReason !== undefined).length;
   return { ...result, diagnostics, counts: {

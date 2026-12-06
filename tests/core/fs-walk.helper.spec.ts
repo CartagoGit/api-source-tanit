@@ -3,6 +3,7 @@ import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { collectFiles, collectFilesFrom, isSourceJsTsFile } from "../../packages/core/helpers/fs-walk.helper";
+import type { ICollectFilesWarning } from "../../packages/contracts/interfaces/core/helpers.interface.js";
 
 let root = "";
 
@@ -163,6 +164,72 @@ describe("hostile trees", () => {
 
       const files = await collectFiles(dir, isSourceJsTsFile);
       expect(files.some((f) => f.endsWith("bueno.ts"))).toBe(true);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+/**
+ * The walk has to stay inside the project it was asked to scan.
+ *
+ * Measured before the fix: with `proyecto/escape` pointing outside and
+ * `fuera/secret.ts` next to it, the walk returned
+ * `proyecto/escape/secret.ts` — a path that looks like it belongs to
+ * the project and whose content does not. The scanners read it, so
+ * the scan saw code from outside the project.
+ */
+describe("the walk stays inside the project", () => {
+  test("a symlink to a directory outside the root contributes no files", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "fs-walk-outside-"));
+    const outside = await mkdtemp(join(tmpdir(), "fs-walk-secret-"));
+    try {
+      await writeFile(join(outside, "secreto.ts"), "export const secreto = 1;");
+      await mkdir(join(dir, "proyecto"), { recursive: true });
+      await writeFile(join(dir, "proyecto", "real.ts"), "export const real = 1;");
+      await symlink(outside, join(dir, "proyecto", "escape"));
+
+      const files = await collectFiles(join(dir, "proyecto"), isSourceJsTsFile);
+      expect(files.some((f) => f.includes("escape"))).toBe(false);
+      expect(files.some((f) => f.endsWith("real.ts"))).toBe(true);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+      await rm(outside, { recursive: true, force: true });
+    }
+  });
+
+  test("a symlink to a directory inside the root does contribute its files", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "fs-walk-inside-"));
+    try {
+      await mkdir(join(dir, "real"), { recursive: true });
+      await writeFile(join(dir, "real", "dentro.ts"), "export const dentro = 1;");
+      await symlink(join(dir, "real"), join(dir, "enlace"));
+
+      const files = await collectFiles(dir, isSourceJsTsFile);
+      expect(files.some((f) => f.endsWith("dentro.ts"))).toBe(true);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("a file over the budget is not read, and the warning says the limit and its size", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "fs-walk-budget-"));
+    try {
+      await writeFile(join(dir, "enorme.ts"), "x".repeat(3000));
+      const warnings: ICollectFilesWarning[] = [];
+
+      const files = await collectFiles(dir, isSourceJsTsFile, {
+        maxFileBytes: 1000,
+        onWarning: (warning) => warnings.push(warning),
+      });
+
+      expect(files).toEqual([]);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]?.reason).toBe("file_too_large");
+      expect(warnings[0]?.limitBytes).toBe(1000);
+      expect(warnings[0]?.bytes).toBe(3000);
+      expect(warnings[0]?.message).toContain("1000");
+      expect(warnings[0]?.message).toContain("3000");
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
