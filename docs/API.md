@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 502 símbolos en 200 módulos.
+> 500 símbolos en 200 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -1452,24 +1452,6 @@ intent.
 ### `packages/core/discovery/service-declarations.helper.ts`
 
 The two declarations a service's own files carry: its base URL and its auth scheme.
-
-#### `IServiceDeclarations`
-
-```ts
-export interface IServiceDeclarations
-```
-
-#### `IServiceDeclarationLimits`
-
-```ts
-export interface IServiceDeclarationLimits
-```
-
-The limits the search runs under.
-
-They are arguments and not constants so the search can be measured
-with small numbers: the behaviour under a real budget is the same
-behaviour under a small one.
 
 #### `findServiceDeclarations`
 
