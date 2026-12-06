@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readSourceText } from "../helpers/read-bounded-text.helper.js";
 import {
   CLIENT_HTTP_MECHANISMS,
   PROJECT_TECHNOLOGIES,
@@ -147,7 +147,7 @@ async function staticImportSources(index: ProjectIndex, file: IIndexedFile): Pro
   try {
     const ast = index.astFor(file.relPath);
     if (!ast) {
-      const source = await readFile(file.absPath, "utf8");
+      const source = await readSourceText(file.absPath);
       return parseWithProgram(source, file.relPath).tsFile.imports.map(({ source: specifier }) => specifier);
     }
     if (readArray(ast, "errors")?.length) return [];
