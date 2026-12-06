@@ -11,7 +11,6 @@ any change will be detected by `bun run lint:proposals` and rejected.
 | `x00138` | `fix` | [`ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md`](ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md) |
 | `x00139` | `fix` | [`ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md`](ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md) |
 | `x00147` | `fix` | [`ready/fixes/x00147-el-bot-que-aprueba-los-pr-vuelve-a-arrancar-y-no-depende-de-una-variable-que-no-existe.md`](ready/fixes/x00147-el-bot-que-aprueba-los-pr-vuelve-a-arrancar-y-no-depende-de-una-variable-que-no-existe.md) |
-| `x00148` | `fix` | [`ready/fixes/x00148-el-bench-de-escaneo-no-falla-por-el-ruido-de-la-maquina.md`](ready/fixes/x00148-el-bench-de-escaneo-no-falla-por-el-ruido-de-la-maquina.md) |
 
 ## Bloqueadas
 
