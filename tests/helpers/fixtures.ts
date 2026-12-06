@@ -96,6 +96,21 @@ export async function withFixtureAsync<T>(
  * This is what separates a test from one that depends on luck.
  */
 export async function copyExampleClean(source: string, destination: string): Promise<void> {
-  await cpAsync(source, destination, { recursive: true });
+  // La copia se reintenta: otro test puede estar generando en el
+  // ejemplo mientras esta copia lo lee, y el temporal que crea
+  // (`.tmp` + renombrado) puede desaparecer entre el listado y el
+  // `lstat`. El fallo era `ENOENT` sobre un fichero que existia un
+  // instante antes, y hacia el test fallar sin relacion con lo que
+  // prueba.
+  for (let intento = 1; ; intento += 1) {
+    try {
+      await cpAsync(source, destination, { recursive: true });
+      break;
+    } catch (error) {
+      const codigo = (error as NodeJS.ErrnoException).code;
+      if (codigo !== "ENOENT" || intento >= 3) throw error;
+      await rmAsync(destination, { recursive: true, force: true });
+    }
+  }
   await rmAsync(join(destination, OUTPUT_DIR_NAME), { recursive: true, force: true });
 }
