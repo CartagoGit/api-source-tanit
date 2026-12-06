@@ -52,9 +52,9 @@ import {
 } from "./auth-scheme.helper.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { readBoundedText } from "../helpers/read-bounded-text.helper.js";
-import { MAX_SCANNED_FILE_BYTES } from "../../contracts/constants/core/runtime-limits.constant.js";
-import { withScanContext } from "../helpers/scan-context.helper.js";
+import { MAX_SCAN_BYTES_PER_SERVICE, MAX_SCANNED_FILE_BYTES } from "../../contracts/constants/core/runtime-limits.constant.js";
+import { findServiceDeclarations } from "./service-declarations.helper.js";
+import { reportScanWarning, withScanContext } from "../helpers/scan-context.helper.js";
 import type {
   IDetectedAuthScheme,
   IGenerationOptions,
@@ -466,28 +466,32 @@ async function serviceOverridesFromWorkspaces(
       ? [join(root, "pyproject.toml"), join(root, "main.py"), ...sourceFiles]
       : [join(root, "package.json"), ...sourceFiles];
 
-    let text = "";
-    for (const file of files) {
-      try {
-        // Bounded: a file over the budget is not read at all. Reading
-        // it whole is how a 200 MB generated file became a 200 MB
-        // string in the middle of a scan.
-        const { text: content } = await readBoundedText(file, MAX_SCANNED_FILE_BYTES);
-        text += `\n${content}`;
-      } catch {
-        // A missing metadata file is a normal legacy case, and a file
-        // over the budget is skipped on purpose.
-      }
+    // The service's base URL and auth scheme are looked for **file by
+    // file**, and the walk stops as soon as both are found.
+    //
+    // They used to be looked for in the concatenation of every file,
+    // which retained the whole project in memory: a thousand files of
+    // half a megabyte are half a gigabyte to read two declarations
+    // that live in a manifest near the root. The first match still
+    // wins — it is the same file, in the same order.
+    const declared = await findServiceDeclarations(files, {
+      maxFileBytes: MAX_SCANNED_FILE_BYTES,
+      maxTotalBytes: MAX_SCAN_BYTES_PER_SERVICE,
+    });
+
+    if (declared.truncated) {
+      reportScanWarning(
+        `Stopped reading '${serviceId}' after ${declared.bytesRead} bytes: ` +
+          "the scan budget for the service is spent.",
+      );
     }
 
-    const baseUrl = /(?:baseUrl|base_url)\s*[=:]\s*["']([^"']+)["']/.exec(text)?.[1];
-    if (baseUrl) baseUrlByService.set(serviceId, baseUrl);
+    if (declared.baseUrl) baseUrlByService.set(serviceId, declared.baseUrl);
 
-    const authScheme = /(?:scheme|auth_kind)\s*[=:]\s*["'](oauth2|apiKey|bearer)["']/.exec(text)?.[1];
-    if (authScheme) {
+    if (declared.authScheme) {
       authByService.set(serviceId, {
         kind: "scheme",
-        scheme: authScheme as "oauth2" | "apiKey" | "bearer",
+        scheme: declared.authScheme as "oauth2" | "apiKey" | "bearer",
       });
     }
   }
