@@ -59,7 +59,7 @@ Los cinco son el mismo fallo de fondo: el documento afirma mas de lo que ha obse
   - "tests/core/exporters/openapi.spec.ts: un caso con una tupla de dos posiciones sale con minItems 2 y maxItems 2."
   - "tests/core/exporters/openapi.spec.ts: un caso con una union sale con anyOf y una interseccion con allOf."
   - "tests/core/exporters/openapi.spec.ts: un caso sin respuestas inferidas sale sin responses.200."
-- shipped-in: `5a1b09aea68b`
+- shipped-in: `bc059e79844d`
 - review-state: in_review
 - review-implementer: minimax-m3.1-flash
 - ledger: {"activeMs":80000,"agent":"minimax-m3.1-flash","at":"2026-12-06T05:31:15.738Z","generation":1,"models":[{"model":"gpt-6.1-sol","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3.1-flash/implement/x00144-S1-g1/openapi-fidelity","wallMs":9543738}
