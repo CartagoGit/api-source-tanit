@@ -97,6 +97,15 @@ interface IComponentNames {
  */
 function createComponentNames(): IComponentNames {
   const taken = new Map<string, Array<{ readonly name: string; readonly signature: string }>>();
+  /**
+   * Todos los nombres ya entregados, no solo los de una misma base.
+   *
+   * Sin esto, un esquema que se llama `User2` de verdad se pisaba
+   * con el `User2` que el asignador le daba al segundo `User`: los dos
+   * acababan en el mismo componente, y uno de los dos contratos
+   * desaparecia (auditoria 2026-12-06, §2.1).
+   */
+  const entregados = new Set<string>();
   return {
     allocate(base: string, signature: string): string {
       const existing = taken.get(base) ?? [];
@@ -104,12 +113,15 @@ function createComponentNames(): IComponentNames {
       if (same) return same.name;
       let name = base;
       let counter = 2;
-      while (existing.some((entry) => entry.name === name)) {
+      // El nombre tiene que estar libre entre TODOS los entregados,
+      // no solo entre los de esta base.
+      while (entregados.has(name)) {
         name = `${base}${counter}`;
         counter += 1;
       }
       existing.push({ name, signature });
       taken.set(base, existing);
+      entregados.add(name);
       return name;
     },
   };
@@ -252,6 +264,20 @@ function responseSchemaOf(
       return schema;
     }
   }
+}
+
+/**
+ * El `$ref` de un esquema.
+ *
+ * Un solo camino para escribirlo: el nombre **asignado**, que es el
+ * unico que sabe que el esquema tiene. Escribirlo por dos caminos
+ * (uno con el nombre asignado y otro con el original) hacia que una
+ * referencia dentro de una union apuntara al esquema equivocado
+ * cuando habia un renombrado (auditoria 2026-12-06, §2.2).
+ */
+function schemaRef(state: IEmitState, node: ISchemaNode): string {
+  const name = state.assigned.get(node.id) ?? node.name;
+  return `#/components/schemas/${name ?? ""}`;
 }
 
 function buildOperation(
@@ -574,7 +600,7 @@ function emitSchemaNode(
       const target = node.ref ? graph.nodes.get(node.ref) : undefined;
       if (!target) return {};
       if (target.name) {
-        return { $ref: `#/components/schemas/${target.name}` };
+        return { $ref: schemaRef(state, target) };
       }
       return emitSchemaNode(graph, target, state);
     }
@@ -625,12 +651,12 @@ function emitChild(
     const target = node.ref ? graph.nodes.get(node.ref) : undefined;
     if (!target) return {};
     if (target.name) {
-      return { $ref: `#/components/schemas/${state.assigned.get(target.id) ?? target.name}` };
+      return { $ref: schemaRef(state, target) };
     }
     return emitSchemaNode(graph, target, state);
   }
   if (node.name) {
-    return { $ref: `#/components/schemas/${state.assigned.get(node.id) ?? node.name}` };
+    return { $ref: schemaRef(state, node) };
   }
   return emitSchemaNode(graph, node, state);
 }
