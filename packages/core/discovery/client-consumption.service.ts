@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readSourceText } from "../helpers/read-bounded-text.helper.js";
 import { dirname, isAbsolute, join } from "node:path";
 import type {
   IAngularClientTemplateOwner,
@@ -47,7 +47,7 @@ export async function scanClientConsumption(
     if (!component && (!isAstCapable(file.language) || /\.d\.[cm]?ts$/iu.test(file.relPath))) continue;
     try {
       if (component) {
-        const source = await readFile(file.absPath, "utf8");
+        const source = await readSourceText(file.absPath);
         const result = component === "vue"
           ? (await import("../language-frontends/typescript/vue-client-consumption.parser.js"))
             .scanVueClientSource(source, file.relPath, options)
@@ -67,7 +67,7 @@ export async function scanClientConsumption(
       const cached = await index.ensureAst(file.relPath);
       const observed = cached
         ? scanClientAst(cached, file.relPath, options, collectTemplate)
-        : scanClientSource(await readFile(file.absPath, "utf8"), file.relPath, options, collectTemplate);
+        : scanClientSource(await readSourceText(file.absPath), file.relPath, options, collectTemplate);
       for (const usage of observed) usages.push(normalizeUsage(usage));
     } catch {
       diagnostics.push({ file: file.relPath, reason: "parse-failed" });
@@ -92,7 +92,7 @@ export async function scanClientConsumption(
         continue;
       }
       const { scanAngularClientTemplate } = await import("../language-frontends/typescript/angular-client-template.parser.js");
-      const source = await readFile(template.resolved, "utf8");
+      const source = await readSourceText(template.resolved);
       const result = scanAngularClientTemplate(source, file.relPath, owner.members);
       usages.push(...result.usages.map(normalizeUsage));
       diagnostics.push(...result.diagnostics);

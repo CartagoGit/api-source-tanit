@@ -49,6 +49,20 @@ const _sessions = new Map<string, ProjectSessionImpl>();
 const _openings = new Map<string, {
   readonly promise: Promise<IProjectSession>;
   readonly signals: Array<IProjectSessionOptions["signal"]>;
+  /**
+   * Abortar el escaneo en curso, se llame como se llame.
+   *
+   * La senal compartida solo se aborta cuando todos los llamantes se
+   * han ido. Eso protege al escaneo compartido, pero dejaba un hueco:
+   * `cancelSessionOpening()` —cancelar explicitamente— solo borraba
+   * la entrada del registro, y el escaneo seguia trabajando hasta el
+   * final (auditoria 2026-12-06, §3.1).
+   *
+   * Este abortador es del **escaneo**, no de sus consumidores: que
+   * el usuario cancele lo detiene, sin tocar las senales de quien
+   * todavia lo espera.
+   */
+  readonly abort: () => void;
 }>();
 
 /** Lexically canonical roots; no filesystem lookup or implicit working directory. */
@@ -327,10 +341,14 @@ export async function openSession(
      * for. It is a getter and not an event because the callers only
      * promise `aborted`, and the walk polls it between files anyway.
      */
+    let cancelled = false;
     const shared = {
       get aborted(): boolean {
-        return signals.length > 0 && signals.every((value) => value?.aborted);
+        return cancelled || (signals.length > 0 && signals.every((value) => value?.aborted));
       },
+    };
+    const abort = (): void => {
+      cancelled = true;
     };
     const id = newSessionId(key);
     const { generationOptions, watch: watchEnabled = false, watchDebounceMs = 500 } = options;
@@ -369,7 +387,7 @@ export async function openSession(
       // A cancelled scan may finish after a newer opening has taken its key.
       if (_openings.get(key)?.promise === pending) _openings.delete(key);
     });
-    opening = { promise: pending, signals };
+    opening = { promise: pending, signals, abort };
     _openings.set(key, opening);
   }
   const session = await opening.promise;
@@ -381,7 +399,12 @@ export async function openSession(
 /** Cancels a pending open without letting its eventual scan resurrect a session. */
 export function cancelSessionOpening(projectRoot: string): boolean {
   const key = normalizeRoot(projectRoot);
-  if (!_openings.delete(key)) return false;
+  const opening = _openings.get(key);
+  if (!opening) return false;
+  // Abortar ANTES de borrar la entrada: el escaneo en curso tiene que
+  // enterarse de que se cancelo, no solo dejar de tener sitio.
+  opening.abort();
+  _openings.delete(key);
   // The scan may have published just before its promise reaches the caller.
   _sessions.get(key)?.close();
   return true;
