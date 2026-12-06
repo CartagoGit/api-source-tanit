@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 499 símbolos en 199 módulos.
+> 502 símbolos en 200 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -1448,6 +1448,41 @@ clear).
 The behavior is identical to `effectiveScanRoot`: the same resolution,
 guard, and error. Only the name changes so code using it can express its
 intent.
+
+### `packages/core/discovery/service-declarations.helper.ts`
+
+The two declarations a service's own files carry: its base URL and its auth scheme.
+
+#### `IServiceDeclarations`
+
+```ts
+export interface IServiceDeclarations
+```
+
+#### `IServiceDeclarationLimits`
+
+```ts
+export interface IServiceDeclarationLimits
+```
+
+The limits the search runs under.
+
+They are arguments and not constants so the search can be measured
+with small numbers: the behaviour under a real budget is the same
+behaviour under a small one.
+
+#### `findServiceDeclarations`
+
+```ts
+export async function findServiceDeclarations( files: ReadonlyArray<string>, limits: IServiceDeclarationLimits, ): Promise<IServiceDeclarations>
+```
+
+Looks for the base URL and the auth scheme in a service's files.
+
+Never throws: a file that cannot be read — because it is missing,
+because it is over the budget, because it is not text — is skipped,
+and the search goes on with the next one. That is what the
+concatenation did too, and a service without a manifest is normal.
 
 ### `packages/core/discovery/summary.service.ts`
 
