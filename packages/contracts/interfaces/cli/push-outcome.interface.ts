@@ -26,6 +26,13 @@ export interface IPushedArtifact {
   readonly action: "created" | "updated";
   /** UID assigned by Postman (`<userId>-<uuid>`). */
   readonly uid: string;
+  /**
+   * The name the artifact has **in Postman**.
+   *
+   * Not the name Tanit builds: an environment that was renamed in
+   * Postman keeps the name its owner gave it, and the update keeps it
+   * too. The reader has to know which environment was really touched.
+   */
   readonly name: string;
 }
 

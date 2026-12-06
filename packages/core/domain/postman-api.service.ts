@@ -318,9 +318,9 @@ async function findCollectionByPostmanId(
  *
  * **The list that was fetched is the scope that was asked for**: with a
  * workspace, the workspace's environments; without one, the account's
- * personal workspace. The UID identifies one environment across the whole
- * account, so a link does not need a workspace to be checked — what
- * needs one is the *name*, which says nothing about whose it is.
+ * personal workspace. The UID is checked against **that** list, so a
+ * link to an environment that is not there is refused: the name says
+ * nothing about whose an environment is, and the UID says where it is.
  */
 function linkedEnvironment(
   remote: readonly IRemoteItem[],

@@ -73,6 +73,9 @@ const PERMITIDOS: Readonly<Record<string, string>> = {
   "tests/core/postman-api.service.spec.ts":
     "stubs de fetch que implementan sólo los miembros que verifica cada test; " +
     "la forma completa la declara IPostmanFetchLike en runtime",
+  "tests/core/push-artifacts.service.spec.ts":
+    "stub de fetch que implementa sólo los miembros que verifica cada test; " +
+    "la forma completa la declara IPostmanFetchLike en runtime",
   // Builder de IRouteCallExpression con `args` parcial: los tests sólo
   // necesitan los campos que el extractor bajo prueba consume. El
   // helper ya marca con `as` los campos exigidos por IRouteCallExpression.

@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 491 símbolos en 197 módulos.
+> 492 símbolos en 197 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -2140,6 +2140,32 @@ text that can carry the request that caused it, and with it the
 `X-Api-Key` header. The detail stays in the trace the human sees.
 A secret that leaks through an error message cannot be taken back.
 
+#### `contradictionOf`
+
+```ts
+export function contradictionOf( links: ReadonlyArray<IPostmanEnvironmentLink> | undefined, ): PostmanApiError | undefined
+```
+
+The bindings this push carries, checked before anything is written.
+
+A binding says "the environment Tanit builds as `Local` is the one
+with this UID". Two of them can contradict each other in two ways,
+and both are contradictions about a **remote write**:
+
+  - Two UIDs for the same environment: the reader cannot know which
+    one they meant, and the other would be silently ignored.
+  - One UID for two environments: the same remote environment would
+    be written twice, and the second write would carry the first
+    one's variables away.
+
+The check lives here, in the core, and not in the CLI: the app and
+the desktop go through the Application API, and a decision that only
+the command line takes is a decision two of the three consumers do
+not take. The CLI still says it out loud first, because a message
+before the work is better than a message after it.
+
+@returns The refusal, or `undefined` when the bindings agree.
+
 #### `pushProjectArtifacts`
 
 ```ts
@@ -2150,7 +2176,7 @@ Uploads the collection and, optionally, its environments.
 
 @param request The collection, the specs, the configuration, the key
   and the workspace — plus, when the caller already signed in, who
-  that was.
+  that was, and the bindings it carries.
 @returns What reached Postman, and what did not.
 
 ### `packages/core/domain/request-doc.service.ts`
