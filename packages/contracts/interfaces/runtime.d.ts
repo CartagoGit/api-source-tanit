@@ -14,6 +14,7 @@ declare module "node:fs/promises" {
   export function open(path: string, flags: number): Promise<{
     stat(): Promise<{ isFile(): boolean; size: number }>;
     read(buffer: Uint8Array, offset: number, length: number, position: number): Promise<{ bytesRead: number }>;
+    writeFile(data: string): Promise<void>;
     close(): Promise<void>;
   }>;
   /** Omitting encoding returns the original bytes, as in Node and Bun. */
@@ -169,7 +170,20 @@ declare module "node:path" {
 
 // --- node:fs (sync) ------------------------------------------------------
 declare module "node:fs" {
-  export const constants: { O_RDONLY: number; O_NONBLOCK: number; O_NOFOLLOW: number };
+  /**
+   * `O_CREAT` y `O_EXCL` son los que hacen que crear un fichero sea
+   * atomico: `O_EXCL` hace fallar la apertura si el fichero ya
+   * existe. Es lo que convierte un fichero de bloqueo en un bloqueo
+   * entre procesos (x00140, ronda 2).
+   */
+  export const constants: {
+    O_RDONLY: number;
+    O_WRONLY: number;
+    O_CREAT: number;
+    O_EXCL: number;
+    O_NONBLOCK: number;
+    O_NOFOLLOW: number;
+  };
   /**
    * What this repo uses from a filesystem watcher: closing it.
    *

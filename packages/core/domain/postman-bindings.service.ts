@@ -38,6 +38,7 @@ import type {
   IPostmanEnvironmentLink,
 } from "../../contracts/interfaces/core/domain.interface.js";
 import { writeJsonAtomic } from "../helpers/atomic-write.helper.js";
+import { withFileLock } from "../helpers/file-lock.helper.js";
 import { readBoundedText } from "../helpers/read-bounded-text.helper.js";
 
 /**
@@ -118,13 +119,22 @@ export const rememberBinding = async (
   if (uid.trim() === "") return;
   try {
     const path = join(projectRoot, POSTMAN_BINDINGS_PATH);
-    const bindings = await readBindings(projectRoot);
-    const workspace = bindings[workspaceId ?? ""] ?? {};
-    bindings[workspaceId ?? ""] = { ...workspace, [name]: uid };
-    await mkdir(dirname(path), { recursive: true });
-    // The shared atomic write: a failure in the middle leaves the
-    // previous file whole instead of truncated.
-    await writeJsonAtomic(path, bindings);
+    // El ciclo leer-modificar-escribir va **bajo un bloqueo**: dos
+    // procesos que empujan a la vez (el CLI y la web, por ejemplo) leen
+    // el mismo estado, anaden cada uno lo suyo y escribe el ultimo:
+    // la vinculacion del primero se pierde. La escritura atomica
+    // protege al lector de un fichero a medias; el bloqueo protege al
+    // escritor de perder el trabajo de otro (auditoria 2026-12-06,
+    // §3.4).
+    await withFileLock(`${path}.lock`, async () => {
+      const bindings = await readBindings(projectRoot);
+      const workspace = bindings[workspaceId ?? ""] ?? {};
+      bindings[workspaceId ?? ""] = { ...workspace, [name]: uid };
+      await mkdir(dirname(path), { recursive: true });
+      // The shared atomic write: a failure in the middle leaves the
+      // previous file whole instead of truncated.
+      await writeJsonAtomic(path, bindings);
+    });
   } catch {
     // A binding that cannot be written is a binding the user has to
     // pass again; it is never a reason to fail the upload.
