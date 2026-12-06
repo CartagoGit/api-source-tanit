@@ -11,7 +11,7 @@ name = "tanit-desktop"
 # updater comprueba que el sidecar del instalador dice la misma
 # versión que la app. Si se separan, la app y su sidecar dejan de
 # hablar del mismo producto.
-version = "1.0.0"
+version = "0.3.0-alpha.1"
 edition = "2021"
 description = "Ventana nativa para Tanit"
 license = "MIT"
