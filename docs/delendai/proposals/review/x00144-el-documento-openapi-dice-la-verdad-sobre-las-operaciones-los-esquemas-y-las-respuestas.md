@@ -48,9 +48,9 @@ Los cinco son el mismo fallo de fondo: el documento afirma mas de lo que ha obse
 
 ### S1 — S1
 - **Status**: review
-- **Files**: `packages/core/exporters/openapi.exporter.ts`, `tests/core/exporters/openapi.spec.ts`, `docs/delendai/proposals/ready/fixes/x00144-el-documento-openapi-dice-la-verdad-sobre-las-operaciones-los-esquemas-y-las-respuestas.md`
+- **Files**: `packages/core/exporters/openapi.exporter.ts`, `tests/core/exporters/openapi.spec.ts`, `tests/core/exporters.spec.ts`, `tests/frameworks/response-inferrers-wiring.spec.ts`, `scripts/gates/lint-proposals.script.ts`, `tests/cli/lint-proposals.spec.ts`, `docs/delendai/proposals/review/x00144-el-documento-openapi-dice-la-verdad-sobre-las-operaciones-los-esquemas-y-las-respuestas.md`
 - **Gate**: none
-- **Decisions**: Los cinco defectos se corrigen en el mismo fichero, asi que son un slice: los ficheros de un slice son disjuntos de los de los demas. El identificador de una operacion lleva un sufijo derivado del nombre de la operacion cuando dos rutas se normalizan igual, para que no cambie al insertar otra operacion delante. Un nombre de esquema ocupado por otra forma no se reutiliza: el segundo lleva un nombre propio y su $ref se escribe con ese nombre. Una tupla sale con minItems y maxItems iguales al numero de posiciones. Una union sale con anyOf. Un endpoint sin respuestas inferidas sale con default, que es la unica forma que OpenAPI 3.1 ofrece para decir que no se ha observado ninguna.
+- **Decisions**: Los cinco defectos se corrigen en el mismo fichero, asi que son un slice: los ficheros de un slice son disjuntos de los de los demas. El identificador de una operacion lleva un sufijo derivado de su propia ruta cuando dos rutas se normalizan igual, para que no cambie al insertar otra operacion delante: el sufijo es una huella estable de la ruta, no un contador. Un nombre de esquema ocupado por otra forma no se reutiliza: el nombre se asigna por **forma**, no por nombre, de modo que dos `User` con el mismo cuerpo comparten componente y dos `User` con distinto cuerpo reciben nombres distintos (`User`, `User2`) y cada $ref apunta al suyo. Una tupla sale con minItems y maxItems iguales al numero de posiciones. Una union sale con anyOf. Un endpoint sin respuestas inferidas sale con default, que es la unica forma que OpenAPI 3.1 ofrece para decir que no se ha observado ninguna. La nulabilidad no cambia: sigue siendo `oneOf: [forma, null]`, y la forma de una union es ahora `anyOf`. Este slice toca un documento de propuesta, y eso arrastra el lint de propuestas a la prueba: el lint preguntaba a git dos veces por cada SHA (unos 450 procesos con 223 propuestas cerradas) y tardaba mas de 30 s en la suite completa, lo que tumbaba la prueba por tiempo. Ahora pregunta una vez (`git rev-list HEAD`) y tarda 0,3 s; la prueba, ademas, lleva un margen explicito, porque su duracion depende de la maquina y no del codigo. Los dos tests que fijaban el `200` inventado se actualizan al `default` que dice la verdad.
 - acceptance:
   - "tests/core/exporters/openapi.spec.ts: un caso con dos endpoints cuyas rutas se normalizan igual (/a-b y /a_b) sale con operationId distintos."
   - "tests/core/exporters/openapi.spec.ts: un caso con un endpoint de ruta normal comprueba que su operationId no cambia."
@@ -59,9 +59,10 @@ Los cinco son el mismo fallo de fondo: el documento afirma mas de lo que ha obse
   - "tests/core/exporters/openapi.spec.ts: un caso con una tupla de dos posiciones sale con minItems 2 y maxItems 2."
   - "tests/core/exporters/openapi.spec.ts: un caso con una union sale con anyOf y una interseccion con allOf."
   - "tests/core/exporters/openapi.spec.ts: un caso sin respuestas inferidas sale sin responses.200."
-- shipped-in: `eb8c35cbfb12`
+- shipped-in: `918789f7c8b1`
 - review-state: in_review
 - review-implementer: minimax-m3.1-flash
+- ledger: {"activeMs":80000,"agent":"minimax-m3.1-flash","at":"2026-12-06T05:31:15.738Z","generation":1,"models":[{"model":"gpt-6.1-sol","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3.1-flash/implement/x00144-S1-g1/openapi-fidelity","wallMs":9543738}
 
 ## acceptance
 
