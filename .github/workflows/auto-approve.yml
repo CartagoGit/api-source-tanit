@@ -50,7 +50,10 @@ name: auto-approve
 # un squash dejó `main` en rojo después de la primera promoción.
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
+    # `edited` esta porque cambiar la rama base de un PR dispara
+    # `edited`, no `synchronize`: sin el, un PR retargeteado se
+    # quedaba esperando una aprobacion que el bot no venia a dar.
+    types: [opened, synchronize, reopened, ready_for_review, edited]
 
 permissions:
   pull-requests: write
@@ -68,13 +71,21 @@ jobs:
     name: aprobar y activar el auto-merge
     # Sólo los PR del dueño, y sólo los que no son borradores.
     #
-    # El dueño se lee de `vars.OWNER` —una variable del repositorio— y
-    # no de `env`, porque el contexto `env` **no** está disponible en
-    # `jobs.<job_id>.if`: ahí sólo hay `github`, `needs`, `vars` e
-    # `inputs`. Con `env` el dueño salía vacío, la comparación nunca
-    # casaba y el workflow no hacía nada, en silencio.
+    # El dueño se lee con `github.repository_owner`, que **siempre**
+    # está disponible: es el context de GitHub, no una variable que
+    # alguien tiene que declarar.
+    #
+    # Antes se leía de `vars.OWNER` y el repositorio **no tiene
+    # ninguna variable** (`total_count: 0`), así que la referencia no
+    # tenía a qué agarrarse. Es además el único workflow del repo que
+    # usa `vars`, y el único con `pull_request_target`: los demás
+    # arrancan sin problema.
+    #
+    # Y no puede ser de `env`, porque el contexto `env` **no** está
+    # disponible en `jobs.<job_id>.if`: ahí sólo hay `github`, `needs`,
+    # `vars` e `inputs`.
     if: >-
-      github.event.pull_request.user.login == (vars.OWNER || 'CartagoGit') &&
+      github.event.pull_request.user.login == github.repository_owner &&
       github.event.pull_request.draft == false
     permissions:
       pull-requests: write
