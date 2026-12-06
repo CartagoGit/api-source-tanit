@@ -162,12 +162,18 @@ describe("OpenAPI", () => {
 
   /**
    * Este proyecto escanea lo que la API **recibe**. Lo que devuelve no
-   * está en ninguna señal que se lea, así que se emite el 200 mínimo que
-   * OpenAPI exige, sin esquema.
+   * está en ninguna señal que se lea, así que el documento no inventa
+   * ni la forma ni el código: dice `default`, que es lo que OpenAPI
+   * 3.1 ofrece para "no se ha observado ninguna" (x00144).
    */
   test("no se inventa la forma de la respuesta", () => {
     const responses = doc["paths"]["/api/users"].get.responses;
-    expect(responses["200"]).toEqual({ description: "OK" });
+    expect(responses["200"]).toBeUndefined();
+    expect(responses["default"]).toEqual({
+      description: "No response was observed for this operation.",
+    });
+    // Y tampoco inventa un cuerpo donde no lo hay.
+    expect(responses["default"].content).toBeUndefined();
   });
 
   test("se emite como YAML, que es como se publica un OpenAPI", () => {
@@ -181,8 +187,28 @@ describe("OpenAPI", () => {
   test("las claves problemáticas salen citadas en el YAML", () => {
     const yaml = exportTo(["openapi"], input)[0]!.content;
     expect(yaml).toContain('"/api/users":');
-    expect(yaml).toContain('"200":');
     expect(yaml).toContain('"application/json":');
+    // Un código de estado numérico también: sin comillas, YAML lo
+    // leería como un número y no como una clave.
+    const conEstado = exportTo(["openapi"], {
+      ...input,
+      specs: [
+        {
+          name: "Created",
+          method: "POST",
+          uri: "/api/created",
+          responses: [
+            {
+              status: 201,
+              schema: { kind: "empty" },
+              confidence: "high",
+              reason: "observed",
+            },
+          ],
+        },
+      ] as EndpointSpec[],
+    })[0]!.content;
+    expect(conEstado).toContain('"201":');
   });
 });
 

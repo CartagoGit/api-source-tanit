@@ -615,7 +615,6 @@ describe("OpenAPI exporter — the document says the truth (x00144)", () => {
   });
 
   test("a tuple keeps its length", () => {
-    const fieldId: SchemaNodeId = "n:0";
     const textId: SchemaNodeId = "n:1";
     const countId: SchemaNodeId = "n:2";
     const tupleId: SchemaNodeId = "n:3";
