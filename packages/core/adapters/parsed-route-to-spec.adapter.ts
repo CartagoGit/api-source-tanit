@@ -30,7 +30,7 @@
  * what closes the invariant "an Express project NEVER enters
  * `enrichCatalogWithFormRequests`".
  */
-import { readFile } from "node:fs/promises";
+import { readSourceText } from "../helpers/read-bounded-text.helper.js";
 import { join } from "node:path";
 import { SUPPORTED_METHODS } from "../../contracts/constants/core/postman.constant.js";
 import type { ValidationProvider } from "../../contracts/constants/core/validation-provider.constant.js";
@@ -235,6 +235,7 @@ export async function buildSpecsFromScanner(
   const validationFailures: string[] = [];
   let withFormRequest = 0;
   let withoutFormRequest = 0;
+  const serviceId = deriveServiceId(match);
 
   for (const route of routes) {
     // Methods that Postman cannot represent are dropped. The list comes
@@ -248,7 +249,7 @@ export async function buildSpecsFromScanner(
       // x00028 S3: stamp the workspace on each spec so cross-service
       // dedupe and per-service filtering can distinguish two specs
       // that share `(method, uri)` but live in different workspaces.
-      serviceId: deriveServiceId(match),
+      serviceId,
       name: deriveName(route),
       method: m as EndpointSpec["method"],
       uri: postmanUri,
@@ -449,7 +450,7 @@ export async function _peekSpec(projectRoot: string): Promise<string | null> {
     "swagger.yml",
   ]) {
     try {
-      const text = await readFile(join(projectRoot, rel), "utf8");
+      const text = await readSourceText(join(projectRoot, rel));
       if (text.length > 0) return rel;
     } catch {
       /* keep trying */

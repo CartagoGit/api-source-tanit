@@ -26,7 +26,8 @@ import { buildOpenApiDocument } from "../../../packages/core/exporters/openapi.e
 import { createArrayNode, createObjectNode } from "../../../packages/core/schema/build-schema-graph.helper";
 import { createSchemaGraph } from "../../../packages/core/schema/serialize.helper";
 import { createEnumNode, createScalarNode } from "../../../packages/core/schema/scalar.helper";
-import { createUnionNode } from "../../../packages/core/schema/union.helper";
+import { createIntersectionNode, createUnionNode } from "../../../packages/core/schema/union.helper";
+import { createReferenceNode } from "../../../packages/core/schema/reference.helper";
 
 /** Builds a minimal valid `EndpointSpec` for the exporter. */
 function spec(uri: string, method: EndpointSpec["method"], extra: Partial<EndpointSpec> = {}): EndpointSpec {
@@ -216,18 +217,21 @@ describe("OpenAPI exporter — 3.1 nullability (a00011 C-4)", () => {
     const oneOf = value["oneOf"] as ReadonlyArray<Record<string, unknown>>;
     expect(oneOf).toHaveLength(2);
 
-    // The first branch is the union's `oneOf` (string | integer).
+    // The first branch is the union (string | integer). A union is
+    // `anyOf` — "at least one of these fits" — and not `oneOf`, which
+    // would say "exactly one fits" (x00144).
     const unionBranch = oneOf[0] as Record<string, unknown>;
-    const unionOneOf = unionBranch["oneOf"] as ReadonlyArray<Record<string, unknown>>;
-    expect(unionOneOf).toHaveLength(2);
-    expect(unionOneOf[0]).toEqual({ type: "string" });
-    expect(unionOneOf[1]).toEqual({ type: "integer" });
+    const unionAnyOf = unionBranch["anyOf"] as ReadonlyArray<Record<string, unknown>>;
+    expect(unionAnyOf).toHaveLength(2);
+    expect(unionAnyOf[0]).toEqual({ type: "string" });
+    expect(unionAnyOf[1]).toEqual({ type: "integer" });
+    expect(unionBranch["oneOf"]).toBeUndefined();
 
     // The second branch is the nullability.
     expect(oneOf[1]).toEqual({ type: "null" });
   });
 
-  test("`nullable` wrapping `enum` emits `type: ['string', 'null']` with `enum` preserved", () => {
+  test("`nullable` wrapping `enum` emits `type: ['string', 'null']` with `null` added to the enum", () => {
     const enumId: SchemaNodeId = "n:0";
     const nullableId: SchemaNodeId = "n:1";
     const root: SchemaNodeId = "n:2";
@@ -259,11 +263,14 @@ describe("OpenAPI exporter — 3.1 nullability (a00011 C-4)", () => {
 
     // `enum` is serialized as `{ type: "string", enum: [...] }`. The
     // exporter treats it as a scalar (type === "string"), so the
-    // nullability goes as `type: ["string", "null"]` and preserves
-    // the `enum`.
+    // nullability goes as `type: ["string", "null"]`.
     expect(color["type"]).toEqual(["string", "null"]);
     expect(color["nullable"]).toBeUndefined();
-    expect(color["enum"]).toEqual(["red", "green", "blue"]);
+    // And the `enum` **grows with the type**: an enumeration that
+    // does not contain `null` still rejects `null`, so the document
+    // would contradict itself — the type admits it and the
+    // enumeration forbids it (auditoria 2026-12-06, §7).
+    expect(color["enum"]).toEqual(["red", "green", "blue", null]);
   });
 
   test("`nullable` wrapping `array` emits `type: ['array', 'null']` with `items` preserved", () => {
@@ -524,5 +531,319 @@ describe("r00015 — x-tanit-confidence extension", () => {
     const op = ((doc.paths as Record<string, { post?: Record<string, unknown> }>)["/x"]!).post!;
     expect(op["x-tanit-confidence"]).toBe("medium");
     expect(op["x-tanit-confidence-reasons"]).toBeUndefined();
+  });
+});
+
+test("annotates only unique concrete OpenAPI operations with consumer counts", () => {
+  const document = buildOpenApiDocument({
+    ...baseInput([
+      spec("/users/{{id}}", "GET"),
+      spec("/users/{id}", "GET"),
+      spec("/any", "ALL"),
+      spec("/distinct", "PATCH"),
+      spec("/distinct", "GET"),
+    ]),
+    consumerCounts: [
+      { method: "GET", uri: "/users/{{id}}", confirmedCalls: 1, frontends: 1 },
+      { method: "GET", uri: "/any", confirmedCalls: 1, frontends: 1 },
+      { method: "PATCH", uri: "/distinct", confirmedCalls: 3, frontends: 2 },
+    ],
+  });
+  const paths = document["paths"] as Record<string, Record<string, unknown>>;
+  expect(paths["/users/{id}"]?.["get"]).not.toHaveProperty("x-tanit-consumers");
+  expect(paths["/any"]?.["get"]).not.toHaveProperty("x-tanit-consumers");
+  expect(paths["/distinct"]?.["get"]).not.toHaveProperty("x-tanit-consumers");
+  expect(paths["/distinct"]?.["patch"]).toHaveProperty("x-tanit-consumers", { confirmedCalls: 3, frontends: 2 });
+});
+
+
+/**
+ * The OpenAPI document has to say only what was observed (x00144).
+ *
+ * A document that is consumed as a truth — by a generator, by a
+ * validator, by a client — cannot afford to assert what nobody
+ * measured. Five defects, all of them the document talking more than
+ * the code knows:
+ *
+ *   1. two routes that normalize alike got the same `operationId`;
+ *   2. two schemas with the same name overwrote each other;
+ *   3. a tuple lost its length;
+ *   4. a union was emitted as `oneOf`, which means "exactly one";
+ *   5. an operation with no observed response was given a `200`.
+ */
+describe("OpenAPI exporter — the document says the truth (x00144)", () => {
+  test("two routes that normalize alike get different operationIds", () => {
+    const doc = buildOpenApiDocument(
+      baseInput([spec("/a-b", "GET"), spec("/a_b", "GET")]),
+    );
+    const paths = doc["paths"] as Record<string, Record<string, unknown>>;
+    const first = paths["/a-b"]?.["get"] as Record<string, unknown>;
+    const second = paths["/a_b"]?.["get"] as Record<string, unknown>;
+
+    // Both normalize to `getAB`; the document must not carry two
+    // operations with the same name.
+    expect(String(first["operationId"])).toContain("getAB");
+    expect(String(second["operationId"])).toContain("getAB");
+    expect(first["operationId"]).not.toBe(second["operationId"]);
+  });
+
+  test("an operation with no rival keeps the operationId it always had", () => {
+    const doc = buildOpenApiDocument(baseInput([spec("/api/users", "GET")]));
+    const paths = doc["paths"] as Record<string, Record<string, unknown>>;
+    const operation = paths["/api/users"]?.["get"] as Record<string, unknown>;
+    expect(operation["operationId"]).toBe("getApiUsers");
+  });
+
+  test("two schemas with the same name keep their own body and their own $ref", () => {
+    const doc = buildOpenApiDocument(
+      baseInput([
+        spec("/api/a", "POST", { schemaGraph: userGraph("email") }),
+        spec("/api/b", "POST", { schemaGraph: userGraph("iban") }),
+      ]),
+    );
+    const components = doc["components"] as Record<string, Record<string, unknown>>;
+    const schemas = components["schemas"] as Record<string, Record<string, unknown>>;
+    // Both are in the document: one of them overwriting the other is
+    // how a contract gets corrupted.
+    expect(Object.keys(schemas)).toHaveLength(2);
+
+    const paths = doc["paths"] as Record<string, Record<string, unknown>>;
+    const firstRef = refOf(paths["/api/a"]?.["post"] as Record<string, unknown>);
+    const secondRef = refOf(paths["/api/b"]?.["post"] as Record<string, unknown>);
+    expect(firstRef).not.toBe(secondRef);
+
+    const first = schemas[firstRef] as Record<string, unknown>;
+    const second = schemas[secondRef] as Record<string, unknown>;
+    expect(Object.keys(first["properties"] as Record<string, unknown>)).toEqual(["email"]);
+    expect(Object.keys(second["properties"] as Record<string, unknown>)).toEqual(["iban"]);
+  });
+
+  test("a tuple keeps its length", () => {
+    const textId: SchemaNodeId = "n:1";
+    const countId: SchemaNodeId = "n:2";
+    const tupleId: SchemaNodeId = "n:3";
+    const root: SchemaNodeId = "n:4";
+    const graph = createSchemaGraph(
+      new Map<SchemaNodeId, ISchemaNode>([
+        [textId, createScalarNode("string", textId)],
+        [countId, createScalarNode("integer", countId)],
+        [
+          tupleId,
+          {
+            id: tupleId,
+            kind: "tuple",
+            children: [
+              { name: "0", node: textId, required: true },
+              { name: "1", node: countId, required: true },
+            ],
+          },
+        ],
+        [root, createObjectNode(root, [{ name: "pair", node: tupleId, required: true }])],
+      ]),
+      root,
+    );
+
+    const doc = buildOpenApiDocument(baseInput([spec("/api/pairs", "POST", { schemaGraph: graph })]));
+    const schema = extractRequestSchema(doc, "/api/pairs", "post");
+    const properties = schema["properties"] as Record<string, unknown>;
+    const pair = properties["pair"] as Record<string, unknown>;
+
+    expect(pair["minItems"]).toBe(2);
+    expect(pair["maxItems"]).toBe(2);
+  });
+
+  test("a union is `anyOf` and an intersection is `allOf`", () => {
+    const textId: SchemaNodeId = "n:0";
+    const countId: SchemaNodeId = "n:1";
+    const unionId: SchemaNodeId = "n:2";
+    const intersectionId: SchemaNodeId = "n:3";
+    const root: SchemaNodeId = "n:4";
+    const graph = createSchemaGraph(
+      new Map<SchemaNodeId, ISchemaNode>([
+        [textId, createScalarNode("string", textId)],
+        [countId, createScalarNode("number", countId)],
+        [unionId, createUnionNode([textId, countId], unionId)],
+        [intersectionId, createIntersectionNode([textId, countId], intersectionId)],
+        [
+          root,
+          createObjectNode(root, [
+            { name: "either", node: unionId, required: false },
+            { name: "both", node: intersectionId, required: false },
+          ]),
+        ],
+      ]),
+      root,
+    );
+
+    const doc = buildOpenApiDocument(baseInput([spec("/api/mixed", "POST", { schemaGraph: graph })]));
+    const schema = extractRequestSchema(doc, "/api/mixed", "post");
+    const properties = schema["properties"] as Record<string, unknown>;
+    const either = properties["either"] as Record<string, unknown>;
+    const both = properties["both"] as Record<string, unknown>;
+
+    // A union means "at least one fits". `oneOf` means "exactly one
+    // fits", and that is a different — and wrong — statement.
+    expect(either["anyOf"]).toBeDefined();
+    expect(either["oneOf"]).toBeUndefined();
+    expect(both["allOf"]).toBeDefined();
+  });
+
+  test("an operation with no observed response does not claim a 200", () => {
+    const doc = buildOpenApiDocument(baseInput([spec("/api/users", "GET")]));
+    const paths = doc["paths"] as Record<string, Record<string, unknown>>;
+    const operation = paths["/api/users"]?.["get"] as Record<string, unknown>;
+    const responses = operation["responses"] as Record<string, unknown>;
+
+    expect(responses["200"]).toBeUndefined();
+    // `default` is the one response OpenAPI 3.1 offers for "we have
+    // not observed one".
+    expect(responses["default"]).toBeDefined();
+  });
+});
+
+/** The `$ref` of the body of an operation. */
+function refOf(operation: Record<string, unknown>): string {
+  const body = operation["requestBody"] as Record<string, unknown>;
+  const content = body["content"] as Record<string, Record<string, unknown>>;
+  const json = content["application/json"] as Record<string, unknown>;
+  const schema = json["schema"] as Record<string, unknown>;
+  const properties = schema["properties"] as Record<string, unknown>;
+  const user = properties["user"] as Record<string, unknown>;
+  return String(user["$ref"] ?? "").replace("#/components/schemas/", "");
+}
+
+/** A graph whose body holds a named `User` with one property. */
+function userGraph(property: string, name = "User"): ISchemaGraph {
+  const fieldId: SchemaNodeId = "n:0";
+  const userId: SchemaNodeId = "n:1";
+  const root: SchemaNodeId = "n:2";
+  return createSchemaGraph(
+    new Map<SchemaNodeId, ISchemaNode>([
+      [fieldId, createScalarNode("string", fieldId)],
+      [
+        userId,
+        createObjectNode(
+          userId,
+          [{ name: property, node: fieldId, required: true }],
+          { name },
+        ),
+      ],
+      [root, createObjectNode(root, [{ name: "user", node: userId, required: true }])],
+    ]),
+    root,
+  );
+}
+
+
+/**
+ * Las colisiones que quedan cuando el nombre asignado choca con un
+ * nombre que ya existe (auditoria 2026-12-06, §2.1 y §2.2).
+ *
+ * El asignador de nombres solo miraba los nombres que compartian
+ * base: `User` (email) tomaba `User`, el segundo `User` (iban)
+ * tomaba `User2`... y un `User2` real (address) tomaba `User2`
+ * tambien. Los dos ultimos se pisaban.
+ *
+ * Y las referencias se escribian por dos caminos: uno usaba el
+ * nombre asignado y el otro el nombre original. Con un renombrado,
+ * el segundo apuntaba al esquema equivocado.
+ */
+describe("OpenAPI exporter — las colisiones que quedan (x00144, ronda 2)", () => {
+  test("tres esquemas: User, otro User y un User2 real no se pisan", () => {
+    const doc = buildOpenApiDocument(
+      baseInput([
+        spec("/api/a", "POST", { schemaGraph: userGraph("email") }),
+        spec("/api/b", "POST", { schemaGraph: userGraph("iban") }),
+        // El tercero se llama `User2` DE VERDAD: es el que choca con
+        // el nombre que el asignador le da al segundo `User`.
+        spec("/api/c", "POST", { schemaGraph: userGraph("address", "User2") }),
+      ]),
+    );
+    const schemas = (doc["components"] as Record<string, Record<string, unknown>>)[
+      "schemas"
+    ] as Record<string, Record<string, unknown>>;
+
+    // Los tres cuerpos tienen que seguir ahi, cada uno con sus
+    // propiedades: tres esquemas, tres componentes.
+    expect(Object.keys(schemas)).toHaveLength(3);
+    const cuerpos = Object.values(schemas).map(
+      (schema) => Object.keys(schema["properties"] as Record<string, unknown>)[0],
+    );
+    expect(cuerpos.sort()).toEqual(["address", "email", "iban"]);
+
+    // Y cada $ref tiene que apuntar al suyo.
+    const paths = doc["paths"] as Record<string, Record<string, unknown>>;
+    const refs = ["/api/a", "/api/b", "/api/c"].map((path) =>
+      refOf(paths[path]?.["post"] as Record<string, unknown>),
+    );
+    expect(new Set(refs).size).toBe(3);
+    for (const ref of refs) {
+      const schema = schemas[ref];
+      expect(schema).toBeDefined();
+    }
+  });
+
+  test("una referencia renombrada dentro de una union apunta a su esquema", () => {
+    // Un `User` (email) y un `User` (iban): el segundo se renombra.
+    // La referencia al segundo, dentro de una union, debe apuntar al
+    // componente renombrado y no al original.
+    const emailId: SchemaNodeId = "n:0";
+    const ibanId: SchemaNodeId = "n:1";
+    const userAId: SchemaNodeId = "n:2";
+    const userBId: SchemaNodeId = "n:3";
+    const refId: SchemaNodeId = "n:4";
+    const unionId: SchemaNodeId = "n:5";
+    const root: SchemaNodeId = "n:6";
+
+    const graph = createSchemaGraph(
+      new Map<SchemaNodeId, ISchemaNode>([
+        [emailId, createScalarNode("string", emailId)],
+        [ibanId, createScalarNode("string", ibanId)],
+        [
+          userAId,
+          createObjectNode(
+            userAId,
+            [{ name: "email", node: emailId, required: true }],
+            { name: "User" },
+          ),
+        ],
+        [
+          userBId,
+          createObjectNode(
+            userBId,
+            [{ name: "iban", node: ibanId, required: true }],
+            { name: "User" },
+          ),
+        ],
+        [refId, createReferenceNode(userBId, refId)],
+        [unionId, createUnionNode([userAId, refId], unionId)],
+        [
+          root,
+          createObjectNode(root, [{ name: "either", node: unionId, required: false }]),
+        ],
+      ]),
+      root,
+    );
+
+    const doc = buildOpenApiDocument(baseInput([spec("/api/mixed", "POST", { schemaGraph: graph })]));
+    const schemas = (doc["components"] as Record<string, Record<string, unknown>>)[
+      "schemas"
+    ] as Record<string, Record<string, unknown>>;
+
+    // Los dos User conviven.
+    expect(Object.keys(schemas)).toHaveLength(2);
+
+    const schema = extractRequestSchema(doc, "/api/mixed", "post");
+    const properties = schema["properties"] as Record<string, unknown>;
+    const either = properties["either"] as Record<string, unknown>;
+    const anyOf = either["anyOf"] as ReadonlyArray<Record<string, unknown>>;
+
+    // La segunda rama es la referencia al User renombrado: tiene que
+    // apuntar al componente que contiene `iban`, no al que contiene
+    // `email`.
+    const ref = anyOf[1] as Record<string, unknown>;
+    const target = schemas[String(ref["$ref"]).replace("#/components/schemas/", "")];
+    expect(target).toBeDefined();
+    expect(Object.keys(target?.["properties"] as Record<string, unknown>)).toEqual(["iban"]);
   });
 });

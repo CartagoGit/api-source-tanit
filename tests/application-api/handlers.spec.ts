@@ -123,6 +123,9 @@ describe("buildRegistry()", () => {
     const reg = buildRegistry();
     const expected = [
       "open-project",
+      "client-usage",
+      "client-candidates",
+      "client-links",
       "snapshot",
       "list-endpoints",
       "get-endpoint",

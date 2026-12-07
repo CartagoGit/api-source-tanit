@@ -19,8 +19,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TestBed } from "@angular/core/testing";
-import { Location } from "@angular/common";
-import { provideLocationMocks } from "@angular/common/testing";
+import { DOCUMENT, HashLocationStrategy, Location, LocationStrategy, PlatformLocation } from "@angular/common";
+import { MockPlatformLocation, provideLocationMocks } from "@angular/common/testing";
 
 import { AppComponent } from "../../packages/app/src/app/shell/app-shell.component";
 import { ProjectStore } from "../../packages/app/src/app/core/state/project.store";
@@ -153,6 +153,66 @@ describe("ProjectStore", () => {
 });
 
 describe("the shell", () => {
+  it("updates the visible section immediately when using native hash navigation", () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: PlatformLocation, useClass: MockPlatformLocation },
+        { provide: LocationStrategy, useClass: HashLocationStrategy },
+        { provide: HostBridgeClient, useValue: { request: vi.fn() } },
+        ProjectStore,
+      ],
+    });
+
+    const platform = TestBed.inject(PlatformLocation);
+    const location = TestBed.inject(Location);
+    const shell = TestBed.runInInjectionContext(() => new AppComponent());
+
+    shell.go("client-usage");
+    expect(platform.hash).toBe("#/client-usage");
+    expect(location.path()).toBe("/client-usage");
+    expect(shell.visibleSection()).toBe("client-usage");
+
+    shell.go("settings");
+    expect(shell.visibleSection()).toBe("settings");
+
+    location.back();
+    expect(platform.hash).toBe("#/client-usage");
+    expect(shell.visibleSection()).toBe("client-usage");
+  });
+
+  it("ignores a superseded view transition during history navigation", async () => {
+    const updates: Array<() => void> = [];
+    const skipTransition = vi.fn();
+    const document = {
+      documentElement: globalThis.document.createElement("html"),
+      defaultView: { scrollY: 200, matchMedia: () => ({ matches: true }), scrollTo: vi.fn() },
+      startViewTransition: (update: () => void) => {
+        updates.push(update);
+        return { skipTransition, ready: Promise.resolve(), finished: Promise.resolve() };
+      },
+    };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        ...provideLocationMocks(),
+        { provide: DOCUMENT, useValue: document },
+        { provide: HostBridgeClient, useValue: { request: vi.fn() } },
+        { provide: ProjectStore, useValue: { restore: vi.fn() } },
+      ],
+    });
+
+    const shell = TestBed.runInInjectionContext(() => new AppComponent());
+    shell.go("settings");
+    shell.go("help");
+    TestBed.inject(Location).back();
+
+    expect(skipTransition).toHaveBeenCalledTimes(2);
+    for (const update of updates.reverse()) update();
+    expect(shell.activeSection()).toBe("settings");
+    expect(document.defaultView.scrollTo).not.toHaveBeenCalled();
+  });
+
   it("mounts the features instead of a placeholder", async () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -168,6 +228,10 @@ describe("the shell", () => {
     location.go("/history");
     const shell = TestBed.runInInjectionContext(() => new AppComponent());
     expect(shell.activeSection()).toBe("history");
+    expect(shell.project.isOpen()).toBe(false);
+    shell.go("client-usage");
+    expect(shell.visibleSection()).toBe("client-usage");
+    expect(location.path()).toBe("/client-usage");
 
     // The sections are real: the shell knows how to go to each one.
     for (const section of [

@@ -1,3 +1,5 @@
+import { author, repository } from "../../package.json";
+import { CLI_VERSION } from "../../packages/contracts/constants/cli/cli-version.constant";
 /**
  * The parts of the app that a person can reach — and that answer.
  *
@@ -119,12 +121,24 @@ describe("the sidebar", () => {
     expect(current[0].textContent?.trim()).toContain("Endpoints");
   });
 
-  it("shows workspace and settings before a project opens", () => {
+  it("shows project-independent screens before a backend opens", () => {
     const fixture = TestBed.createComponent(SidebarHost);
     fixture.componentInstance.projectOpen = false;
     fixture.detectChanges();
     const buttons = Array.from(fixture.nativeElement.querySelectorAll("nav button") as NodeListOf<HTMLButtonElement>);
-    expect(buttons.map((button) => button.textContent?.trim())).toEqual(["Overview", "Settings"]);
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(["Overview", "API usage", "Settings", "Help"]);
+  });
+
+  it("shows the repository, creator and current release in the collapsed navigation", () => {
+    const fixture = TestBed.createComponent(SidebarHost);
+    fixture.componentInstance.projectOpen = false;
+    fixture.detectChanges();
+
+    const footer = (fixture.nativeElement as HTMLElement).querySelector("footer")!;
+    expect(footer.textContent).toContain(author);
+    expect(footer.textContent).toContain(CLI_VERSION);
+    expect(footer.querySelector("a")?.getAttribute("href")).toBe(repository.url.replace(/^git\+/, "").replace(/\.git$/, ""));
+    expect(footer.querySelector("svg")).not.toBeNull();
   });
 
   it("closes the mobile navigation after choosing a destination", () => {

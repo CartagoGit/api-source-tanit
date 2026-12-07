@@ -14,7 +14,14 @@ describe("lint:proposals", () => {
     // El gate limpia 88 propuestas cerradas que no cumplían 1 o 2 en
     // el commit que activa la regla; desde entonces develop está verde.
     expect(await main()).toBe(0);
-  });
+    // El lint recorre las 267 propuestas y, para cada una, comprueba
+    // que su `shippedIn` está en la historia: son cientos de
+    // documentos y una llamada a git por documento. En aislamiento la
+    // prueba tarda unos segundos, pero dentro de la suite completa —
+    // donde el resto de ficheros corren a la vez— el límite por
+    // defecto de 30 s es una moneda al aire. Se le da margen
+    // explicito: el tiempo depende de la máquina, no del codigo.
+  }, 120_000);
 });
 
 // Cubre el endurecimiento de la regla 7: un SHA que existe como

@@ -157,18 +157,20 @@ escribir nada, y se genera en los formatos que se quieran. Llama al
 mismo pipeline que el CLI: no es una segunda implementación que se
 desincronice.
 
-Los ejecutables distribuidos sirven la app Angular con `apisrc ui`.
-Usa el comando de tu plataforma para compilar o abrir la interfaz desde el repositorio.
+Los binarios del CLI pueden servir la app Angular en el navegador con
+`apisrc ui`. Se generan en `dist/`.
 
 ```bash
 bun run build:binary:linux
 bun run build:binary:windows
 bun run ui:binary:linux
-bun run ui:binary:windows
 ```
 
-Los ejecutables se escriben en `dist/`. El comando de Windows también
-puede lanzarlo desde WSL. Abre la dirección que imprime el script.
+Para abrir la ventana nativa desde Windows o WSL, ejecuta
+`bun run ui:binary:windows`. El comando usa `dist/desktop/windows/Tanit.exe`
+y su sidecar `apisrc.exe`. Si la pareja aún no existe, Windows puede
+construirla con el toolchain de Tauri. Desde WSL, el comando abre la
+pareja portable ya generada.
 
 Para editar la interfaz Angular, ejecuta `bun run ui:dev`. El servidor
 de desarrollo abre la app con la Application API y actualiza la pestaña
@@ -194,14 +196,32 @@ su sistema—; los tres a la vez salen de CI.
 
 ## Configuración (opcional)
 
-Funciona sin configurar nada. Cuando quieras afinar, un
-`config.constant.ts` en la raíz permite fijar el nombre de la colección,
-la `baseUrl` por entorno, el agrupado en carpetas o el
-`collectionId`. Ver [`examples/example-app/config.constant.ts`](examples/example-app/config.constant.ts).
+Funciona sin configurar nada. Guarda tu configuración en
+`examples/<proyecto>/config.constant.ts` dentro del proyecto para que Tanit
+la detecte. En el CLI puedes indicar otra ubicación con `--config` al
+generar o subir una colección. Puedes personalizar el nombre, la URL base
+por entorno y el agrupado en carpetas. Consulta el
+[ejemplo de configuración](examples/example-app/config.constant.ts).
+
+La identidad automática de la colección se basa en la carpeta real del
+proyecto y el servicio seleccionado. Repetir el análisis en la misma
+ubicación conserva el ID aunque cambie el nombre visible. Si mueves el
+proyecto, lo clonas en otra carpeta o cambias entre rutas nativas de Windows
+y WSL, la identidad automática puede cambiar.
+
+Para conservar una colección ya importada en Postman, copia su
+`info._postman_id` al campo `collectionId` de la configuración antes de
+generar o subir de nuevo. Usa ese mismo valor si quieres compartir la
+identidad entre ubicaciones o sistemas.
 
 ---
 
 ## Desarrollo
+
+Para ejecutar con Node el toolchain de Angular y las herramientas de
+empaquetado del repositorio, usa Node 22.12 o una versión LTS posterior.
+Los parches de desarrollo de `pacote` y `node-gyp` adaptan sus llamadas
+a la API de streams de `tar` 8, que requiere Node 22.
 
 ```bash
 bun install

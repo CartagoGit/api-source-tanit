@@ -32,7 +32,7 @@ su copia sincronizada en `.vscode/mcp.json`.
 
 Ese arranque local es intencionado mientras el paquete no esté disponible
 en npm. Cuando se publique, podrá sustituirse por la forma `bunx
---package @delendai/cli mcpv __serve` descrita en el bootstrap.
+--package @delendai/cli mcpv mcp` descrita en el bootstrap.
 
 ---
 

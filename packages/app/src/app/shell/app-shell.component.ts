@@ -1,14 +1,15 @@
-import { Location } from "@angular/common";
-import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, inject, signal } from "@angular/core";
+import { DOCUMENT, Location } from "@angular/common";
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, DestroyRef, ErrorHandler, HostListener, inject, signal } from "@angular/core";
 
 import { I18nService } from "../core/i18n/i18n.service";
 import { ProjectStore } from "../core/state/project.store";
 import { ThemeStore } from "../core/state/theme.store";
-import { SidebarComponent } from "./sidebar.component";
+import { isProjectIndependentSection, SidebarComponent } from "./sidebar.component";
 import { CommandPaletteComponent } from "./command-palette.component";
 import { HomeComponent } from "../features/home/home.component";
 import { EndpointsListComponent } from "../features/endpoints/endpoints-list.component";
 import { ExportCenterComponent } from "../features/exports/export-center.component";
+import { ClientUsageComponent } from "../features/client-usage/client-usage.component";
 import { ServicesListComponent } from "../features/services/services-list.component";
 import { HistoryListComponent } from "../features/history/history-list.component";
 import { SettingsComponent } from "../features/settings/settings.component";
@@ -18,6 +19,7 @@ import { SyncComponent } from "../features/sync/sync.component";
 import { ValidateComponent } from "../features/validate/validate.component";
 import { PushToPostmanComponent } from "../features/push/push-to-postman.component";
 import { StatsComponent } from "../features/stats/stats.component";
+import { HelpComponent } from "../features/help/help.component";
 import { DiagnosticsComponent } from "../features/diagnostics/diagnostics.component";
 
 /**
@@ -50,6 +52,7 @@ import { DiagnosticsComponent } from "../features/diagnostics/diagnostics.compon
     CommandPaletteComponent,
     HomeComponent,
     EndpointsListComponent,
+    ClientUsageComponent,
     ExportCenterComponent,
     ServicesListComponent,
     HistoryListComponent,
@@ -61,6 +64,7 @@ import { DiagnosticsComponent } from "../features/diagnostics/diagnostics.compon
     PushToPostmanComponent,
     StatsComponent,
     DiagnosticsComponent,
+    HelpComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./app-shell.component.html",
@@ -73,9 +77,19 @@ export class AppComponent {
   readonly paletteOpen = signal(false);
   readonly commandShortcut = "Ctrl+K";
   readonly activeSection = signal("overview");
-  /** The theme, and the switch that changes it. */
-  readonly themes = inject(ThemeStore);
-  readonly theme = this.themes.theme;
+  readonly nativeMotion = signal(false);
+  readonly visibleSection = computed(() => {
+    const section = this.activeSection();
+    return this.project.isOpen() || isProjectIndependentSection(section) ? section : "overview";
+  });
+  private readonly document = inject(DOCUMENT);
+  private readonly changeDetector = inject(ChangeDetectorRef, { optional: true });
+  private readonly errorHandler = inject(ErrorHandler);
+  private transition?: ViewTransition;
+  private requestedSection = "overview";
+  private navigationRevision = 0;
+  private fromApp = false;
+  private focusPickerOnArrival = false;
 
   /**
    * The label of each section, by section id.
@@ -88,6 +102,7 @@ export class AppComponent {
   readonly sectionLabels: Readonly<Record<string, string>> = {
     overview: "nav.overview",
     endpoints: "nav.endpoints",
+    "client-usage": "nav.clientUsage",
     services: "nav.services",
     exports: "nav.exports",
     stats: "nav.stats",
@@ -99,25 +114,72 @@ export class AppComponent {
     history: "nav.history",
     diagnostics: "nav.diagnostics",
     settings: "nav.settings",
+    help: "nav.help",
   };
 
   constructor() {
-    this.readSection(this.location.path());
-    inject(DestroyRef).onDestroy(this.location.onUrlChange(() => this.readSection(this.location.path())));
+    inject(ThemeStore);
+    this.requestedSection = this.sectionOf(this.location.path());
+    this.activeSection.set(this.requestedSection);
+    // The notification can contain the external hash URL on desktop.
+    const stop = this.location.onUrlChange(() => this.navigate(this.sectionOf(this.location.path()), this.fromApp));
+    inject(DestroyRef).onDestroy(() => {
+      stop();
+      this.navigationRevision++;
+      this.transition?.skipTransition();
+    });
     void this.project.restore();
   }
 
-  private readSection(path: string): void {
+  private sectionOf(path: string): string {
     const section = path.split(/[?#]/, 1)[0]?.replace(/^\//, "").replace(/\/$/, "") ?? "";
-    this.activeSection.set(Object.hasOwn(this.sectionLabels, section) ? section : "overview");
+    return Object.hasOwn(this.sectionLabels, section) ? section : "overview";
   }
 
-  toggleTheme(): void { this.themes.toggle(); }
+  private navigate(section: string, scrollToStart: boolean): void {
+    if (section === this.requestedSection) return;
+    this.requestedSection = section;
+    const revision = ++this.navigationRevision;
+    this.transition?.skipTransition();
+    this.transition = undefined;
 
-  /** Goes to a section. */
+    const window = this.document.defaultView;
+    const update = (): void => {
+      if (revision !== this.navigationRevision) return;
+      this.activeSection.set(section);
+      this.changeDetector?.detectChanges();
+      if (scrollToStart && window?.scrollY) window.scrollTo({ top: 0, behavior: "instant" });
+      if (this.focusPickerOnArrival && section === "overview") this.focusPicker();
+      this.focusPickerOnArrival = false;
+    };
+
+    if (section === this.activeSection() || typeof this.document.startViewTransition !== "function"
+      || window?.matchMedia?.("(prefers-reduced-motion: no-preference)").matches !== true) {
+      this.nativeMotion.set(false);
+      update();
+      return;
+    }
+
+    this.nativeMotion.set(true);
+    const transition = this.document.startViewTransition(update);
+    this.transition = transition;
+    // A rapid navigation can skip the snapshots, while still invoking the queued update callback.
+    void transition.ready.catch(() => {});
+    void transition.finished.catch((error: unknown) => this.errorHandler.handleError(error)).finally(() => {
+      if (revision !== this.navigationRevision) return;
+      this.transition = undefined;
+      this.nativeMotion.set(false);
+    });
+  }
+
   go(section: string): void {
-    if (!Object.hasOwn(this.sectionLabels, section) || section === this.activeSection()) return;
-    this.location.go(section === "overview" ? "/" : `/${section}`);
+    if (!Object.hasOwn(this.sectionLabels, section) || section === this.requestedSection) return;
+    this.fromApp = true;
+    try {
+      this.location.go(section === "overview" ? "/" : `/${section}`);
+    } finally {
+      this.fromApp = false;
+    }
   }
 
   projectOpened(): void {
@@ -125,14 +187,20 @@ export class AppComponent {
   }
 
   showProjectPicker(): void {
-    this.go("overview");
-    if (typeof document !== "undefined" && typeof requestAnimationFrame === "function") {
-      requestAnimationFrame(() => document.getElementById("project-path")?.focus());
+    if (this.requestedSection === "overview") {
+      if (this.activeSection() === "overview") this.focusPicker();
+      else this.focusPickerOnArrival = true;
+      return;
     }
+    this.focusPickerOnArrival = true;
+    this.go("overview");
+  }
+
+  private focusPicker(): void {
+    this.document.getElementById("project-path")?.focus();
   }
 
   runCommand(command: string): void {
-    if (command === "theme") this.toggleTheme();
     if (command === "open" || command === "recent") this.showProjectPicker();
     if (command === "settings") this.go("settings");
     if (command === "search" || command === "export") {
@@ -144,7 +212,7 @@ export class AppComponent {
     // watches the files, and its snapshot may be older than the
     // project on disk. The command had a name and no behaviour.
     if (command === "rescan") { void this.rescan(); return; }
-    if (command === "help") this.go("diagnostics");
+    if (command === "help") this.go("help");
   }
 
   /**

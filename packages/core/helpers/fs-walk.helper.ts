@@ -22,9 +22,20 @@
  * keeps a record of the real paths already visited, which is what cuts
  * the cycles.
  */
-import { readdir, realpath } from "node:fs/promises";
+import { readdir, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { ICollectFilesOptions } from "../../contracts/interfaces/core/helpers.interface.js";
+import type {
+  ICollectFilesOptions,
+  ICollectFilesWarning,
+} from "../../contracts/interfaces/core/helpers.interface.js";
+import { ensureInside } from "./path-containment.helper.js";
+import { MAX_SCANNED_FILE_BYTES } from "../../contracts/constants/core/runtime-limits.constant.js";
+import {
+  currentScanContext,
+  isScanAborted,
+  reportScanWarning,
+  ScanAbortedError,
+} from "./scan-context.helper.js";
 
 /** Directory entry. */
 interface IDirentLike {
@@ -61,6 +72,23 @@ const MAX_DEPTH = 40;
  * Never throws. An unreadable directory or a link cycle are skipped and
  * the rest of the tree is still walked — which is what this function
  * promised and didn't deliver.
+ *
+ * Three things it also does now, because a walk that only lists paths
+ * is not enough to keep a scan honest:
+ *
+ *   1. **It stays inside the root.** A link that points outside is not
+ *      followed. Before, it was: the walk resolved the link with
+ *      `realpath` and returned the *link's* path — `proyecto/escape/
+ *      secret.ts` — a path that looks inside the project and whose
+ *      content is not. `ensureInside` is the check the rest of the
+ *      codebase already uses: it resolves the links and compares by
+ *      segments, not by string prefix.
+ *   2. **It has a budget.** A file bigger than `maxFileBytes` is not
+ *      handed over, so no scanner can pull a 200 MB generated file
+ *      into memory just because it asked for "every .ts file".
+ *   3. **It can be stopped.** The signal is checked before every
+ *      folder and every file, so cancelling stops the walk where it
+ *      is instead of at the end of it.
  */
 export async function collectFiles(
   root: string,
@@ -68,11 +96,58 @@ export async function collectFiles(
   options: ICollectFilesOptions = {},
 ): Promise<string[]> {
   const skipVendor = options.skipVendorDirs !== false;
+  const maxFileBytes = options.maxFileBytes ?? MAX_SCANNED_FILE_BYTES;
   const out: string[] = [];
   /** Real paths already visited: this is what cuts the cycles. */
   const visited = new Set<string>();
+  // The signal of the scan in flight, when the caller did not name one:
+  // the twenty-six scanners call this walk without options, and they
+  // must be able to stop when the user cancels.
+  const signal = options.signal ?? currentScanContext()?.signal;
+
+  /**
+   * The root we are allowed to walk, already resolved. Everything
+   * below it is compared against this, and nothing outside it is
+   * followed.
+   */
+  let realRoot: string;
+  try {
+    realRoot = await realpath(root);
+  } catch {
+    // The root does not exist: there is nothing to walk.
+    return [];
+  }
+
+  /** Says what was skipped, to whoever asked and to the scan. */
+  function warn(warning: ICollectFilesWarning): void {
+    if (options.onWarning) options.onWarning(warning);
+    else reportScanWarning(warning.message);
+  }
+
+  /** Is this resolved path inside the root we were asked to walk? */
+  async function isInsideRoot(resolved: string): Promise<boolean> {
+    const contained = await ensureInside(realRoot, resolved);
+    return contained.ok;
+  }
+
+  /**
+   * Is the file bigger than the budget?
+   *
+   * `stat` follows links, so a link to a huge file is measured by the
+   * size of what it points at. A file that cannot be measured is
+   * handed over: the walk has always preferred to try.
+   */
+  async function exceedsBudget(file: string): Promise<number | undefined> {
+    try {
+      const details = await stat(file);
+      return details.size > maxFileBytes ? details.size : undefined;
+    } catch {
+      return undefined;
+    }
+  }
 
   async function walk(dir: string, depth: number): Promise<void> {
+    if (signal?.aborted) throw new ScanAbortedError();
     if (depth > MAX_DEPTH) return;
 
     // `realpath` resolves links: two different paths pointing to the
@@ -81,6 +156,17 @@ export async function collectFiles(
     try {
       real = await realpath(dir);
     } catch {
+      return;
+    }
+    // The resolved directory has to live inside the root. This is the
+    // check that keeps a link to `../../` from taking the scan out of
+    // the project.
+    if (!(await isInsideRoot(real))) {
+      warn({
+        path: dir,
+        reason: "outside_root",
+        message: `Skipped '${dir}': it resolves outside the project being scanned.`,
+      });
       return;
     }
     if (visited.has(real)) return;
@@ -96,6 +182,7 @@ export async function collectFiles(
     }
 
     for (const entry of entries) {
+      if (signal?.aborted) throw new ScanAbortedError();
       const full = join(dir, entry.name);
 
       if (entry.isDirectory()) {
@@ -105,16 +192,40 @@ export async function collectFiles(
       }
 
       if (entry.isFile()) {
-        if (matches(entry.name)) out.push(full);
+        if (!matches(entry.name)) continue;
+        const bytes = await exceedsBudget(full);
+        if (bytes !== undefined) {
+          warn({
+            path: full,
+            reason: "file_too_large",
+            bytes,
+            limitBytes: maxFileBytes,
+            message:
+              `Skipped '${full}': ${bytes} bytes is over the ` +
+              `${maxFileBytes} bytes a scanned file may have.`,
+          });
+          continue;
+        }
+        out.push(full);
         continue;
       }
 
       // A symbolic link is neither a file nor a directory for `Dirent`:
       // we have to resolve it. Projects link code more often than it
       // seems, and skipping them left out files that do count.
-      if (entry.isSymbolicLink()) {
+      if (options.followSymlinks !== false && entry.isSymbolicLink()) {
         try {
           const target = await realpath(full);
+          // The target has to be inside the root too: a link to a file
+          // outside is exactly the escape this walk has to refuse.
+          if (!(await isInsideRoot(target))) {
+            warn({
+              path: full,
+              reason: "outside_root",
+              message: `Skipped '${full}': it points outside the project being scanned.`,
+            });
+            continue;
+          }
           const targetEntries = await readdir(target, { withFileTypes: true }).then(
             () => true,
             () => false,
@@ -124,9 +235,27 @@ export async function collectFiles(
             await walk(full, depth + 1);
           } else if (matches(entry.name) && !visited.has(target)) {
             visited.add(target);
+            const bytes = await exceedsBudget(full);
+            if (bytes !== undefined) {
+              warn({
+                path: full,
+                reason: "file_too_large",
+                bytes,
+                limitBytes: maxFileBytes,
+                message:
+                  `Skipped '${full}': ${bytes} bytes is over the ` +
+                  `${maxFileBytes} bytes a scanned file may have.`,
+              });
+              continue;
+            }
             out.push(full);
           }
-        } catch {
+        } catch (error) {
+          // La cancelacion no es un enlace roto: si se traga aqui, el
+          // escaneo sigue trabajando hasta el final y la senal de
+          // aborto se pierde justo en el camino que mas se recorre
+          // (auditoria 2026-12-06, §3.4).
+          if (isScanAborted(error)) throw error;
           // Broken link: ignored.
         }
       }

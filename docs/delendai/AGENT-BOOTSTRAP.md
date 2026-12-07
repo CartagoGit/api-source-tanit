@@ -22,11 +22,13 @@
 >
 **Agnostic / portable rule:** Tanit runs without DelendAI. Its optional
 integration lives in `integrations/delendai/`; product code must not import
-it. MCP clients launch `delendai __serve ... --version=0.3.0`. The installed
-launcher delegates to `scripts/integrations/delendai-runtime.sh`, which verifies
-the immutable DelendAI 0.3.0 commit declared in its adjacent JSON pin.
-Use this launcher for development CLI commands too; never use a moving
-sibling checkout. Installation is documented in `integrations/delendai/README.md`.
+it. MCP clients launch the machine's global stable `delendai mcp ...`
+(installed once per machine with `bun run --cwd <DelendAI clone> install:stable`).
+**This repository does not configure that runtime**: the plugin declares
+`@delendai/core` as an optional peer and the host that loads it resolves that
+import against the core it is running, so installing Tanit never verifies,
+relinks or reconfigures the DelendAI installation, and no version of it is
+pinned here. Never use a moving sibling checkout. Installation is documented in `integrations/delendai/README.md`.
 No committed launch configuration contains a machine path.
 
 ---
@@ -241,21 +243,36 @@ patched release passes the existing dependency audit and full validation.
 
 ### 3.7 MCP server launch and project identity
 
-The canonical project registration is **`DelendAI:Tanit`**, following
-`DelendAI:{project}`. `.mcp.json` is the source for client configuration;
-`bun run mcp:sync` derives `.vscode/mcp.json` and `.codex/config.toml`.
+The canonical project registration is **`DelendAI:api-source-tanit`**: the
+runtime derives the label from the published package name, so the one the
+hosts launch and the one the runtime repairs on every boot are the same.
+`.mcp.json` is the source for client configuration; `bun run mcp:sync`
+derives `.vscode/mcp.json` and `.codex/config.toml`.
 The [proposal index](proposals/INDEX.md) tracks Codex MCP startup. The
 generated TOML lets Codex resolve relative arguments from the thread
 workspace. VS Code derives the lowercase permission reference
-`delendai:tanit/*` from the canonical label. `bun run lint:mcp-server-key` verifies registration
+`delendai:api-source-tanit/*` from the canonical label. `bun run lint:mcp-server-key` verifies registration
 and grant agreement, including names containing colons.
+
+**The shape of a unit's ref is declared once**, in `delendai.config.json`
+(`development.branches.workRefTemplate`). The git guard and the `delendai`
+command read that same file, so the one that writes a ref and the one that
+refuses a malformed one name it the same way. A template declared anywhere
+else leaves the guard and the runtime naming different refs, and
+`delendai work enter` ends up refused by a ref it has just written.
+
+**The guard and the commands are one installation.** The guard runs the
+runtime `delendai` runs, not a second one: the runtime installs its own hooks
+(`delendai guard install`) and points them at the entry point that runs the
+command. This repository does not write that setting — the runtime owns it.
+The [proposal index](proposals/INDEX.md) tracks the alignment.
 
 `bun run gen:all` delegates to the existing client-config, proposal-index
 and framework-table generators. `bun run gen:all:check` verifies those same
 artifacts without writing them. These commands satisfy the pinned runtime
 hooks while retaining each existing canonical input.
 
-The installed `delendai` command launches `__serve` with the workspace and
+The installed `delendai` command launches `mcp` with the workspace and
 `delendai.config.json`. It must be available on the host PATH. Contributors
 may install the CLI from a published package or their chosen local checkout;
 this repository does not require a particular checkout location or branch.
@@ -318,6 +335,29 @@ sibling-repo generated markdown file.
 The [proposal index](proposals/INDEX.md) tracks the workspace and folder picker.
 Browser project selection browses and opens folders via the shared Application
 API. Project navigation becomes available after a session opens.
+The index also tracks x00130: folder browsing recovers when the local bridge is unavailable and explains backend and monorepo root selection.
+
+The [proposal index](proposals/INDEX.md) tracks x00124: mobile menu and command-palette entry motion honor the user's reduced-motion preference.
+
+The [proposal index](proposals/INDEX.md) tracks the Help screen. It lists the keyboard controls
+that the shell and command palette handle and links to GitHub support.
+
+The [proposal index](proposals/INDEX.md) tracks x00126: mounted shell views use the same reduced-motion-safe entry transition.
+The index also tracks x00129: the workspace animates departure and arrival, and Overview uses the shared presentation.
+
+The [proposal index](proposals/INDEX.md) tracks the app's appearance preferences.
+Settings shows the active locale and previews persisted themes, including the system scheme.
+
+The [proposal index](proposals/INDEX.md) tracks the shared presentation for project operations.
+Operation pages explain the action and group controls, status, and results using the app theme.
+
+The [proposal index](proposals/INDEX.md) tracks the app sidebar credits and shared
+visual primitives. The app reads the project metadata and release version from
+the sources used by the package and CLI.
+
+The [proposal index](proposals/INDEX.md) tracks the responsive layouts for endpoint, service, history, diagnostics and export views.
+
+The [proposal index](proposals/INDEX.md) tracks x00127: signature manifest membership uses a pipefail-safe exact-line check.
 
 The [proposal index](proposals/INDEX.md) tracks export previews and consent.
 The Export Center uses the backend's preview for the active session, destination
@@ -439,9 +479,15 @@ The [proposal index](proposals/INDEX.md) tracks native Swagger reconciliation: r
 scanner observations retain source files and declared coverage limits before
 merger precedence. Missing scanner coverage never establishes route absence.
 
+The [proposal index](proposals/INDEX.md) tracks static frontend consumption discovery.
+The plan separates observed client call sites, unresolved expressions, and confirmed matches with backend operations.
+The index also tracks x00132: parameterized route identity governs concrete
+client matches, declared OpenAPI contracts and opt-in consumer counts.
+
 The [proposal index](proposals/INDEX.md) tracks x00103. Endpoint fusion and the
 service graph must use the same service identity for overlapping HTTP
 observations, while keeping workspaces and scanner evidence distinguishable.
+The index also tracks x00131: per-service generation results preserve the match for that workspace.
 
 ## 4. Project invariants — local additions
 

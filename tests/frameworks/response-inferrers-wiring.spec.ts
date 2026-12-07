@@ -136,12 +136,17 @@ describe("OpenAPI exporter — inferred responses (f00012 wiring)", () => {
     expect(notFound["content"]).toBeUndefined();
   });
 
-  test("spec without inference keeps the historical 200: OK fallback", () => {
+  test("spec without inference says `default`, not an invented 200", () => {
     const doc = buildOpenApiDocument(
       input([{ name: "Get health", method: "GET", uri: "/health" }]),
     );
     const responses = responsesOf(doc, "/health", "get");
-    expect(responses["200"]).toEqual({ description: "OK" });
+    // OpenAPI exige un bloque `responses`, pero no se ha observado
+    // ninguno: `default` es lo que dice la verdad (x00144).
+    expect(responses["200"]).toBeUndefined();
+    expect(responses["default"]).toEqual({
+      description: "No response was observed for this operation.",
+    });
   });
 
   test("duplicate statuses keep the first (dispatcher sorts by confidence)", () => {

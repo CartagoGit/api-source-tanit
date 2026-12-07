@@ -12,9 +12,9 @@ import {
 const AGENTS_DIR = fromRoot(".github", "agents");
 
 describe("la clave del servidor MCP y los grants de los agentes", () => {
-  test("`.mcp.json` declara el servidor con la clave `DelendAI:Tanit`", async () => {
+  test("`.mcp.json` declara el servidor con la clave `DelendAI:api-source-tanit`", async () => {
     const raw = await readFile(fromRoot(".mcp.json"), "utf8");
-    expect(declaredServers(raw)).toEqual(["DelendAI:Tanit"]);
+    expect(declaredServers(raw)).toEqual(["DelendAI:api-source-tanit"]);
   });
 
   test("`.vscode/mcp.json` declara los mismos servidores que `.mcp.json`", async () => {

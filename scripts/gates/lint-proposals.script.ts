@@ -257,39 +257,58 @@ async function checkSkeleton(): Promise<string[]> {
 }
 
 /**
- * Ejecuta un comando git en `REPO_ROOT` y devuelve `true` si sale con
- * código 0. Cualquier otra salida (incluido "el binario no existe" o
- * "no es un repositorio") cuenta como `false`. Es la pieza que
- * `isReachableSha` compone dos veces para exigir las dos condiciones.
+ * Los ancestros de HEAD, en una sola llamada.
+ *
+ * Se calculan **una vez** y se cachean: son el mismo para todas las
+ * propuestas, y preguntarlos uno a uno costaba dos procesos git por
+ * SHA (unos 450 con 223 propuestas cerradas). Con el árbol de
+ * propuestas creciendo cada semana, esa cuenta era la que hagas el
+ * lint pasara de los 30 s y tumbaba la prueba de cualquier slice que
+ * tocara un documento de propuesta.
  */
-async function gitOk(args: readonly string[]): Promise<boolean> {
-  try {
-    await execFileAsync("git", [...args], { cwd: REPO_ROOT });
-    return true;
-  } catch {
-    return false;
-  }
+let ancestorsOfHead: Promise<readonly string[]> | undefined;
+
+async function headAncestors(): Promise<readonly string[]> {
+  ancestorsOfHead ??= (async () => {
+    try {
+      const { stdout } = await execFileAsync("git", ["rev-list", "HEAD"], {
+        cwd: REPO_ROOT,
+        maxBuffer: 64 * 1024 * 1024,
+      });
+      return stdout.split("\n").filter((line) => line.length > 0);
+    } catch {
+      // Sin historial (o sin git): nada es alcanzable.
+      return [];
+    }
+  })();
+  return ancestorsOfHead;
 }
 
 /**
- * Comprueba que un SHA es alcanzable en git, es decir, que cumple las
- * DOS condiciones a la vez:
+ * Comprueba que un SHA es alcanzable en git, es decir, que está en el
+ * historial que se está auditando.
  *
- *   - `git cat-file -e <sha>`                         → el objeto existe.
- *   - `git merge-base --is-ancestor <sha> HEAD`      → está en la historia.
+ * Las dos condiciones que se exigían antes —`git cat-file -e <sha>`
+ * (el objeto existe) y `git merge-base --is-ancestor <sha> HEAD`
+ * (está en la historia)— son **la misma**: un ancestro de HEAD existe
+ * como objeto, y un objeto que no está en la historia no cuenta. La
+ * segunda es la que protege contra el caso peor: un SHA puede existir
+ * como commit huérfano (en una rama abandonada, en un reflog, escrito
+ * a mano por accidente) y pasar el primer chequeo sin formar parte
+ * real del historial. Sin ella, una propuesta con
+ * `shippedIn: [fab4996]` mentiría sobre su auditoría de evidencias
+ * aunque el SHA "existiera".
  *
- * La segunda es la que protege contra el caso peor: un SHA puede
- * existir como commit huérfano (en una rama abandonada, en un reflog,
- * escrito a mano por accidente) y pasar el primer chequeo sin formar
- * parte real del historial que se está auditando. Sin la segunda, una
- * propuesta con `shippedIn: [fab4996]` mentiría sobre su auditoría de
- * evidencias aunque el SHA "existiera".
+ * El SHA puede venir abreviado, así que se compara por prefijo: es lo
+ * que hace git al resolver una abreviación.
  */
 export async function isReachableSha(sha: string): Promise<boolean> {
-  return (
-    (await gitOk(["cat-file", "-e", sha])) &&
-    (await gitOk(["merge-base", "--is-ancestor", sha, "HEAD"]))
-  );
+  const wanted = sha.trim().toLowerCase();
+  if (!/^[0-9a-f]{4,40}$/.test(wanted)) return false;
+  const ancestors = await headAncestors();
+  if (ancestors.length === 0) return false;
+  if (ancestors.includes(wanted)) return true;
+  return ancestors.some((ancestor) => ancestor.startsWith(wanted));
 }
 
 /**
@@ -312,10 +331,16 @@ async function checkIndexSync(proposals: ReadonlyArray<IProposal>): Promise<stri
 
   // Cada propuesta se referencia en INDEX.md por su id en una línea
   // tipo "| `id` | ...". Buscamos SOLO dentro de filas de tabla.
+  //
+  // El id tiene dos formas y las dos existen en el historial: la
+  // numerada (`x00143`) y la que emite el runtime actual, un prefijo
+  // y un hash (`r-200d4db4`). Un gate que solo conoce la primera daba
+  // por ausente en el indice una propuesta que el runtime acababa de
+  // escribir: la fila estaba ahi y el gate no la veia.
   const indexIds = new Set<string>();
   for (const line of indexText.split("\n")) {
     if (!line.trimStart().startsWith("|")) continue;
-    const m = line.match(/`([a-zA-Z]\d{5})`/);
+    const m = line.match(/`([a-zA-Z](?:-[0-9a-f]{8}|\d{5}))`/);
     if (m && m[1]) indexIds.add(m[1]);
   }
 

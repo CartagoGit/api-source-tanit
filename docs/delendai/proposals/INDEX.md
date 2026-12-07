@@ -7,6 +7,10 @@ any change will be detected by `bun run lint:proposals` and rejected.
 
 | id | kind | path |
 | --- | --- | --- |
+| `f00026` | `feat` | [`ready/feats/f00026-analizar-repositorios-git-remotos-y-comparar-ramas.md`](ready/feats/f00026-analizar-repositorios-git-remotos-y-comparar-ramas.md) |
+| `x00138` | `fix` | [`ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md`](ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md) |
+| `x00139` | `fix` | [`ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md`](ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md) |
+| `x00147` | `fix` | [`ready/fixes/x00147-el-bot-que-aprueba-los-pr-vuelve-a-arrancar-y-no-depende-de-una-variable-que-no-existe.md`](ready/fixes/x00147-el-bot-que-aprueba-los-pr-vuelve-a-arrancar-y-no-depende-de-una-variable-que-no-existe.md) |
 
 ## Bloqueadas
 
@@ -211,6 +215,15 @@ propuesta con sus SHAs (`shipped-in` y el alias histórico `shippedIn`).
 - `x00110` — Excluir artefactos Rust del paquete npm — `9f1de060c47c96616704467aa639e1707587f8f3`
 - `x00111` — Arranque autónomo de UI en binario compilado — `4961ed70795d0eedddf63bddc8cf8cb30fa17b3e`
 - `x00112` — Proyectar en el índice las entregas canónicas de propuestas — `9b801474d2489138d4497db1e417e84ef608930a`
+- `x00130` — Explorar proyectos backend con errores recuperables — `0d211bd064221ee796cde34bcb34b3a5025500fe`
+- `x00132` — Correlate concrete HTTP calls with parameterized backend routes — `d53d0c2c9fece368b6c9ef8ff75d025ee1ffe969`
+- `x00134` — Mantener el lint de refs en solo lectura con DelendAI estable — `4536871fbb11132015756b3ec8e1e25afd229867`
+- `x00135` — Abrir la aplicación nativa de Tanit con ui:binary:windows — `e164ac99e2b19a4cc14dde9535bcaa1e425c535d`
+- `x00136` — Conservar la identidad de los servicios entre Windows y WSL — `a9b042a0205f271bfe66b1a8d9685621766153c9`
+- `x00137` — Dar estados claros a navegación, pestañas y avisos — `cc1594023db5220ab2f9236eebba77ad27d60796`
+- `x00141` — Actualizar cross-spawn para cerrar el aviso crítico de Windows — `3fef64fcc93dee0ff4a8ac826068a85769381b4d`
+- `x00142` — Actualizar tar y ws para recuperar la auditoría de la minor — `07aeccde5fd80e70db6a2fd308aa65d3358f443f`
+- `x00143` — Alinear DelendAI estable con el guard y el catálogo de Tanit — `a842a8e9936bcfed1af1ce93321d9ed9bda5a5f8`
 
 ### infra
 

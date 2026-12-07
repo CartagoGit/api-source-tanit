@@ -51,8 +51,10 @@ import {
   toIEndpointAuth,
 } from "./auth-scheme.helper.js";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { MAX_SCAN_BYTES_PER_SERVICE, MAX_SCANNED_FILE_BYTES } from "../../contracts/constants/core/runtime-limits.constant.js";
+import { findServiceDeclarations } from "./service-declarations.helper.js";
+import { reportScanWarning, withScanContext } from "../helpers/scan-context.helper.js";
 import type {
   IDetectedAuthScheme,
   IGenerationOptions,
@@ -84,6 +86,7 @@ import type {
 import type { IProjectSnapshot } from "../../contracts/interfaces/core/session.interface.js";
 import { operationIdFor } from "../transport/operation-id.service.js";
 import { collectFiles } from "../helpers/fs-walk.helper.js";
+import { resolveCollectionRoot } from "../helpers/collection-identity.helper.js";
 
 /**
  * Discovers the endpoints of a project and builds its collection.
@@ -200,6 +203,7 @@ export class MultipleServicesWithoutCombineError extends Error {
 export async function generateCollection(
   projectRoot: string,
   options: IGenerationOptions,
+  signal?: { readonly aborted: boolean },
 ): Promise<IGenerationResult> {
   // A non-existent root is a caller error, not an empty project.
   // Without this, a `--project-root` with a typo returned a
@@ -213,7 +217,10 @@ export async function generateCollection(
   }
 
   const context = resolveProjectContext({ projectRoot });
-  const result = await buildFor(context, options);
+  const warnings: string[] = [];
+  const result = await withScanContext({ warnings, signal }, () =>
+    buildFor(context, options),
+  );
   // Legacy single-collection contract: if buildFor returns a single
   // IGenerationResult (combineServices=true or a single service), we
   // return it as-is. If it returns an array, the caller has NOT
@@ -231,9 +238,9 @@ export async function generateCollection(
       throw new MultipleServicesWithoutCombineError(result.length, serviceIds);
     }
     const first: IGenerationResult = result[0] as IGenerationResult;
-    return first;
+    return { ...first, warnings: [...first.warnings, ...warnings] };
   }
-  return result as IGenerationResult;
+  return { ...(result as IGenerationResult), warnings: [...(result as IGenerationResult).warnings, ...warnings] };
 }
 
 /**
@@ -252,6 +259,7 @@ export async function generateCollection(
 export async function generateCollections(
   projectRoot: string,
   options: IGenerationOptions,
+  signal?: { readonly aborted: boolean },
 ): Promise<ReadonlyArray<IGenerationResult>> {
   if (!existsSync(projectRoot)) {
     throw new Error(
@@ -260,11 +268,22 @@ export async function generateCollections(
     );
   }
   const context = resolveProjectContext({ projectRoot });
-  const result = await buildFor(context, options);
+  // The scan context carries what the walk skipped and the signal that
+  // stops it, all the way down to the twenty-six scanners that call
+  // the walk without knowing either of them.
+  const warnings: string[] = [];
+  const result = await withScanContext({ warnings, signal }, () =>
+    buildFor(context, options),
+  );
   if (Array.isArray(result)) {
-    return result.slice() as ReadonlyArray<IGenerationResult>;
+    const results = result.slice() as ReadonlyArray<IGenerationResult>;
+    return results.map((entry) => ({
+      ...entry,
+      warnings: [...entry.warnings, ...warnings],
+    }));
   }
-  return [result as IGenerationResult];
+  const single = result as IGenerationResult;
+  return [{ ...single, warnings: [...single.warnings, ...warnings] }];
 }
 
 async function buildFor(
@@ -272,6 +291,7 @@ async function buildFor(
   options: IGenerationOptions,
 ): Promise<IGenerationResult | ReadonlyArray<IGenerationResult>> {
   const discovery = await discoverSpecs(context, options);
+  const collectionRoot = await resolveCollectionRoot(context.projectRoot);
 
   // Legacy path: zero matches (no scanner recognized the project, and
   // no legacy fallback either). We synthesize a single service with
@@ -302,6 +322,7 @@ async function buildFor(
       },
       context,
       options,
+      collectionRoot,
     );
   }
 
@@ -315,11 +336,11 @@ async function buildFor(
     routesByService: discovery.routesByService,
     monorepoDetection: discovery.monorepoDetection,
     combined,
-    ...(await serviceOverridesFromWorkspaces(discovery.matches)),
+    ...(await serviceOverridesFromWorkspaces(discovery.matches, discovery.monorepoDetection?.isMonorepo === true)),
   });
 
   if (graph.services.length === 1) {
-    return buildForService(discovery, graph.services[0]!, context, options);
+    return buildForService(discovery, graph.services[0]!, context, options, collectionRoot);
   }
   if (combined) {
     // Combined mode keeps one collection while retaining the service
@@ -410,11 +431,11 @@ async function buildFor(
           : spec;
       }),
     };
-    return buildForService(combinedDiscovery, mergedService, context, options);
+    return buildForService(combinedDiscovery, mergedService, context, options, collectionRoot);
   }
   const out: IGenerationResult[] = [];
   for (const service of graph.services) {
-    out.push(await buildForService(discovery, service, context, options));
+    out.push(await buildForService(discovery, service, context, options, collectionRoot));
   }
   return out;
 }
@@ -426,12 +447,14 @@ interface IServiceOverrides {
 
 async function serviceOverridesFromWorkspaces(
   matches: ReadonlyArray<IProjectMatch>,
+  detectedMonorepo: boolean,
 ): Promise<IServiceOverrides> {
   const baseUrlByService = new Map<string, string | null>();
   const authByService = new Map<string, IEndpointAuth | undefined>();
+  const { flatHybrid, idFor, scannerIdFor } = resolveServiceIdentity(matches, detectedMonorepo);
 
   for (const match of matches) {
-    const serviceId = deriveServiceId(match);
+    const serviceId = flatHybrid ? scannerIdFor(match) : idFor(match);
     const root = match.frameworkSearchRoot
       ? join(match.projectRoot, match.frameworkSearchRoot)
       : match.projectRoot;
@@ -443,23 +466,32 @@ async function serviceOverridesFromWorkspaces(
       ? [join(root, "pyproject.toml"), join(root, "main.py"), ...sourceFiles]
       : [join(root, "package.json"), ...sourceFiles];
 
-    let text = "";
-    for (const file of files) {
-      try {
-        text += `\n${await readFile(file, "utf8")}`;
-      } catch {
-        // A missing metadata file is a normal legacy case.
-      }
+    // The service's base URL and auth scheme are looked for **file by
+    // file**, and the walk stops as soon as both are found.
+    //
+    // They used to be looked for in the concatenation of every file,
+    // which retained the whole project in memory: a thousand files of
+    // half a megabyte are half a gigabyte to read two declarations
+    // that live in a manifest near the root. The first match still
+    // wins — it is the same file, in the same order.
+    const declared = await findServiceDeclarations(files, {
+      maxFileBytes: MAX_SCANNED_FILE_BYTES,
+      maxTotalBytes: MAX_SCAN_BYTES_PER_SERVICE,
+    });
+
+    if (declared.truncated) {
+      reportScanWarning(
+        `Stopped reading '${serviceId}' after ${declared.bytesRead} bytes: ` +
+          "the scan budget for the service is spent.",
+      );
     }
 
-    const baseUrl = /(?:baseUrl|base_url)\s*[=:]\s*["']([^"']+)["']/.exec(text)?.[1];
-    if (baseUrl) baseUrlByService.set(serviceId, baseUrl);
+    if (declared.baseUrl) baseUrlByService.set(serviceId, declared.baseUrl);
 
-    const authScheme = /(?:scheme|auth_kind)\s*[=:]\s*["'](oauth2|apiKey|bearer)["']/.exec(text)?.[1];
-    if (authScheme) {
+    if (declared.authScheme) {
       authByService.set(serviceId, {
         kind: "scheme",
-        scheme: authScheme as "oauth2" | "apiKey" | "bearer",
+        scheme: declared.authScheme as "oauth2" | "apiKey" | "bearer",
       });
     }
   }
@@ -472,6 +504,7 @@ async function buildForService(
   service: IServiceGraphNode,
   context: IProjectContext,
   options: IGenerationOptions,
+  collectionRoot: string,
 ): Promise<IGenerationResult> {
   const projectRoot = context.projectRoot;
   // S4: the descriptor is now used -- no more `void service;`. We
@@ -560,7 +593,10 @@ async function buildForService(
   // nobody modelled.
   reportResponseCoverage(responseResult.coverage);
 
-  const collection = buildCollection(specs, localConfig, authScheme);
+  const collection = buildCollection(specs, localConfig, authScheme, {
+    root: collectionRoot,
+    serviceId: service.serviceId,
+  });
 
   // The auth flow is part of the pipeline, not the script: if it
   // lived only in `generate.script.ts`, neither the tests nor the
@@ -591,18 +627,25 @@ async function buildForService(
     collection.variable = localConfig.variables;
   }
 
-  const comparisonIds = new Set([service.match, ...service.additionalMatches].map(deriveServiceId));
+  const { scannerIdFor } = resolveServiceIdentity(discovery.matches, discovery.monorepoDetection?.isMonorepo === true);
+  const comparisonIds = new Set([service.match, ...service.additionalMatches].map(scannerIdFor));
   const combinedComparison = options.combineServices === true && service.serviceId === "";
   const comparisonScans = discovery.contractScans?.filter(scan => combinedComparison || comparisonIds.has(scan.source.serviceId))
     .map(scan => ({ ...scan, source: { ...scan.source, serviceId: combinedComparison ? scan.source.serviceId : service.serviceId } }));
   const contractEvidence = comparisonScans ? reconcileContracts(comparisonScans) : undefined;
 
+  const jsonContractRoutes = options.collectJsonRequestContracts || options.collectJsonResponseContracts
+    ? (comparisonScans ?? []).flatMap(({ source, routes }) => source.framework === "openapi" ? routes : [])
+    : [];
   const result: IGenerationResult = {
+    ...(options.collectJsonRequestContracts ? { jsonRequestContractRoutes: jsonContractRoutes } : {}),
+    ...(options.collectJsonResponseContracts ? { jsonResponseContractRoutes: jsonContractRoutes } : {}),
     collection,
     specs,
     routes: service.endpoints,
     config: localConfig,
-    match: discovery.match,
+    // Keep the project match for the synthetic aggregate and the undetected fallback.
+    match: combinedComparison || discovery.match === null ? discovery.match : service.match,
     // x00024: we propagate the descriptor's serviceId so the multi-
     // service branch of `generateCollection()` can report which
     // services it detected when constructing the error. Single-
@@ -1145,10 +1188,10 @@ async function discoverSpecs(
     const perScanner: IPerScanner[] = [];
     const contractScans: IContractScan[] = [];
     const matches = usable.map(candidate => candidate.match);
-    const { idFor } = resolveServiceIdentity(matches, monorepoDetection?.isMonorepo === true);
+    const { flatHybrid, idFor, scannerIdFor } = resolveServiceIdentity(matches, monorepoDetection?.isMonorepo === true);
 
     for (const candidate of usable) {
-      const scannerServiceId = deriveServiceId(candidate.match);
+      const scannerServiceId = scannerIdFor(candidate.match);
       const result = await buildSpecsFromScanner(
         candidate.scanner!,
         candidate.match,
@@ -1210,7 +1253,7 @@ async function discoverSpecs(
         scannerSpecs.map((spec) => ({
           framework,
           scannerScore,
-          serviceId: (spec.transport ?? "http") === "http" ? httpServiceId : scannerServiceId,
+          serviceId: !flatHybrid || (spec.transport ?? "http") === "http" ? httpServiceId : scannerServiceId,
           method: spec.method,
           uri: spec.uri,
           ...(spec.name !== undefined && spec.name !== ""

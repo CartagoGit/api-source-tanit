@@ -20,6 +20,7 @@ import type {
 import type { ProjectConfig } from "../../../packages/contracts/interfaces/core/project-config.interface.js";
 import { buildCollection } from "../../../packages/core/domain/collection-builder.service.js";
 import { PostmanExporter } from "../../../packages/core/exporters/postman.exporter.js";
+import { collectionIdFor } from "../../../packages/core/helpers/collection-identity.helper.js";
 
 interface IResultOptions {
   readonly serviceId: string;
@@ -163,9 +164,27 @@ describe("PostmanExporter", () => {
 
     const collection = result.artifact;
     expect(collection).toBeDefined();
+    expect(collection?.info._postman_id).toBe(discovery.collection.info._postman_id);
     const emitted = requests(collection?.item ?? []);
     expect(emitted).toHaveLength(1);
     expect(emitted[0]?.request?.url.raw).toBe("{{baseUrl}}/users");
+  });
+
+  test("keeps aggregate IDs separate from their services and repeatable after reordering", async () => {
+    const users = generationResult({ serviceId: "users", name: "Users", baseUrl: "https://users.example.com", specs: [] });
+    const billing = generationResult({ serviceId: "billing", name: "Billing", baseUrl: "https://billing.example.com", specs: [] });
+    const project = snapshot([users, billing]);
+    const exporter = new PostmanExporter();
+    const combined = (await exporter.build(project)).artifact?.info._postman_id;
+    expect(combined).toBe(collectionIdFor({ source: { root: project.projectRoot, serviceId: "" } }));
+    expect(combined).not.toBe(users.collection.info._postman_id);
+    expect(combined).not.toBe(billing.collection.info._postman_id);
+    expect((await exporter.build(snapshot([billing, users]))).artifact?.info._postman_id).toBe(combined);
+    const legacy = [users, billing].map((result) => ({
+      ...result,
+      collection: { ...result.collection, info: { ...result.collection.info, _postman_id: "legacy-shared-id" } },
+    }));
+    expect((await exporter.build(snapshot(legacy))).artifact?.info._postman_id).toBe("legacy-shared-id");
   });
 
   test("keeps each service on its own base URL in a multi-service snapshot", async () => {

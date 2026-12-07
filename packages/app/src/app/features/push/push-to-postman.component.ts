@@ -30,7 +30,6 @@ import { I18nService } from "../../core/i18n/i18n.service";
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./push-to-postman.component.html",
-  styleUrls: ["./push-to-postman.component.scss"],
 })
 export class PushToPostmanComponent {
   readonly i18n = inject(I18nService);
@@ -68,7 +67,12 @@ export class PushToPostmanComponent {
       this.result.set(result);
       this.message.set(
         result.error !== null
-          ? result.error.reason
+          ? // The reason says what happened; the action says what to do
+            // about it. A refusal with only the first leaves the reader
+            // with no way out of it.
+            result.error.nextAction === undefined
+            ? result.error.reason
+            : `${result.error.reason} ${result.error.nextAction}`
           : result.dryRun
             ? `Dry run: ${result.requests} request(s) would go up.`
             : `Collection ${result.collection?.action ?? "uploaded"}.`,

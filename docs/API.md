@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 456 símbolos en 182 módulos.
+> 500 símbolos en 200 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -121,6 +121,30 @@ export function createCancelHandler(): IHandler<CancelInput, CancelOutput>
 
 ```ts
 export function createCheckHandler(): IHandler<CheckInput, CheckOutput>
+```
+
+### `packages/core/application-api/client-candidates.handler.ts`
+
+#### `createClientCandidatesHandler`
+
+```ts
+export function createClientCandidatesHandler(): IHandler<ClientCandidatesInput, ClientCandidatesOutput>
+```
+
+### `packages/core/application-api/client-links.handler.ts`
+
+#### `createClientLinksHandler`
+
+```ts
+export function createClientLinksHandler(): IHandler<ClientLinksInput, ClientLinksOutput>
+```
+
+### `packages/core/application-api/client-usage.handler.ts`
+
+#### `createClientUsageHandler`
+
+```ts
+export function createClientUsageHandler(): IHandler<ClientUsageInput, ClientUsageOutput>
 ```
 
 ### `packages/core/application-api/close.handler.ts`
@@ -236,6 +260,14 @@ export async function writeExportWithPlan(...args: Parameters<typeof files.write
 
 ```ts
 export function resolveExportDestination(...args: Parameters<typeof files.resolveExportDestination>): ReturnType<typeof files.resolveExportDestination>
+```
+
+### `packages/core/application-api/export-consumers.helper.ts`
+
+#### `collectExportConsumerCounts`
+
+```ts
+export async function collectExportConsumerCounts( snapshot: IProjectSnapshot, target: string, frontends: IClientProjectLinksInput["frontends"] | undefined, context: IRequestContext, ): Promise<readonly IExportConsumerCount[] | undefined>
 ```
 
 ### `packages/core/application-api/export.handler.ts`
@@ -659,6 +691,54 @@ between iterations).
 added in the future (global auth, extra headers, URI prefixes, etc.), this
 helper is the natural place to extend them.
 
+### `packages/core/discovery/client-consumption.service.ts`
+
+#### `scanClientConsumption`
+
+```ts
+export async function scanClientConsumption( index: Pick<ProjectIndex, "files" | "ensureAst"> & Partial<Pick<ProjectIndex, "root">>, options: IClientConsumptionOptions =
+```
+
+### `packages/core/discovery/client-correlation.helper.ts`
+
+#### `normalizeClientUrl`
+
+```ts
+export function normalizeClientUrl(raw: string):
+```
+
+#### `correlateClientUsages`
+
+```ts
+export function correlateClientUsages(usages: readonly IClientUsage[], backend: readonly IClientBackendOperation[])
+```
+
+#### `correlateClientUsageLinks`
+
+```ts
+export function correlateClientUsageLinks( usages: readonly IClientUsage[], backends: readonly ISelectedClientBackend[], ): IClientLinkComparisonResult
+```
+
+### `packages/core/discovery/client-usage.service.ts`
+
+#### `inspectClientProjectCandidates`
+
+```ts
+export async function inspectClientProjectCandidates( projectRoot: string, role: ClientProjectRole, orchestrator: IDiscoveryOrchestrator, includeTechnologies = false, ): Promise<ClientProjectCandidates>
+```
+
+#### `analyzeClientProjects`
+
+```ts
+export async function analyzeClientProjects(
+```
+
+#### `analyzeClientProjectLinks`
+
+```ts
+export async function analyzeClientProjectLinks( input: IClientProjectLinksInput, orchestrator: IDiscoveryOrchestrator, snapshot?: Pick<IProjectSnapshot, "projectRoot" | "results">, ): Promise<IClientProjectLinksReport>
+```
+
 ### `packages/core/discovery/contract-reconciliation.service.ts`
 
 #### `reconcileContracts`
@@ -900,7 +980,7 @@ pattern as `PostmanApiError` in `domain/postman-api.service.ts`.
 #### `generateCollection`
 
 ```ts
-export async function generateCollection( projectRoot: string, options: IGenerationOptions, ): Promise<IGenerationResult>
+export async function generateCollection( projectRoot: string, options: IGenerationOptions, signal?:
 ```
 
 Discovers the endpoints of a project and builds its collection.
@@ -923,7 +1003,7 @@ context root.
 #### `generateCollections`
 
 ```ts
-export async function generateCollections( projectRoot: string, options: IGenerationOptions, ): Promise<ReadonlyArray<IGenerationResult>>
+export async function generateCollections( projectRoot: string, options: IGenerationOptions, signal?:
 ```
 
 Multi-service variant of `generateCollection`. Returns ALL the
@@ -948,13 +1028,11 @@ expose the array as-is.
 export function deriveServiceId(match: IProjectMatch): string
 ```
 
-Derives a stable id from a match. Two matches with the same
-`frameworkSearchRoot` produce the same id.
+#### `legacyServiceIds`
 
-- When `frameworkSearchRoot` exists, use it as the id base, exactly as
-  introduced by a00010.
-- Otherwise, fall back to `<framework>@<projectRoot>` to avoid collisions
-  between single-framework services in different roots.
+```ts
+export function legacyServiceIds(match: IProjectMatch): string[]
+```
 
 #### `resolveServiceIdentity`
 
@@ -965,18 +1043,14 @@ export function resolveServiceIdentity( matches: readonly IProjectMatch[], detec
 #### `collectFlatHybridRoutes`
 
 ```ts
-export function collectFlatHybridRoutes( routesByMatch: ReadonlyMap<string, ReadonlyArray<ParsedRoute>>, current: IProjectMatch, matches: ReadonlyArray<IProjectMatch>, ): ReadonlyArray<ParsedRoute>
+export function collectFlatHybridRoutes( routesByMatch: ReadonlyMap<string, ReadonlyArray<ParsedRoute>>, current: IProjectMatch, matches: ReadonlyArray<IProjectMatch>, scannerIdFor = resolveServiceIdentity(matches, false).scannerIdFor, ): ReadonlyArray<ParsedRoute>
 ```
 
 x00039: collect routes for a flat-hybrid match.
 
 In flat-hybrid mode, several matches share the same `projectRoot` and
-have no `frameworkSearchRoot`. The upstream pipeline keys
-`routesByMatch` by `deriveServiceId(match)` (i.e. one entry per
-`(framework, projectRoot)`), but the descriptor groups those matches
-under a single `serviceId = normalizeServiceId(projectRoot)`. Without
-this helper, `.get(serviceId)` always misses and the descriptor ends
-up with zero endpoints — the bug that x00039 closed.
+have no workspace path. The pipeline records one route bucket per
+framework, then groups their routes under the root service identity.
 
 We look up every entry whose derived id maps to a match that
 shares the current match's `projectRoot`, dedupe by
@@ -1331,6 +1405,14 @@ Project name in `projectRoot`.
 Never throws: if no readable manifest exists, fall back to the directory
 name, which always exists.
 
+### `packages/core/discovery/project-technology.service.ts`
+
+#### `inspectProjectTechnologies`
+
+```ts
+export async function inspectProjectTechnologies( root: string, workspacePaths: readonly string[], ): Promise<ProjectTechnologyInventory>
+```
+
 ### `packages/core/discovery/scan-root.helper.ts`
 
 Effective scan root for a scanner — a00012 S1.b.
@@ -1366,6 +1448,23 @@ clear).
 The behavior is identical to `effectiveScanRoot`: the same resolution,
 guard, and error. Only the name changes so code using it can express its
 intent.
+
+### `packages/core/discovery/service-declarations.helper.ts`
+
+The two declarations a service's own files carry: its base URL and its auth scheme.
+
+#### `findServiceDeclarations`
+
+```ts
+export async function findServiceDeclarations( files: ReadonlyArray<string>, limits: IServiceDeclarationLimits, ): Promise<IServiceDeclarations>
+```
+
+Looks for the base URL and the auth scheme in a service's files.
+
+Never throws: a file that cannot be read — because it is missing,
+because it is over the budget, because it is not text — is skipped,
+and the search goes on with the next one. That is what the
+concatenation did too, and a service without a manifest is normal.
 
 ### `packages/core/discovery/summary.service.ts`
 
@@ -1468,6 +1567,44 @@ export function parseSymbolId(serialized: string): SymbolId | null
 Parse a string produced by `symbolIdToString`. Inverse
 operation; returns `null` when the input isn't shaped like
 a serialised `SymbolId`.
+
+### `packages/core/discovery/technology-version.helper.ts`
+
+#### `readTechnologyMetadata`
+
+```ts
+export async function readTechnologyMetadata(root: string, file: string): Promise<ITechnologyMetadata | undefined>
+```
+
+#### `dependencyDeclarations`
+
+```ts
+export function dependencyDeclarations(manifest: unknown, name: string, ecosystem: "npm" | "composer"): string[]
+```
+
+#### `publicVersionConstraint`
+
+```ts
+export function publicVersionConstraint(value: string): string | undefined
+```
+
+#### `npmLockedVersion`
+
+```ts
+export function npmLockedVersion( lock: unknown, workspace: string, dependency: string, declared: readonly string[], ): string | undefined
+```
+
+#### `bunLockedVersion`
+
+```ts
+export function bunLockedVersion( lock: unknown, workspace: string, dependency: string, declared: readonly string[], ): string | undefined
+```
+
+#### `composerLockedVersions`
+
+```ts
+export function composerLockedVersions(lock: unknown, dependency: string): string[]
+```
 
 ### `packages/core/discovery/to-service-graph.helper.ts`
 
@@ -1874,14 +2011,79 @@ already exists; otherwise, creates it.
 #### `pushEnvironment`
 
 ```ts
-export async function pushEnvironment( environment: IPostmanEnvironmentPayload, options: IPostmanApiOptions, ): Promise<IPushResult>
+export async function pushEnvironment( environment: IPostmanEnvironmentPayload, options: IPostmanApiOptions, link?: IPostmanEnvironmentLink, ): Promise<IPushResult>
 ```
+
+Uploads an environment: updates the one this project owns, creates the
+first one, and refuses to touch anybody else's.
+
+## Why a name is not enough
+
+The environment used to be found by name, and a unique match was taken
+as permission to overwrite it. Two projects in one workspace, or a
+workspace where somebody created the environment by hand, share names
+like `Local` and `Dev`; the `PUT` that follows replaces every variable
+of a record that belongs to somebody else. A name says what an
+environment is called, not whose it is.
+
+So the environment this project created is found by the id Tanit
+derived for it — the same way collections are found — and the only
+other way to write over an existing one is an explicit link, checked
+against the workspace before anything is sent.
 
 #### `verifyApiKey`
 
 ```ts
 export async function verifyApiKey( options: IPostmanApiOptions, ): Promise<
 ```
+
+### `packages/core/domain/postman-bindings.service.ts`
+
+The Postman environments this project is bound to, remembered per workspace.
+
+#### `readBindings`
+
+```ts
+export const readBindings = async (projectRoot: string): Promise<IPostmanEnvironmentBindings> =>
+```
+
+The bindings this project remembers, or none at all.
+
+A file that is not there, is not JSON, has another shape, or is
+bigger than it should be means "nothing is bound yet": that is a state
+a project starts in, not a failure. The size limit is what keeps a
+file that grew enormous from taking the memory it would take to read
+it — the file holds a few names and UIDs, and nothing else belongs
+there.
+
+#### `bindingsFor`
+
+```ts
+export const bindingsFor = ( bindings: IPostmanEnvironmentBindings, workspaceId: string | undefined, ): IPostmanEnvironmentLink[] =>
+```
+
+The bindings of one workspace, as the links the push understands.
+
+A workspace that was never pushed to has no entry and yields no
+links, which is what makes the first push create the environments
+instead of looking for them.
+
+The empty key is the account's personal workspace: it is where a
+push without `--workspace` keeps its memory, so that the second push
+finds the environments it created.
+
+#### `rememberBinding`
+
+```ts
+export const rememberBinding = async ( projectRoot: string, workspaceId: string | undefined, name: string, uid: string, ): Promise<void> =>
+```
+
+Remembers that an environment of this project is the one Postman gave
+this UID.
+
+The write is atomic — a temporary file and a rename — so a reader
+never sees half a file, and best-effort: a project whose disk says
+no still pushes.
 
 ### `packages/core/domain/postman-method.helper.ts`
 
@@ -1955,6 +2157,32 @@ text that can carry the request that caused it, and with it the
 `X-Api-Key` header. The detail stays in the trace the human sees.
 A secret that leaks through an error message cannot be taken back.
 
+#### `contradictionOf`
+
+```ts
+export function contradictionOf( links: ReadonlyArray<IPostmanEnvironmentLink> | undefined, ): PostmanApiError | undefined
+```
+
+The bindings this push carries, checked before anything is written.
+
+A binding says "the environment Tanit builds as `Local` is the one
+with this UID". Two of them can contradict each other in two ways,
+and both are contradictions about a **remote write**:
+
+  - Two UIDs for the same environment: the reader cannot know which
+    one they meant, and the other would be silently ignored.
+  - One UID for two environments: the same remote environment would
+    be written twice, and the second write would carry the first
+    one's variables away.
+
+The check lives here, in the core, and not in the CLI: the app and
+the desktop go through the Application API, and a decision that only
+the command line takes is a decision two of the three consumers do
+not take. The CLI still says it out loud first, because a message
+before the work is better than a message after it.
+
+@returns The refusal, or `undefined` when the bindings agree.
+
 #### `pushProjectArtifacts`
 
 ```ts
@@ -1965,7 +2193,7 @@ Uploads the collection and, optionally, its environments.
 
 @param request The collection, the specs, the configuration, the key
   and the workspace — plus, when the caller already signed in, who
-  that was.
+  that was, and the bindings it carries.
 @returns What reached Postman, and what did not.
 
 ### `packages/core/domain/request-doc.service.ts`
@@ -2089,7 +2317,7 @@ standard output directory. Both preview and write consume this resolution.
 #### `planExport`
 
 ```ts
-export async function planExport( snapshot: IProjectSnapshot, target: string, outputDirectory?: string, outputPath?: string, ): Promise<IExportPlan>
+export async function planExport( snapshot: IProjectSnapshot, target: string, outputDirectory?: string, outputPath?: string, consumerCounts?: readonly IExportConsumerCount[], ): Promise<IExportPlan>
 ```
 
 Builds the artifacts of one format and says where they would go.
@@ -2100,7 +2328,7 @@ them and the user can see where the tool is about to write.
 #### `writeExport`
 
 ```ts
-export async function writeExport( snapshot: IProjectSnapshot, target: string, outputDirectory?: string, outputPath?: string, ): Promise<
+export async function writeExport( snapshot: IProjectSnapshot, target: string, outputDirectory?: string, outputPath?: string, consumerCounts?: readonly IExportConsumerCount[], ): Promise<
 ```
 
 Builds the artifacts once, says what each file would change, and
@@ -2112,7 +2340,7 @@ file, because the user cannot tell which half is the truth.
 #### `writeExportWithPlan`
 
 ```ts
-export async function writeExportWithPlan( snapshot: IProjectSnapshot, target: string, outputDirectory?: string, outputPath?: string, ): Promise<
+export async function writeExportWithPlan( snapshot: IProjectSnapshot, target: string, outputDirectory?: string, outputPath?: string, consumerCounts?: readonly IExportConsumerCount[], ): Promise<
 ```
 
 Writes the artifacts and tells what was written, **and** what would
@@ -2132,7 +2360,7 @@ export async function writePreparedExport(planned: IPreparedExport): Promise<
 #### `prepareExport`
 
 ```ts
-export async function prepareExport( snapshot: IProjectSnapshot, target: string, outputDirectory?: string, outputPath?: string, ): Promise<IPreparedExport>
+export async function prepareExport( snapshot: IProjectSnapshot, target: string, outputDirectory?: string, outputPath?: string, consumerCounts?: readonly IExportConsumerCount[], ): Promise<IPreparedExport>
 ```
 
 ### `packages/core/exporters/export-registry.service.ts`
@@ -2373,6 +2601,14 @@ export function readFlagList( argv: ReadonlyArray<string>, name: string, ): stri
 Parse a `--flag a,b,c` style comma-separated list. Returns an empty
 array when the flag is absent.
 
+**Every occurrence counts.** A list flag that is written twice is two
+halves of the same list, not one half of it and a silent remainder:
+`--environment-link Local=1 --environment-link Dev=2` says two links,
+and reading only the first one left the second in the dark — the push
+failed on an environment the user *had* linked, and the message told
+them to write the same flag again. Both spellings work (`--flag v` and
+`--flag=v`), and a value may itself be a comma-separated list.
+
 ### `packages/core/helpers/atomic-write.helper.ts`
 
 Write a whole file, or don't write it at all.
@@ -2487,6 +2723,12 @@ If the host declares `collectionId`, it's honored as-is: it's the
 way to keep the collection in Postman even if the project is renamed
 or moved between folders.
 
+#### `resolveCollectionRoot`
+
+```ts
+export async function resolveCollectionRoot(root: string): Promise<string>
+```
+
 #### `environmentIdFor`
 
 ```ts
@@ -2546,6 +2788,23 @@ fallback. Returns the trimmed value or `undefined`.
 export function __resetEnvAliasWarningsForTest(): void
 ```
 
+### `packages/core/helpers/file-lock.helper.ts`
+
+A lock between processes, for the files two of them can write.
+
+#### `withFileLock`
+
+```ts
+export async function withFileLock<T>( lockPath: string, body: () => Promise<T>, timeoutMs: number = DEFAULT_TIMEOUT_MS, ): Promise<T>
+```
+
+Runs `body` holding the lock of `lockPath`.
+
+If the lock cannot be taken in time, `body` runs **anyway**: a
+binding that cannot be locked is still better written than lost,
+and refusing would break a push that had nothing to do with the
+contention.
+
 ### `packages/core/helpers/fs-walk.helper.ts`
 
 Recursive directory walk for the scanners.
@@ -2562,6 +2821,23 @@ passes the filter.
 Never throws. An unreadable directory or a link cycle are skipped and
 the rest of the tree is still walked — which is what this function
 promised and didn't deliver.
+
+Three things it also does now, because a walk that only lists paths
+is not enough to keep a scan honest:
+
+  1. **It stays inside the root.** A link that points outside is not
+     followed. Before, it was: the walk resolved the link with
+     `realpath` and returned the *link's* path — `proyecto/escape/
+     secret.ts` — a path that looks inside the project and whose
+     content is not. `ensureInside` is the check the rest of the
+     codebase already uses: it resolves the links and compares by
+     segments, not by string prefix.
+  2. **It has a budget.** A file bigger than `maxFileBytes` is not
+     handed over, so no scanner can pull a 200 MB generated file
+     into memory just because it asked for "every .ts file".
+  3. **It can be stopped.** The signal is checked before every
+     folder and every file, so cancelling stops the walk where it
+     is instead of at the end of it.
 
 #### `collectFilesFrom`
 
@@ -2763,8 +3039,27 @@ export function countItems(collection: PostmanCollection):
 #### `readBoundedText`
 
 ```ts
-export async function readBoundedText(path: string, limit: number): Promise<
+export async function readBoundedText( path: string, limit: number, options: IBoundedReadOptions =
 ```
+
+#### `readSourceText`
+
+```ts
+export async function readSourceText( path: string, limit: number = MAX_SCANNED_FILE_BYTES, ): Promise<string>
+```
+
+Reads a source file with a budget, and says so when it does not fit.
+
+The budget has to be applied **when the file is read**, not only
+when it is found: a file can grow between the walk and the read,
+and the incremental paths do not always go through the walk at all
+(auditoria 2026-12-06, §3.2).
+
+A file over the budget throws, exactly as `readBoundedText` does:
+the caller skips it, the same as it would skip an unreadable one.
+The difference is that here the user is **told**: a silent skip
+reads as "that file declares no endpoints", which is a different
+and wrong statement.
 
 ### `packages/core/helpers/read-files.helper.ts`
 
@@ -2935,6 +3230,55 @@ arrive. If several share method and URI, the name is the only thing
 left — and it does not matter whether it is GraphQL, tRPC, or a
 hand-written JSON-RPC. Asking this way avoids a list that has to be
 maintained every time a new framework is supported.
+
+### `packages/core/helpers/scan-context.helper.ts`
+
+The context of the scan that is running right now.
+
+#### `withScanContext`
+
+```ts
+export function withScanContext<T>(context: IScanContext, body: () => T): T
+```
+
+Runs `body` inside a scan context.
+
+Everything `body` awaits — including work started by a scanner it
+calls — runs in the same context.
+
+#### `currentScanContext`
+
+```ts
+export function currentScanContext(): IScanContext | undefined
+```
+
+#### `reportScanWarning`
+
+```ts
+export function reportScanWarning(message: string): void
+```
+
+Records a warning in the scan in flight.
+
+Outside a scan there is nobody to tell, and inventing a place to
+put it would only move the silence somewhere else.
+
+#### `ScanAbortedError`
+
+```ts
+export class ScanAbortedError extends Error
+```
+
+Thrown when a scan is cancelled.
+
+The session translates it into its own `SessionAbortedError`, which
+is what the callers of the session know about.
+
+#### `isScanAborted`
+
+```ts
+export function isScanAborted(error: unknown): boolean
+```
 
 ### `packages/core/helpers/schema-flatten.helper.ts`
 
@@ -3519,6 +3863,55 @@ of the known workspace prefixes.
 export function buildWorkspaceLookup( workspaces: ReadonlyArray<IWorkspace>, ): WorkspaceLookup
 ```
 
+### `packages/core/language-frontends/typescript/angular-client-template.parser.ts`
+
+#### `scanAngularClientTemplate`
+
+```ts
+export function scanAngularClientTemplate( source: string, file: string, members: ReadonlySet<string>, ): Pick<IClientConsumptionResult, "usages" | "diagnostics">
+```
+
+### `packages/core/language-frontends/typescript/client-consumption.helper.ts`
+
+#### `isAngularHttpVerb`
+
+```ts
+export function isAngularHttpVerb(member: string): boolean
+```
+
+#### `scanVueClientScripts`
+
+```ts
+export function scanVueClientScripts( scripts: readonly IVueClientScript[], file: string, options: IClientConsumptionOptions, template?:
+```
+
+Share module imports across both Vue script blocks. Setup declarations have
+their own scope and cannot change binding resolution in the classic script.
+
+#### `clientScriptLocation`
+
+```ts
+export function clientScriptLocation(source: string, file: string, offset: number): IClientScriptBlock["mapLocation"]
+```
+
+#### `scanSvelteClientScripts`
+
+```ts
+export function scanSvelteClientScripts( module: IClientScriptBlock | undefined, instance: IClientScriptBlock | undefined, file: string, options: IClientConsumptionOptions, ): IClientUsage[]
+```
+
+#### `scanClientAst`
+
+```ts
+export function scanClientAst( ast: unknown, file: string, options: IClientConsumptionOptions, collectTemplate?: (owner: IAngularClientTemplateOwner) => void, ): IClientUsage[]
+```
+
+#### `scanClientSource`
+
+```ts
+export function scanClientSource( source: string, file: string, options: IClientConsumptionOptions, collectTemplate?: (owner: IAngularClientTemplateOwner) => void, ): IClientUsage[]
+```
+
 ### `packages/core/language-frontends/typescript/extract-routes-express.helper.ts`
 
 #### `extractExpressRoutesFromIR`
@@ -3597,6 +3990,14 @@ already hold a Babel AST skip a second parse — the scanners
 cache their own AST and pass it here, so we never re-walk the
 tree just to extract routes. When `program` is omitted the
 helper parses internally.
+
+### `packages/core/language-frontends/typescript/svelte-client-consumption.parser.ts`
+
+#### `scanSvelteClientSource`
+
+```ts
+export function scanSvelteClientSource( source: string, file: string, options: IClientConsumptionOptions, ): Pick<IClientConsumptionResult, "usages" | "diagnostics">
+```
 
 ### `packages/core/language-frontends/typescript/typescript-frontend.helper.ts`
 
@@ -3694,6 +4095,14 @@ registra el diagnóstico si Babel rechaza el archivo, en vez de
 lanzar. Es la entrada que usa `parseModuleSafe` del scanner de
 Express: un solo parse por archivo alimenta el `TSFile` del
 frontend Y las primitivas del LanguageIR.
+
+### `packages/core/language-frontends/typescript/vue-client-consumption.parser.ts`
+
+#### `scanVueClientSource`
+
+```ts
+export function scanVueClientSource( source: string, file: string, options: IClientConsumptionOptions, ): Pick<IClientConsumptionResult, "usages" | "diagnostics">
+```
 
 ### `packages/core/language-ir/build-language-ir.helper.ts`
 
@@ -4851,6 +5260,20 @@ graph can be flattened once with `body` and once with `query` if the
 caller cares (not the case today, but the function accepts it without
 cost).
 
+### `packages/core/schema/json-request-comparison.helper.ts`
+
+#### `compareJsonRequestBody`
+
+```ts
+export function compareJsonRequestBody(schema: unknown, body: string): IJsonRequestCheck
+```
+
+#### `compareJsonResponseBody`
+
+```ts
+export function compareJsonResponseBody(schema: unknown, expected: IClientResponseExpectation): IJsonResponseCheck
+```
+
 ### `packages/core/schema/reference.helper.ts`
 
 Reference nodes and `$ref` resolution in the `SchemaGraph`.
@@ -5652,6 +6075,12 @@ export function operationIdFor( transport: Transport, context: IOperationIdConte
 
 ### `packages/core/transport/static-asset.server.ts`
 
+#### `createEmbeddedAssetReader`
+
+```ts
+export function createEmbeddedAssetReader( directory: string, files: readonly IEmbeddedStaticFile[], ): StaticAssetReader | undefined
+```
+
 #### `isInsideRoot`
 
 ```ts
@@ -5669,7 +6098,7 @@ flat **404**, never the page and never the file it was aiming at.
 #### `readAsset`
 
 ```ts
-export async function readAsset( directory: string, pathname: string, ): Promise<IAsset | null>
+export async function readAsset( directory: string, pathname: string, ): Promise<StaticAssetRead>
 ```
 
 Reads one file from `directory`.

@@ -23,7 +23,8 @@
  */
 
 import { createHash } from "node:crypto";
-import { readFile, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
+import { readSourceText } from "../helpers/read-bounded-text.helper.js";
 import type {
   IIndexedFile,
   IndexedLanguage,
@@ -112,7 +113,7 @@ export async function readIndexedFile(
 
   let content: string;
   try {
-    content = await readFile(absPath, "utf8");
+    content = await readSourceText(absPath);
   } catch {
     return null;
   }
@@ -144,14 +145,18 @@ export async function indexFiles(args: {
   readonly projectRoot: string;
   readonly workspaces: ReadonlyArray<IWorkspace>;
   readonly skipVendorDirs?: boolean;
+  readonly followSymlinks?: boolean;
+  readonly matchFile?: (fileName: string) => boolean;
 }): Promise<Map<string, IIndexedFile>> {
   const {
     projectRoot,
     workspaces,
     skipVendorDirs = SKIP_VENDOR_DIRS_DEFAULT,
+    followSymlinks,
+    matchFile = () => true,
   } = args;
   const root = projectRoot.replace(/[\\/]+$/, "");
-  const paths = await collectFiles(root, () => true, { skipVendorDirs });
+  const paths = await collectFiles(root, matchFile, { skipVendorDirs, followSymlinks });
   const out = new Map<string, IIndexedFile>();
   for (const absPath of paths) {
     const file = await readIndexedFile(absPath, root, workspaces);

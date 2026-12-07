@@ -67,8 +67,8 @@ The table below is the map, as `bun run lint:cli-app-parity` reads it.
 The gate prints the same counts on every build:
 
 ```text
-lint:cli-app-parity — 12 comando(s) del CLI, 20 handler(s) en la API, 23 operación(es) pedidas por la app.
-  Paridad: 10 completa(s), 2 parcial(es), 0 con hueco(s).
+lint:cli-app-parity — 15 comando(s) del CLI, 31 handler(s) en la API, 29 operación(es) pedidas por la app.
+  Paridad: 12 completa(s), 2 parcial(es), 0 con hueco(s).
 ```
 
 | Capability | CLI | Application API | Status |
@@ -79,6 +79,8 @@ lint:cli-app-parity — 12 comando(s) del CLI, 20 handler(s) en la API, 23 opera
 | validate | `validate` | `validate` | covered |
 | push | `push` | `push` | covered |
 | stats | `stats` | `stats` | covered |
+| client consumption | `client-usage` | `client-usage` | covered |
+| selected project links | `client-candidates`, `client-links` | `client-candidates`, `client-links` | covered |
 | watch | `watch` | `watch`, `cancel` | covered |
 | history | `history` | `history` | partial |
 | projects | — | `open-project`, `list-projects`, `close`, `browse` | covered |
@@ -167,9 +169,150 @@ two implementations that agree by accident.
 | Check | `apisrc check --project-root <path>` | Drift report with exit code 0/1 and actionable diagnostics. The app shows the routes the collection is missing and the requests the code does not declare. |
 | Sync | `apisrc sync --project-root <path>` | Uses the existing generation pipeline; `--dry-run` inspects without writing. The app reaches the same pipeline through `sync`, `export` and `dry-run`. |
 | Validate | `apisrc validate --project-root <path>` | Schema/collection diagnostics and non-zero exit on errors. The app separates the errors from the warnings. |
-| Push | `apisrc push --project-root <path> --workspace <id>` | Collection/environment actions; keys are never written to disk or diagnostics. The app sends the key it has saved, and the key does not come back. |
+| Push | `apisrc push --project-root <path> --workspace <id>` | Collection/environment actions; keys are never written to disk or diagnostics. The app sends the key it has saved, and the key does not come back. An environment that already existed under the same name is only updated when it is bound to this project: `--environment-link=<name>=<uid>`, repeatable and comma-separated. `<name>` is the environment as Tanit builds it (`Local`, `Dev`) and `<uid>` is the one Postman gave it: the name it has in Postman is not part of the binding, because it can change and the UID cannot. Two different UIDs for the same environment are a contradiction and the push stops before writing anything. The binding is remembered per workspace in `.tanit/postman-bindings.json`, so the next push updates it without the flag. |
 | Stats | `apisrc stats --project-root <path>` | Counts per method and per zone. The app shows the same numbers, because there is only one function that counts. |
 | Live | `apisrc watch --project-root <path>` | Watches source changes; auto-export is opt-in and off by default. |
+
+## Client API consumption
+
+`client-usage` reads frontend source and reports recognized HTTP calls,
+including their source locations and any evidence that could not be resolved.
+With `--backend-root`, Tanit discovers the HTTP operations of one backend
+project in memory and reports matched, missing, ambiguous, and unknown calls.
+Operations without a confirmed caller are listed separately.
+
+```bash
+apisrc client-usage --project-root ./frontend
+apisrc client-usage --project-root ./frontend --backend-root ./api --format json
+```
+
+Use `--client-alias http=@app/api-client` for a client imported as `http`
+from that module. Repeat the flag for additional aliases. The JSON output
+uses the same report as the DelendAI MCP tool. Analysis leaves collection
+files and project state untouched. See the verified language, framework and
+transport boundaries in the [frontend coverage reference](CLIENT-COVERAGE.md).
+
+For jQuery loaded globally in a legacy frontend, declare the actual receiver
+with `--jquery-global '$'` or `--jquery-global jQuery`. Code that imports
+jQuery from its package can be detected automatically. In the Application API
+and MCP inputs, use `aliases: [{ "receiver": "$", "kind": "jquery" }]` for
+the same global declaration.
+
+Vue single-file components can report direct HTTP calls from inline
+`@event` and `v-on:event` handlers when the receiver is an Axios import
+or a configured module import visible from `<script setup>`. The call
+links to its original component coordinates. Templates with generated
+scopes, delegated handlers or unresolved expressions keep an explicit
+diagnostic. This event support was verified with Vue 3.5.46.
+
+### Compare several projects
+
+Find frontend folders and backend service IDs, then pass a JSON selection plan
+to Tanit. Both commands print a JSON result.
+
+```bash
+apisrc client-candidates --project-root ./workspace --role frontend
+apisrc client-candidates --project-root ./workspace --role backend
+apisrc client-links --plan ./selected-links.json
+```
+
+The plan lists each frontend and the links you want to check. Copy the service
+ID from the backend candidate report. Relative paths are resolved from the
+directory containing the plan. Set a link's optional `host` to the backend's
+hostname, including its port when present. Configure named HTTP clients with
+`aliases` on the frontend that uses them.
+
+```json
+{
+  "frontends": [{ "root": "./workspace/apps/storefront" }],
+  "links": [{
+    "frontendRoot": "./workspace/apps/storefront",
+    "backendRoot": "./workspace",
+    "serviceId": "apps_catalog-api"
+  }]
+}
+```
+
+Application API clients can call `client-candidates` with an absolute
+`projectRoot` and the role `frontend` or `backend`. Frontend discovery
+returns the selected root and existing workspace directories. Backend
+discovery returns canonical service IDs and HTTP operation counts. Pass
+these roots and service IDs to `client-links` as explicit frontend-to-backend
+links to compare several projects in a single request. The optional DelendAI
+integration exposes the same operations as `delendai_tanit_client_candidates`
+and `delendai_tanit_client_links`. In MCP, paths are relative to the server
+workspace when they are not absolute, and all project roots must be inside it.
+
+Add `--include-technologies` (CLI) or `"includeTechnologies": true`
+(Application API and MCP) to return `technologyInventory` from the same local
+scan. Each workspace groups technology evidence by project-relative file,
+including manifest constraints, attributed npm, Bun or Composer lockfile
+versions, and imports or source files with unknown versions. Confirmed HTTP
+mechanism examples are reported separately from installed technologies. The
+inventory includes official documentation links and does not call remote
+services.
+
+Set `"compareRequestBodies": true` at the top level of the selection plan to
+check JSON request bodies for uniquely matched operations. The first supported
+case is a literal `fetch` body with an explicit JSON content type and an
+unambiguous, inline OpenAPI 3.0 or 3.1 declaration for a closed object. Each check
+reports compatibility, incompatibility, or unknown and includes the contract
+source when available. Reports omit request body values.
+
+Set `"compareResponseBodies": true` to check the opposite direction. Tanit
+compares an inline `axios.get<{ ... }>()` type with the selected operation's
+single declared OpenAPI 3.0 or 3.1 JSON success response. Supported objects have
+named scalar fields, and the backend declaration must close the object.
+Multiple success statuses, custom Axios options and unresolved types produce
+an unknown verdict. The result can include the HTTP status and schema
+location. Both checks can run on the same plan.
+
+Angular instance methods recognize `HttpClient` declared as a constructor
+parameter property or initialized with Angular's `inject(HttpClient)`.
+Recognized calls include HTTP verb methods and `request(method, url)`.
+The report also recognizes direct event handlers such as
+`(click)="this.api.get('/items')"` in external templates with one statically
+verified owner. It retains original call coordinates and keeps unsupported
+template constructs visible as diagnostics.
+
+Vue components support one inline `<script>`, one inline `<script setup>`,
+or both blocks together in the same supported language. Imports are shared at
+module scope and setup declarations remain local. Reports use the original
+component coordinates, including for request and response evidence. External
+scripts, conflicting imports, mixed languages and template expressions produce
+diagnostics.
+
+### What of OpenAPI 3.1 is read
+
+OpenAPI **3.0** and **3.1** are both read. 3.1 is *not* read as complete
+JSON Schema 2020-12: only the subset measured by
+`tests/e2e/openapi-31-roundtrip.test.ts` is claimed, and that test is the
+matrix of record.
+
+| Construct                              | 3.0 | 3.1 | Note                          |
+| -------------------------------------- | --- | --- | ------------------------------ |
+| `paths` with operations                | yes | yes | The operations are the routes.  |
+| `servers[0].url` as the base path      | yes | yes | 3.0's `basePath` still wins.   |
+| Local and contained `$ref`             | yes | yes | Depth and visit budget apply.  |
+| Declared JSON request/response schemas | yes | yes | The 3.1 gate used to drop them.|
+| `type: [T, "null"]`                    |  —  | yes | Read as `T`; 3.0 has no such form.|
+| `webhooks`                             |  —  | no  | Reported as a limitation.      |
+| `components.schemas` beyond `$ref`     | yes | yes | Passed through as declared.    |
+
+The last two rows are the honest edge of the subset: a `webhooks` entry has
+no path, so it cannot become a route, and Tanit does not claim equivalence
+with JSON Schema 2020-12 — it claims the rows above, and nothing more.
+
+### OpenAPI consumer counts through the Application API
+
+Pass `consumerFrontends` to `dry-run` and `export` with target `openapi` to
+include `x-tanit-consumers` on uniquely matched operations. The input uses
+the same frontend roots and optional alias mappings as `client-links`.
+The open backend snapshot must contain one identified service. The extension
+counts matched calls and distinct frontend roots. It omits client paths,
+bodies, ambiguous matches and operations expanded from `ALL`. An absolute
+frontend URL must match the host in the exported backend configuration. Re-exporting
+that OpenAPI revision reuses the counts recorded at export time.
 
 ## Durable state diagnostics
 

@@ -14,6 +14,7 @@ declare module "node:fs/promises" {
   export function open(path: string, flags: number): Promise<{
     stat(): Promise<{ isFile(): boolean; size: number }>;
     read(buffer: Uint8Array, offset: number, length: number, position: number): Promise<{ bytesRead: number }>;
+    writeFile(data: string): Promise<void>;
     close(): Promise<void>;
   }>;
   /** Omitting encoding returns the original bytes, as in Node and Bun. */
@@ -77,7 +78,7 @@ declare module "node:fs/promises" {
     mtimeMs: number;
   }>;
   export function copyFile(src: string, dest: string): Promise<void>;
-  export function symlink(target: string, path: string): Promise<void>;
+  export function symlink(target: string, path: string, type?: "file" | "dir" | "junction" | null): Promise<void>;
   export function chmod(path: string, mode: number): Promise<void>;
   export function cp(
     src: string,
@@ -103,6 +104,24 @@ declare module "node:fs/promises" {
     encoding?: "utf8" | "utf-8",
   ): Promise<void>;
   export function unlink(path: string): Promise<void>;
+}
+
+// --- node:async_hooks ----------------------------------------------------
+declare module "node:async_hooks" {
+  /**
+   * Keeps a value with the asynchronous call chain that created it.
+   *
+   * Only what this repository uses is declared: the store, `run`,
+   * `getStore` and `enterWith`. Bun provides the module at runtime,
+   * the same as it provides `node:fs/promises`.
+   */
+  export class AsyncLocalStorage<T> {
+    constructor();
+    run<R>(store: T, callback: (...args: never[]) => R, ...args: never[]): R;
+    getStore(): T | undefined;
+    enterWith(store: T): void;
+    disable(): void;
+  }
 }
 
 // --- node:os -------------------------------------------------------------
@@ -151,7 +170,20 @@ declare module "node:path" {
 
 // --- node:fs (sync) ------------------------------------------------------
 declare module "node:fs" {
-  export const constants: { O_RDONLY: number; O_NONBLOCK: number; O_NOFOLLOW: number };
+  /**
+   * `O_CREAT` y `O_EXCL` son los que hacen que crear un fichero sea
+   * atomico: `O_EXCL` hace fallar la apertura si el fichero ya
+   * existe. Es lo que convierte un fichero de bloqueo en un bloqueo
+   * entre procesos (x00140, ronda 2).
+   */
+  export const constants: {
+    O_RDONLY: number;
+    O_WRONLY: number;
+    O_CREAT: number;
+    O_EXCL: number;
+    O_NONBLOCK: number;
+    O_NOFOLLOW: number;
+  };
   /**
    * What this repo uses from a filesystem watcher: closing it.
    *
@@ -493,6 +525,8 @@ declare const __dirname: string;
 declare const Bun: {
   /** Standard input stream, used by the interactive assistant. */
   readonly stdin: { stream(): AsyncIterable<Uint8Array> };
+  /** Files from the immutable asset manifest of a standalone executable. */
+  readonly embeddedFiles?: readonly import("./core/static-asset.interface.js").IEmbeddedStaticFile[];
   spawn(
     command: string[],
     options?: {

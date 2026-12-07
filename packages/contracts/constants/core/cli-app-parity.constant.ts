@@ -124,6 +124,22 @@ export const CLI_APP_PARITY: readonly IParityCapability[] = [
       "over a list the client had made up.",
   },
   {
+    capability: "client-usage",
+    cli: ["client-usage"],
+    api: ["client-usage"],
+    app: ["client-usage"],
+    status: "covered",
+    note: "The CLI and Application API return the shared analysis, which the app displays for explicitly selected roots.",
+  },
+  {
+    capability: "client-links",
+    cli: ["client-candidates", "client-links"],
+    api: ["client-candidates", "client-links"],
+    app: ["client-candidates", "client-links"],
+    status: "covered",
+    note: "The CLI and app use the same candidate inventory and selected-link analysis. MCP integration follows in a00021 S11.",
+  },
+  {
     capability: "drift",
     cli: ["check"],
     api: ["check"],

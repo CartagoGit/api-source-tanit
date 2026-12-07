@@ -18,7 +18,7 @@
 import type { EndpointSpec } from "../core/endpoint-legacy.interface.js";
 import type { ProjectConfig } from "../core/project-config.interface.js";
 import type { PostmanCollection } from "../core/postman.interface.js";
-import type { IPostmanApiOptions } from "../core/domain.interface.js";
+import type { IPostmanApiOptions, IPostmanEnvironmentLink } from "../core/domain.interface.js";
 
 /** An artefact that reached Postman. */
 export interface IPushedArtifact {
@@ -26,6 +26,13 @@ export interface IPushedArtifact {
   readonly action: "created" | "updated";
   /** UID assigned by Postman (`<userId>-<uuid>`). */
   readonly uid: string;
+  /**
+   * The name the artifact has **in Postman**.
+   *
+   * Not the name Tanit builds: an environment that was renamed in
+   * Postman keeps the name its owner gave it, and the update keeps it
+   * too. The reader has to know which environment was really touched.
+   */
   readonly name: string;
 }
 
@@ -74,6 +81,23 @@ export interface IPushArtifactsRequest {
   readonly config: ProjectConfig;
   readonly options: IPostmanApiOptions;
   readonly withEnvironments: boolean;
+  /**
+   * The Postman environments that belong to this project, by name and UID.
+   *
+   * An environment Tanit created carries its own id, and that is enough to
+   * recognize it. One that already existed — another project's, or one
+   * made by hand — carries no such proof, so writing over it needs this
+   * explicit link.
+   */
+  readonly environmentLinks?: ReadonlyArray<IPostmanEnvironmentLink> | undefined;
+  /**
+   * The project root, when the caller knows it.
+   *
+   * The bindings this project already has with Postman are remembered
+   * there, and a push that does not know the project cannot remember
+   * what it learns.
+   */
+  readonly projectRoot?: string | undefined;
   /** The account, when the caller already signed in. */
   readonly verifiedUser?: string | undefined;
   /** Called with the raw error, for the human's trace. */

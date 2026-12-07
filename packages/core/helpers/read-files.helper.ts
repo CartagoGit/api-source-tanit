@@ -32,7 +32,7 @@
  *   3. **An unreadable file does not crash the scan.** It is skipped,
  *      just like each scanner was doing with its own `try/catch`.
  */
-import { readFile } from "node:fs/promises";
+import { readSourceText } from "./read-bounded-text.helper.js";
 import type { IReadFile } from "../../contracts/interfaces/core/helpers.interface.js";
 import { READ_CONCURRENCY } from "../../contracts/constants/core/runtime-limits.constant.js";
 
@@ -40,7 +40,7 @@ import { READ_CONCURRENCY } from "../../contracts/constants/core/runtime-limits.
 
 async function readOne(path: string): Promise<IReadFile | null> {
   try {
-    return { path, text: await readFile(path, "utf8") };
+    return { path, text: await readSourceText(path) };
   } catch {
     // Permisos, un enlace roto, un fichero que desaparece a mitad del
     // escaneo. Ninguno es motivo para no leer los otros novecientos.

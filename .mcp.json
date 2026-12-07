@@ -1,13 +1,12 @@
 {
   "mcpServers": {
-    "DelendAI:Tanit": {
+    "DelendAI:api-source-tanit": {
       "type": "stdio",
       "command": "delendai",
       "args": [
-        "__serve",
+        "mcp",
         "--workspace=.",
-        "--config=./delendai.config.json",
-        "--version=0.3.0"
+        "--config=./delendai.config.json"
       ]
     }
   }

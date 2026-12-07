@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, HostListener, inject, input, output, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, inject, input, output, signal, viewChildren } from "@angular/core";
 
 import { EndpointRecord } from "../../core/api/endpoints.client";
 import { I18nService } from "../../core/i18n/i18n.service";
+import { ProjectTechnologiesComponent } from "../../shared/technology-inventory/project-technologies.component";
+import { BadgeComponent } from "../../shared/badge/badge.component";
 import { SchemaViewerComponent } from "./schema-viewer.component";
 import { TransportInspectorDirective } from "./transport-inspector.directive";
 
@@ -32,7 +34,7 @@ import { TransportInspectorDirective } from "./transport-inspector.directive";
 @Component({
   selector: "tanit-endpoint-detail",
   standalone: true,
-  imports: [SchemaViewerComponent, TransportInspectorDirective],
+  imports: [BadgeComponent, ProjectTechnologiesComponent, SchemaViewerComponent, TransportInspectorDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./endpoint-detail.component.html",
   styleUrls: ["./endpoint-detail.component.scss"],
@@ -53,9 +55,28 @@ export class EndpointDetailComponent {
     { id: "auth", labelKey: "endpoint.tabAuth" },
     { id: "location", labelKey: "endpoint.tabLocation" },
   ] as const;
+  private readonly tabButtons = viewChildren<ElementRef<HTMLButtonElement>>("tabButton");
   private resizing = false;
   private startX = 0;
   private startWidth = 0;
+
+  navigateTabs(event: KeyboardEvent, position: number): void {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const last = this.tabs.length - 1;
+    let next: number;
+    switch (event.key) {
+      case "ArrowLeft": next = position === 0 ? last : position - 1; break;
+      case "ArrowRight": next = position === last ? 0 : position + 1; break;
+      case "Home": next = 0; break;
+      case "End": next = last; break;
+      default: return;
+    }
+    const tab = this.tabs[next];
+    if (!tab) return;
+    event.preventDefault();
+    this.activeTab.set(tab.id);
+    this.tabButtons()[next]?.nativeElement.focus();
+  }
 
   startResize(event: Pick<PointerEvent, "clientX" | "pointerId" | "currentTarget">): void { this.resizing = true; this.startX = event.clientX; this.startWidth = this.width(); (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId); }
   @HostListener("document:pointermove", ["$event"]) onMove(event: PointerEvent): void { if (this.resizing) this.width.set(Math.min(720, Math.max(300, this.startWidth - event.clientX + this.startX))); }

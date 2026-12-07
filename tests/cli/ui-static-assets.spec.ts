@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
@@ -33,6 +33,7 @@ test("apisrc ui serves the compiled page and the shared Application API on one o
   const root = await mkdtemp(join(tmpdir(), "tanit-ui-static-"));
   const assets = join(root, "assets");
   const project = join(root, "project");
+  const image = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0, 0xff, 0x80);
   try {
     await mkdir(assets);
     await mkdir(project);
@@ -42,6 +43,10 @@ test("apisrc ui serves the compiled page and the shared Application API on one o
     </html>`);
     await writeFile(join(assets, "main.js"), "export {};");
     await writeFile(join(assets, "styles.css"), "body { color: black; }");
+    await writeFile(join(assets, "logo.png"), image);
+    await writeFile(join(assets, "alt-index.html"), "<html><title>Standalone asset</title></html>");
+    await writeFile(join(project, "fixture.txt"), "A file outside the web root");
+    await symlink(project, join(assets, "private"), "junction");
     await writeFile(join(project, "openapi.json"), JSON.stringify({
       openapi: "3.0.3",
       info: { title: "Fixture", version: "1.0.0" },
@@ -70,6 +75,20 @@ test("apisrc ui serves the compiled page and the shared Application API on one o
       expect(await script.text()).toBe("export {};");
       expect(styles.headers.get("content-type")).toContain("text/css");
       expect(await styles.text()).toBe("body { color: black; }");
+      const binary = await fetch(`${url}/logo.png`);
+      expect(binary.headers.get("content-type")).toBe("image/png");
+      expect(new Uint8Array(await binary.arrayBuffer())).toEqual(image);
+      const separatePage = await fetch(`${url}/alt-index.html`);
+      expect(separatePage.headers.get("content-type")).toContain("text/html");
+      expect(await separatePage.text()).toBe("<html><title>Standalone asset</title></html>");
+      await Promise.all(["/private", "/private/fixture.txt"].map(async (path) => {
+        const denied = await fetch(url + path);
+        expect(denied.status).toBe(404);
+        expect(await denied.text()).toBe("not found");
+      }));
+      const reloaded = await fetch(`${url}/endpoints`);
+      expect(reloaded.status).toBe(200);
+      expect(await reloaded.text()).toContain(`data-tanit-token="${token}"`);
 
       const payload = JSON.stringify({ jsonrpc: "2.0", id: "open", method: "open-project", params: { projectRoot: project } });
       const request = (origin: string, requestToken: string) => fetch(`${url}/api`, {

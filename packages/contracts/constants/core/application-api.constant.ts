@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ClientAnalysisInputSchema, ClientProjectCandidatesInputSchema, ClientProjectLinksInputSchema } from "./client-consumption.constant.js";
 import { ContractDocumentationUrlSchema, ContractEvidenceReportSchema } from "./contract-evidence.constant.js";
 
 export const ProjectRootSchema = z.string().min(1, "projectRoot must not be empty");
@@ -11,6 +12,9 @@ export const OpenProjectInputSchema = z.object({
   watchDebounceMs: z.number().int().positive().optional(),
   collectionName: z.string().min(1).optional(),
 });
+export const ClientUsageInputSchema = ClientAnalysisInputSchema;
+export const ClientCandidatesInputSchema = ClientProjectCandidatesInputSchema;
+export const ClientLinksInputSchema = ClientProjectLinksInputSchema;
 export const SnapshotInputSchema = z.object({ projectRoot: ProjectRootSchema });
 export const ListEndpointsInputSchema = z.object({
   projectRoot: ProjectRootSchema,
@@ -59,6 +63,13 @@ export const ReadRemoteContractInputSchema = ReadContractArtifactInputSchema.omi
   url: ContractDocumentationUrlSchema.max(CONTRACT_PREVIEW_MAX_URL_LENGTH),
 });
 export const ListServicesInputSchema = SnapshotInputSchema;
+const ConsumerFrontendsSchema = ClientProjectLinksInputSchema.shape.frontends.optional();
+export const ExportConsumerCountsSchema = z.array(z.object({
+  method: z.string().min(1),
+  uri: z.string().min(1),
+  confirmedCalls: z.number().int().positive(),
+  frontends: z.number().int().positive(),
+}));
 export const DryRunInputSchema = z.object({
   projectRoot: ProjectRootSchema,
   collectionName: z.string().min(1).optional(),
@@ -68,6 +79,7 @@ export const DryRunInputSchema = z.object({
   outputPath: z.string().min(1).optional(),
   /** Where the files would go. Relative directories are resolved against projectRoot. */
   outputDirectory: z.string().min(1).optional(),
+  consumerFrontends: ConsumerFrontendsSchema,
 });
 export const ExportInputSchema = z.object({
   projectRoot: ProjectRootSchema,
@@ -76,6 +88,7 @@ export const ExportInputSchema = z.object({
   outputPath: z.string().min(1).optional(),
   /** Where the files go. The project's `tanit` folder when nobody says. */
   outputDirectory: z.string().min(1).optional(),
+  consumerFrontends: ConsumerFrontendsSchema,
 });
 export const HistoryInputSchema = z.object({
   projectRoot: ProjectRootSchema,
@@ -204,6 +217,23 @@ export const PushInputSchema = z.object({
   workspaceId: z.string().min(1).optional(),
   /** Upload the environments too. `true` unless somebody says otherwise. */
   withEnvironments: z.boolean().optional(),
+  /**
+   * The Postman environments that belong to this project, by name and
+   * UID.
+   *
+   * An environment Tanit created carries its own id and that is enough
+   * to recognize it. One that already existed under the same name
+   * belongs to somebody else until somebody says otherwise, and this is
+   * how they say it.
+   */
+  environmentLinks: z
+    .array(
+      z.object({
+        name: z.string().min(1),
+        uid: z.string().min(1),
+      }),
+    )
+    .optional(),
   /** Say what would happen without doing it. */
   dryRun: z.boolean().optional(),
 });
@@ -285,7 +315,7 @@ export const ProjectEntrySchema = z.object({
 });
 
 export const HANDLER_NAMES = [
-  "open-project", "snapshot", "list-endpoints", "get-endpoint",
+  "open-project", "client-usage", "client-candidates", "client-links", "snapshot", "list-endpoints", "get-endpoint",
   "get-schema", "read-contract-artifact", "read-remote-contract", "list-services", "service-detail", "dry-run", "export",
   "history", "history-list", "history-diff", "history-compare-config",
   "history-re-export", "history-restore",

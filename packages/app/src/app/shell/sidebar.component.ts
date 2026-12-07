@@ -1,6 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from "@angular/core";
 
+import { appMetadata } from "../core/app-metadata";
+import { ExternalLinkService } from "../core/host/external-link.service";
+import { GitHubMarkComponent } from "../shared/github-mark.component";
 import { I18nService } from "../core/i18n/i18n.service";
+
+const PROJECT_INDEPENDENT_SECTIONS = new Set(["overview", "settings", "help", "client-usage"]);
+
+export function isProjectIndependentSection(section: string): boolean {
+  return PROJECT_INDEPENDENT_SECTIONS.has(section);
+}
 
 /** One destination in the sidebar. */
 interface NavigationItem {
@@ -41,13 +50,16 @@ interface NavigationGroup {
 @Component({
   selector: "tanit-sidebar",
   standalone: true,
+  imports: [GitHubMarkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./sidebar.component.html",
   styleUrls: ["./sidebar.component.scss"],
 })
 export class SidebarComponent {
+  readonly metadata = appMetadata();
+  readonly linkFailed = signal(false);
+  private readonly externalLinks = inject(ExternalLinkService);
   readonly select = output<string>();
-  readonly theme = output<void>();
   readonly i18n = inject(I18nService);
 
   /**
@@ -63,6 +75,7 @@ export class SidebarComponent {
       items: [
         { id: "overview", labelKey: "nav.overview" },
         { id: "endpoints", labelKey: "nav.endpoints" },
+        { id: "client-usage", labelKey: "nav.clientUsage" },
         { id: "services", labelKey: "nav.services" },
       ],
     },
@@ -90,7 +103,10 @@ export class SidebarComponent {
     {
       id: "preferences",
       labelKey: "nav.group.preferences",
-      items: [{ id: "settings", labelKey: "nav.settings" }],
+      items: [
+        { id: "settings", labelKey: "nav.settings" },
+        { id: "help", labelKey: "nav.help" },
+      ],
     },
   ];
 
@@ -98,24 +114,20 @@ export class SidebarComponent {
   readonly projectOpen = input(false);
   readonly menuOpen = signal(false);
 
-  choose(section: string): void {
-    this.menuOpen.set(false);
+  async openRepository(event: MouseEvent): Promise<void> {
+    this.linkFailed.set(false);
+    this.linkFailed.set(!(await this.externalLinks.open(event, this.metadata.repository)));
+  }
+
+  choose(section: string, menuButton?: HTMLButtonElement): void {
+    this.closeMenu(menuButton);
     this.select.emit(section);
   }
 
-  /**
-   * The label of the theme button.
-   *
-   * It used to be a field — `themeLabel = this.i18n.translate(...)` —
-   * which was read **once**, when the component was built. Change the
-   * language and the button kept saying the old word: the label was
-   * frozen in the language the app happened to start in.
-   *
-   * A method is re-read on every change detection, so it follows the
-   * language the way the rest of the screen does.
-   */
-  themeLabel(): string {
-    return this.i18n.translate("theme.toggle");
+  closeMenu(menuButton?: HTMLButtonElement): void {
+    if (!this.menuOpen()) return;
+    menuButton?.focus({ preventScroll: true });
+    this.menuOpen.set(false);
   }
 
   /** The id of the heading that labels a group. */
@@ -126,6 +138,6 @@ export class SidebarComponent {
   visibleItems(group: NavigationGroup): ReadonlyArray<NavigationItem> {
     return this.projectOpen()
       ? group.items
-      : group.items.filter(({ id }) => id === "overview" || id === "settings");
+      : group.items.filter(({ id }) => isProjectIndependentSection(id));
   }
 }

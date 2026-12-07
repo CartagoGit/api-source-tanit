@@ -23,7 +23,7 @@ project elsewhere.
     "--package",
     "@delendai/cli",
     "mcpv",
-    "__serve",
+    "mcp",
     "--workspace=${workspaceFolder}",
     "--config=${workspaceFolder}/delendai.config.json"
   ]

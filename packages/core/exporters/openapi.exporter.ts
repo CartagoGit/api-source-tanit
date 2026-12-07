@@ -42,6 +42,126 @@ function toOpenApiPath(uri: string): string {
   return uri.replace(/\{\{([^}]+)\}\}/g, "{$1}");
 }
 
+/**
+ * The identifier an operation gets when nothing else claims it.
+ *
+ * The method, then the path with everything that is not a letter or a
+ * digit folded into the next letter: `/api/users/{id}` becomes
+ * `getApiUsersId`.
+ */
+function operationIdOf(spec: EndpointSpec): string {
+  return `${spec.method.toLowerCase()}${toOpenApiPath(spec.uri).replace(
+    /[^a-zA-Z0-9]+(.)?/g,
+    (_, c: string | undefined) => (c ? c.toUpperCase() : ""),
+  )}`;
+}
+
+/**
+ * A short, stable fingerprint of a string.
+ *
+ * It does not need to be cryptographic: it needs to be **the same**
+ * every run and every machine, because it ends up in the document as
+ * part of an identifier. `Math.random` would rename an operation on
+ * every export and the diff between two exports would be full of
+ * noise.
+ */
+function fingerprint(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(36).padStart(7, "0").slice(0, 7);
+}
+
+/**
+ * The component names in use, and the shape each one holds.
+ *
+ * Two services can declare a `User` with a different body. Before,
+ * the second one overwrote the first and both endpoints ended up
+ * pointing at the same schema — one of them wrong. Now the second one
+ * gets its own name, and the `$ref` says which one it means.
+ */
+interface IComponentNames {
+  /** The component name for a shape called `base`. */
+  allocate(base: string, signature: string): string;
+}
+
+/**
+ * Allocates a component name per **shape**, not per name.
+ *
+ * Two `User` nodes with the same fields get the same component: that
+ * is what `components` is for. Two `User` nodes with different fields
+ * do not, and they must not — a shared component would describe one
+ * of them with the body of the other.
+ */
+function createComponentNames(): IComponentNames {
+  const taken = new Map<string, Array<{ readonly name: string; readonly signature: string }>>();
+  /**
+   * Todos los nombres ya entregados, no solo los de una misma base.
+   *
+   * Sin esto, un esquema que se llama `User2` de verdad se pisaba
+   * con el `User2` que el asignador le daba al segundo `User`: los dos
+   * acababan en el mismo componente, y uno de los dos contratos
+   * desaparecia (auditoria 2026-12-06, §2.1).
+   */
+  const entregados = new Set<string>();
+  return {
+    allocate(base: string, signature: string): string {
+      const existing = taken.get(base) ?? [];
+      const same = existing.find((entry) => entry.signature === signature);
+      if (same) return same.name;
+      let name = base;
+      let counter = 2;
+      // El nombre tiene que estar libre entre TODOS los entregados,
+      // no solo entre los de esta base.
+      while (entregados.has(name)) {
+        name = `${base}${counter}`;
+        counter += 1;
+      }
+      existing.push({ name, signature });
+      taken.set(base, existing);
+      entregados.add(name);
+      return name;
+    },
+  };
+}
+
+/**
+ * A fingerprint of a node's shape, independent of the names.
+ *
+ * Two `User` nodes with the same fields have the same signature; two
+ * with different fields do not. The name is not part of it: what is
+ * being compared is the shape, and the name is what we are about to
+ * choose.
+ */
+function shapeSignature(
+  graph: ISchemaGraph,
+  id: SchemaNodeId,
+  seen: Set<SchemaNodeId>,
+): string {
+  const node = graph.nodes.get(id);
+  if (!node) return "?";
+  if (seen.has(id)) return "*";
+  seen.add(id);
+  const parts: string[] = [node.kind];
+  if (node.scalarType !== undefined) parts.push(node.scalarType);
+  if (node.literal !== undefined) parts.push(JSON.stringify(node.literal));
+  if (node.enumValues !== undefined) parts.push(node.enumValues.join("|"));
+  if (node.constraints !== undefined) parts.push(JSON.stringify(node.constraints));
+  for (const edge of node.children ?? []) {
+    parts.push(
+      `${edge.name}${edge.required === true ? "!" : "?"}:${shapeSignature(graph, edge.node, seen)}`,
+    );
+  }
+  for (const alternative of node.alternatives ?? []) {
+    parts.push(`|${shapeSignature(graph, alternative, seen)}`);
+  }
+  if (node.inner !== undefined) parts.push(`<${shapeSignature(graph, node.inner, seen)}`);
+  if (node.ref !== undefined) parts.push(`->${shapeSignature(graph, node.ref, seen)}`);
+  return parts.join(",");
+}
+
 /** The parameter names that a route carries. */
 function pathParamsOf(uri: string): string[] {
   return [...uri.matchAll(/\{\{([^}]+)\}\}/g)]
@@ -104,7 +224,7 @@ function fieldSchema(field: IEndpointField): Record<string, unknown> {
  */
 function renderInferredResponses(
   spec: EndpointSpec,
-  componentsSink: Record<string, Record<string, unknown>>,
+  state: IBuildState,
 ): Record<string, unknown> | undefined {
   const entries: ReadonlyArray<IResponseInference> | undefined = spec.responses;
   if (!entries || entries.length === 0) return undefined;
@@ -115,7 +235,7 @@ function renderInferredResponses(
     if (seen.has(entry.status)) continue;
     seen.add(entry.status);
     const block: Record<string, unknown> = { description: entry.reason };
-    const schema = responseSchemaOf(entry, componentsSink);
+    const schema = responseSchemaOf(entry, state);
     if (schema !== undefined) {
       block["content"] = { "application/json": { schema } };
     }
@@ -127,7 +247,7 @@ function renderInferredResponses(
 /** Schema of one inference entry, dispatched by `IResponseSchema.kind`. */
 function responseSchemaOf(
   entry: IResponseInference,
-  componentsSink: Record<string, Record<string, unknown>>,
+  state: IBuildState,
 ): Record<string, unknown> | undefined {
   switch (entry.schema.kind) {
     case "ref":
@@ -138,21 +258,38 @@ function responseSchemaOf(
       const { schema, components } = emitSchemaGraph(
         entry.schema.graph,
         entry.schema.graph.root,
+        state.componentNames,
       );
-      Object.assign(componentsSink, components);
+      Object.assign(state.components, components);
       return schema;
     }
   }
 }
 
-function buildOperation(spec: EndpointSpec, state: IBuildState, allMarker?: string): Record<string, unknown> {
+/**
+ * El `$ref` de un esquema.
+ *
+ * Un solo camino para escribirlo: el nombre **asignado**, que es el
+ * unico que sabe que el esquema tiene. Escribirlo por dos caminos
+ * (uno con el nombre asignado y otro con el original) hacia que una
+ * referencia dentro de una union apuntara al esquema equivocado
+ * cuando habia un renombrado (auditoria 2026-12-06, §2.2).
+ */
+function schemaRef(state: IEmitState, node: ISchemaNode): string {
+  const name = state.assigned.get(node.id) ?? node.name;
+  return `#/components/schemas/${name ?? ""}`;
+}
+
+function buildOperation(
+  spec: EndpointSpec,
+  state: IBuildState,
+  allMarker?: string,
+  operationId: string = operationIdOf(spec),
+): Record<string, unknown> {
   const fields = spec.fields ?? [];
   const operation: Record<string, unknown> = {
     summary: spec.name,
-    operationId: `${spec.method.toLowerCase()}${toOpenApiPath(spec.uri)
-      .replace(/[^a-zA-Z0-9]+(.)?/g, (_, c: string | undefined) =>
-        c ? c.toUpperCase() : "",
-      )}`,
+    operationId,
   };
   if (spec.description) operation["description"] = spec.description;
 
@@ -229,6 +366,7 @@ function buildOperation(spec: EndpointSpec, state: IBuildState, allMarker?: stri
     const { schema, components } = emitSchemaGraph(
       spec.schemaGraph,
       spec.schemaGraph.root,
+      state.componentNames,
     );
     // We accumulate the `components` declared by this endpoint; the
     // caller mixes them with the others and moves them under
@@ -289,12 +427,15 @@ function buildOperation(spec: EndpointSpec, state: IBuildState, allMarker?: stri
   // f00012 wiring: inferred responses win over the default. When the
   // response-inferrer dispatcher produced entries for this spec (they
   // arrive pre-populated on `spec.responses`), they are rendered as
-  // OpenAPI `responses.<status>` blocks; the fallback below keeps the
-  // historical `200: OK` for specs without inference, so documents
-  // generated before f00012 don't regress.
-  const inferred = renderInferredResponses(spec, state.components);
+  // OpenAPI `responses.<status>` blocks.
+  //
+  // When there is no inference, the document says `default`: the one
+  // response OpenAPI 3.1 offers for "we have not observed one". It
+  // used to say `200: OK`, which is an assertion nobody made — the
+  // operation may well answer 404, or 500, or nothing at all.
+  const inferred = renderInferredResponses(spec, state);
   operation["responses"] = inferred ?? {
-    "200": { description: "OK" },
+    default: { description: "No response was observed for this operation." },
   };
   // Audit 2026-09-06 §13 (x00056 S2): an operation that originated
   // as `method: "ALL"` (Hono's `.all()`) is marked with
@@ -321,6 +462,23 @@ interface IBuildState {
    * OpenAPI expects) and mixed with `securitySchemes`.
    */
   readonly components: Record<string, Record<string, unknown>>;
+  /**
+   * The names the components got. Shared by the whole document: two
+   * endpoints that declare the same name with a different shape must
+   * not land on the same component.
+   */
+  readonly componentNames: IComponentNames;
+}
+
+/** What the emitter needs to know while it draws a graph. */
+interface IEmitState {
+  readonly components: Record<string, Record<string, unknown>>;
+  readonly visiting: Set<SchemaNodeId>;
+  /**
+   * The component name each named node got, so that the `$ref` written
+   * for a child points at the component that holds **its** shape.
+   */
+  readonly assigned: Map<SchemaNodeId, string>;
 }
 
 /**
@@ -344,24 +502,35 @@ interface IBuildState {
 function emitSchemaGraph(
   graph: ISchemaGraph,
   rootId: SchemaNodeId,
+  names: IComponentNames,
 ): { schema: Record<string, unknown>; components: Record<string, Record<string, unknown>> } {
   const components: Record<string, Record<string, unknown>> = {};
   const visiting = new Set<SchemaNodeId>();
-  const state = { components, visiting };
+  /** The component name each named node got. */
+  const assigned = new Map<SchemaNodeId, string>();
+  const state: IEmitState = { components, visiting, assigned };
 
   // Pass 1: placeholders. They make refs to named nodes resolve even
   // though we have not yet emitted the body of the node.
+  //
+  // The name is **allocated**, not taken: two nodes may be called
+  // `User` and hold different bodies, and the second one gets its own
+  // component (`User2`) instead of overwriting the first.
   for (const [, node] of graph.nodes) {
-    if (node.name && !(node.name in components)) {
-      components[node.name] = {};
+    if (!node.name) continue;
+    const name = names.allocate(node.name, shapeSignature(graph, node.id, new Set()));
+    assigned.set(node.id, name);
+    if (!(name in components)) {
+      components[name] = {};
     }
   }
   // Pass 2: emit each named node over the placeholder.
   for (const [, node] of graph.nodes) {
     if (!node.name) continue;
+    const name = assigned.get(node.id) ?? node.name;
     visiting.add(node.id);
     try {
-      components[node.name] = emitSchemaNode(graph, node, state);
+      components[name] = emitSchemaNode(graph, node, state);
     } finally {
       visiting.delete(node.id);
     }
@@ -389,7 +558,7 @@ function emitSchemaGraph(
 function emitSchemaNode(
   graph: ISchemaGraph,
   node: ISchemaNode,
-  state: { components: Record<string, Record<string, unknown>>; visiting: Set<SchemaNodeId> },
+  state: IEmitState,
 ): Record<string, unknown> {
   // Cycle cut for nodes without name: without a name to $ref to,
   // inlining it would re-enter. `{}` (matches all) is the most honest
@@ -410,8 +579,14 @@ function emitSchemaNode(
     case "tuple":
       return emitTupleSchema(graph, node, state);
     case "union":
+      // `anyOf`, not `oneOf`: a union means "at least one of these
+      // fits". `oneOf` means "exactly one fits", and a value that
+      // fits two alternatives at once makes the document wrong — and
+      // `{"type": "string"} | {"type": "number"}` is the smallest
+      // example of a value that could fit both if the alternatives
+      // were widened.
       return {
-        oneOf: (node.alternatives ?? []).map((alt) =>
+        anyOf: (node.alternatives ?? []).map((alt) =>
           emitFromId(graph, alt, state),
         ),
       };
@@ -425,7 +600,7 @@ function emitSchemaNode(
       const target = node.ref ? graph.nodes.get(node.ref) : undefined;
       if (!target) return {};
       if (target.name) {
-        return { $ref: `#/components/schemas/${target.name}` };
+        return { $ref: schemaRef(state, target) };
       }
       return emitSchemaNode(graph, target, state);
     }
@@ -447,7 +622,7 @@ function emitSchemaNode(
 function emitFromId(
   graph: ISchemaGraph,
   id: SchemaNodeId,
-  state: { components: Record<string, Record<string, unknown>>; visiting: Set<SchemaNodeId> },
+  state: IEmitState,
 ): Record<string, unknown> {
   const node = graph.nodes.get(id);
   if (!node) return {};
@@ -470,18 +645,18 @@ function emitFromId(
 function emitChild(
   graph: ISchemaGraph,
   node: ISchemaNode,
-  state: { components: Record<string, Record<string, unknown>>; visiting: Set<SchemaNodeId> },
+  state: IEmitState,
 ): Record<string, unknown> {
   if (node.kind === "reference") {
     const target = node.ref ? graph.nodes.get(node.ref) : undefined;
     if (!target) return {};
     if (target.name) {
-      return { $ref: `#/components/schemas/${target.name}` };
+      return { $ref: schemaRef(state, target) };
     }
     return emitSchemaNode(graph, target, state);
   }
   if (node.name) {
-    return { $ref: `#/components/schemas/${node.name}` };
+    return { $ref: schemaRef(state, node) };
   }
   return emitSchemaNode(graph, node, state);
 }
@@ -490,7 +665,7 @@ function emitChild(
 function emitObjectSchema(
   graph: ISchemaGraph,
   node: ISchemaNode,
-  state: { components: Record<string, Record<string, unknown>>; visiting: Set<SchemaNodeId> },
+  state: IEmitState,
 ): Record<string, unknown> {
   const properties: Record<string, unknown> = {};
   const required: string[] = [];
@@ -509,7 +684,7 @@ function emitObjectSchema(
 function emitArraySchema(
   graph: ISchemaGraph,
   node: ISchemaNode,
-  state: { components: Record<string, Record<string, unknown>>; visiting: Set<SchemaNodeId> },
+  state: IEmitState,
 ): Record<string, unknown> {
   const itemEdge = (node.children ?? [])[0];
   if (!itemEdge) return { type: "array", items: {} };
@@ -523,7 +698,7 @@ function emitArraySchema(
 function emitTupleSchema(
   graph: ISchemaGraph,
   node: ISchemaNode,
-  state: { components: Record<string, Record<string, unknown>>; visiting: Set<SchemaNodeId> },
+  state: IEmitState,
 ): Record<string, unknown> {
   const prefixItems: Array<Record<string, unknown>> = (node.children ?? []).map(
     (edge) => {
@@ -532,7 +707,11 @@ function emitTupleSchema(
       return emitChild(graph, child, state);
     },
   );
-  return { type: "array", prefixItems };
+  // A tuple has a fixed length. Without `minItems` and `maxItems` the
+  // document describes an array of any length, and a validator built
+  // from it would accept two elements where the code produces one.
+  const length = prefixItems.length;
+  return { type: "array", prefixItems, minItems: length, maxItems: length };
 }
 
 /** Emits a `scalar` with its constraints as `{ type, format, minimum, ... }`. */
@@ -570,7 +749,7 @@ function emitScalarSchema(node: ISchemaNode): Record<string, unknown> {
 function emitNullable(
   graph: ISchemaGraph,
   node: ISchemaNode,
-  state: { components: Record<string, Record<string, unknown>>; visiting: Set<SchemaNodeId> },
+  state: IEmitState,
 ): Record<string, unknown> {
   const inner = node.inner ? emitFromId(graph, node.inner, state) : {};
   // If the inner doesn't resolve to anything (incomplete graph), we
@@ -585,6 +764,15 @@ function emitNullable(
   // not only strict-sense scalars.
   const innerType = inner["type"];
   if (typeof innerType === "string") {
+    // Un `enum` que no incluye `null` seguiria rechazando `null`
+    // aunque el tipo lo admitiera: el tipo es una restriccion, el
+    // enum es otra, y el esquema completo exige las dos. Ampliar el
+    // tipo sin ampliar el enum deja un documento que se contradice
+    // a si mismo (auditoria 2026-12-06, §7).
+    const innerEnum = inner["enum"];
+    if (Array.isArray(innerEnum) && !innerEnum.includes(null)) {
+      return { ...inner, type: [innerType, "null"], enum: [...innerEnum, null] };
+    }
     return { ...inner, type: [innerType, "null"] };
   }
   // The inner has no own `type` (it's a `oneOf`/`allOf`/`$ref`): we
@@ -638,14 +826,14 @@ function buildSecurity(auth: IExportInput["auth"]): {
  * covers it.
  */
 export function buildOpenApiDocument(input: IExportInput): Record<string, unknown> {
-  const { specs, config, auth } = input;
+  const { specs, config, auth, consumerCounts } = input;
 
     // `components` is filled on the fly with the `$ref`s that the
     // endpoints declare in their `SchemaGraph`. If nobody declares
     // anything, it stays empty and `document.components` doesn't appear
     // — preserves the previous behavior, where `components` only
     // existed when there were `securitySchemes`.
-    const state: IBuildState = { components: {} };
+    const state: IBuildState = { components: {}, componentNames: createComponentNames() };
 
     // An OpenAPI `path` groups its methods: `/users` with `get` and
     // `post` is ONE entry with two operations, not two entries.
@@ -657,6 +845,37 @@ export function buildOpenApiDocument(input: IExportInput): Record<string, unknow
     // with each expanded spec and becomes `x-tanit-source` on the
     // operation (see `buildOperation`).
     const expanded = expandAllMethods(specs);
+    // Two routes can normalize to the same identifier: `/a-b` and
+    // `/a_b` both become `getAB`. The document would then carry two
+    // operations with the same name, and a client generator built from
+    // it would produce two methods with the same name — one of them
+    // wrong, or the second one dropped.
+    //
+    // The suffix is a fingerprint of the operation's **own route**, so
+    // it does not depend on the order the operations come in:
+    // inserting another operation before them does not rename them.
+    const idCounts = new Map<string, number>();
+    for (const { spec } of expanded) {
+      const base = operationIdOf(spec);
+      idCounts.set(base, (idCounts.get(base) ?? 0) + 1);
+    }
+    const operationIds = new Map<EndpointSpec, string>();
+    for (const { spec } of expanded) {
+      const base = operationIdOf(spec);
+      const count = idCounts.get(base) ?? 0;
+      operationIds.set(
+        spec,
+        count > 1 ? `${base}_${fingerprint(`${spec.method} ${spec.uri}`)}` : base,
+      );
+    }
+    const counts = new Map(consumerCounts?.map((count) => [JSON.stringify([count.method, count.uri]), count]));
+    const operationsByPath = new Map<string, number>();
+    if (counts.size > 0) {
+      for (const { spec } of expanded) {
+        const key = JSON.stringify([spec.method.toLowerCase(), toOpenApiPath(spec.uri)]);
+        operationsByPath.set(key, (operationsByPath.get(key) ?? 0) + 1);
+      }
+    }
     for (const { spec, allMarker } of expanded) {
       const path = toOpenApiPath(spec.uri);
       const bucket = paths[path] ?? (paths[path] = {});
@@ -664,7 +883,15 @@ export function buildOpenApiDocument(input: IExportInput): Record<string, unknow
       // plain `=` the last won, and the warning lied about which one
       // had been kept.
       const verb = spec.method.toLowerCase();
-      if (!(verb in bucket)) bucket[verb] = buildOperation(spec, state, allMarker);
+      if (verb in bucket) continue;
+      const operation = buildOperation(spec, state, allMarker, operationIds.get(spec) ?? operationIdOf(spec));
+      bucket[verb] = operation;
+      if (allMarker === undefined && operationsByPath.get(JSON.stringify([verb, path])) === 1) {
+        const count = counts.get(JSON.stringify([spec.method, spec.uri]));
+        if (count !== undefined) {
+          operation["x-tanit-consumers"] = { confirmedCalls: count.confirmedCalls, frontends: count.frontends };
+        }
+      }
     }
 
     const security = buildSecurity(auth);
