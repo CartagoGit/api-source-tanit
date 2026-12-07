@@ -38,17 +38,72 @@ validaciones de firma. [Estado de la certificación](BETA.md).
 Por eso el tag se pone sobre `main`, y por eso el workflow que corta
 la release se dispara con el tag.
 
-### La versión vive en tres ficheros
+### La versión vive en cuatro ficheros
 
 | Fichero | Para qué |
 |---|---|
 | `package.json` | Lo que describe el producto. |
 | `packages/contracts/constants/cli/cli-version.constant.ts` | Lo que imprime `apisrc --version`. |
 | `packages/desktop/tauri.conf.json` | Lo que ponen los instaladores. |
+| `packages/desktop/Cargo.toml` | Lo que lleva el sidecar dentro de la app. |
 
-`bun run lint:release-channel` dice si las tres coinciden, si la
-versión es semver y a qué canal pertenece. Vive en la cadena de
-`lint`, así que un PR que suba una y olvide otra no pasa.
+`bun run lint:release-channel` dice si las tres primeras coinciden, si
+la versión es semver y a qué canal pertenece. `bun run
+lint:product-metadata` añade la cuarta, y `tests/scripts-gates/release-version.spec.ts`
+comprueba las cuatro junto con el canal y la existencia de las notas
+del CHANGELOG. Todo vive en la cadena de `lint`, así que un PR que
+suba una y olvide otra no pasa.
+
+## El ciclo de una release
+
+Es el mismo que en `yampdf`, y por las mismas razones: son las reglas
+que hacen que una release sea repetible.
+
+1. `develop` es donde se trabaja. `main` es donde **sale** una
+   versión, y **solo** ahí.
+2. Cuando `develop` está listo para una release, se abre un **PR de
+   `develop` a `main`**.
+3. El PR tiene que pasar **todas** las validaciones antes de
+   fusionarse.
+4. La fusión en `main` ocurre por ese PR. **`main` nunca recibe
+   commits directos.**
+5. El tag de versión se crea **solo en `main`**, sobre el commit de la
+   fusión.
+6. Después de etiquetar, `develop` se **rehidrata** desde `main`
+   (fusionando `main` en `develop`, nunca con un reset).
+7. **Sin autorización explícita del dueño no se publica nada**: ni en
+   npm, ni los binarios, ni los instaladores.
+
+El punto 4 tiene una razón que no es de estilo: el gate
+`lint:proposals` audita la historia y exige que cada `shippedIn` de una
+propuesta cerrada sea **ancestro de HEAD**. Un squash aplana la
+historia y esos commits dejan de ser ancestros: el gate falla con
+referencias inalcanzables y la rama se queda en rojo. Por eso la
+fusión es **merge commit**, y por eso el tag va sobre ese commit.
+
+El punto 6 lo cierra sola la máquina: `rehydrate-develop.yml` se
+dispara en cada `push` a `main` y abre el PR que devuelve `main` a
+`develop`.
+
+### Una versión, un paquete
+
+Tanit publica **un** paquete npm y **una** release de GitHub. No hay
+versiones por componente porque no hay componentes que se publiquen por
+separado: `packages/` son carpetas internas del mismo paquete, la
+aplicación de escritorio es privada, y el plugin de DelendAI lleva la
+versión del runtime con el que habla, no la del producto.
+
+El modelo de `yampdf` —una versión por componente, con su matriz de
+compatibilidad— existe porque allí cuatro artefactos independientes
+van a cuatro registros distintos y cada uno se certifica contra el
+núcleo. Copiarlo aquí sin esa estructura sería escribir bookkeeping
+que no describe nada.
+
+Lo que sí se copia es el **criterio**: la versión no se escribe a
+mano por intuición, la decide una regla que se puede leer. Hoy esa
+regla es una persona; el trabajo pendiente es dejarla en un motor
+determinista, como el de `yampdf`, con su política escrita y sus
+pruebas.
 
 ### Lo que no hay: npm
 

@@ -34,4 +34,4 @@
  */
 
 /** La versión del CLI, la misma que la del paquete publicado. */
-export const CLI_VERSION = "0.3.0-alpha.1";
+export const CLI_VERSION = "0.4.0";
