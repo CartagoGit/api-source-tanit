@@ -59,4 +59,4 @@ Medido el 2026-12-07: el workflow que dispara pull_request_target se carga en el
 ## Ledger
 
 Contributions to the proposal as a whole, one record per line.
-- ledger: {"agent":"minimax-m3.1-flash","at":"2026-12-07T21:15:20.908Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"phase":"create","unit":"wip/minimax-m3.1-flash/create/x-fb005775-all-g1/default-branch-workflow"}
+- ledger: {"activeMs":1334483,"agent":"minimax-m3.1-flash","at":"2026-12-07T21:15:20.908Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3.1-flash/create/x-fb005775-all-g1/default-branch-workflow","wallMs":2815174}
