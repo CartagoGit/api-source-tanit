@@ -1,0 +1,20 @@
+<details class="technology-details technology-details--call" #panel (toggle)="open.set(panel.open)">
+  <summary>{{ i18n.translate("technologies.requestEvidence") }} · {{ mechanism().label }}</summary>
+  @if (open()) {
+    <p>{{ i18n.translate("technologies.callRecognizer") }} <code>{{ usage().evidence.callee }}</code></p>
+    @if (mechanism().documentation; as url) {
+      <a [href]="url" target="_blank" rel="noopener noreferrer" (click)="links.open($event, url)">
+        {{ i18n.translate("technologies.documentation") }} · {{ mechanism().label }}
+      </a>
+    }
+    @if (usesPackage() && projectRoot() !== null) {
+      @if (error(); as message) { <p role="status">{{ message }}</p> }
+      @else if (inventory(); as result) {
+        @if (result.length > 0) { <tanit-technology-inventory [inventory]="result" /> }
+        @else { <p>{{ i18n.translate("technologies.unknown") }}</p> }
+      } @else {
+        <p role="status">{{ i18n.translate("technologies.loading") }}</p>
+      }
+    }
+  }
+</details>
