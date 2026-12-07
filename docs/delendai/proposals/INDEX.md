@@ -7,6 +7,7 @@ any change will be detected by `bun run lint:proposals` and rejected.
 
 | id | kind | path |
 | --- | --- | --- |
+| `c-102c4495` | `chore` | [`ready/chores/c-102c4495-preparar-la-0-4-0-de-tanit.md`](ready/chores/c-102c4495-preparar-la-0-4-0-de-tanit.md) |
 | `f00026` | `feat` | [`ready/feats/f00026-analizar-repositorios-git-remotos-y-comparar-ramas.md`](ready/feats/f00026-analizar-repositorios-git-remotos-y-comparar-ramas.md) |
 | `x00138` | `fix` | [`ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md`](ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md) |
 | `x00139` | `fix` | [`ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md`](ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md) |

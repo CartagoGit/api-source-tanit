@@ -1,5 +1,95 @@
 # Changelog
 
+## 0.4.0 (2026-12-07) — El frontend que consume la API, y el backend que la sirve
+
+Esta versión le da la vuelta a Tanit: lee el frontend que consume la API y
+lo compara con el backend que la sirve. El CLI gana tres comandos para
+eso y la aplicación gana dos pantallas. El resto del ciclo cierra lo que
+la alfa dejó abierto: la aplicación nativa de Windows se abre con un
+comando, el instalador MSI acepta versiones con etiqueta y el bot que
+aprueba los PR vuelve a funcionar.
+
+### Consumo del cliente
+
+- `apisrc client-usage` informa de las llamadas HTTP que Tanit puede
+  demostrar en el código del frontend, con el fichero y la línea.
+- Se reconocen llamadas de `fetch`, Axios, `XMLHttpRequest`,
+  `HttpClient` de Angular, `$http` de AngularJS, jQuery y Vue.
+- Una llamada concreta ya casa con una ruta parametrizada: `/users/42`
+  casa con `/users/{id}`.
+- Con `--backend-root` el informe separa las llamadas que casan de las
+  que no, de las ambiguas y de las desconocidas.
+- Las operaciones sin consumidor confirmado se listan aparte de las que
+  sí lo tienen.
+- `apisrc client-candidates` lista las carpetas del frontend o los
+  servicios del backend como JSON.
+- `apisrc client-links` compara un conjunto de frontends y backends
+  elegidos a mano en un solo plan.
+- La aplicación suma una pantalla de consumo: las llamadas observadas,
+  dónde están y los casos sin resolver.
+- Una segunda pantalla enlaza frontends con servicios; una ruta que
+  casa con varios servicios se queda ambigua.
+
+### Línea de comandos
+
+- El binario despacha 15 comandos. Tres son nuevos: `client-usage`,
+  `client-candidates` y `client-links`.
+- La identidad del servicio se conserva cuando el mismo proyecto se
+  abre desde Windows y desde WSL.
+- `push` se niega a actualizar un entorno de Postman que es de otro.
+
+### Exportaciones
+
+- El documento OpenAPI puede llevar `x-tanit-consumers`: las llamadas
+  que casan y las raíces del frontend, por operación.
+- Los esquemas de petición y de respuesta de OpenAPI 3.1 ya no se
+  descartan del documento.
+- Los `webhooks` se declaran como una limitación: el documento no
+  afirma leerlos.
+- `push` solo actualiza un entorno cuando está ligado a este proyecto:
+  `--environment-link=<nombre>=<uid>`.
+- La ligadura se recuerda por espacio de trabajo en
+  `.tanit/postman-bindings.json`.
+- Dos UID distintos para el mismo entorno detienen el push antes de
+  escribir nada.
+
+### Escritorio e interfaz web
+
+- La barra lateral del escritorio se agrupa en cuatro secciones:
+  inspeccionar, producir, observar y preferencias.
+- Cada exportación deja una revisión en disco; dos revisiones se pueden
+  comparar, exportar otra vez o restaurar.
+- Las revisiones viven en `~/.tanit/history/<proyecto>/`, una por
+  fichero, y sobreviven a la sesión.
+- Una pantalla de ayuda lista los atajos de teclado y abre el
+  rastreador de incidencias para avisar de un problema.
+- La paleta de comandos se abre con Ctrl+K (Cmd+K); `?` abre la ayuda.
+- El idioma y el tema se guardan; el tema sigue al sistema hasta que se
+  elige uno.
+- El movimiento respeta `prefers-reduced-motion`.
+- Buscar una carpeta en el navegador explica el servicio local que
+  falta y recupera los controles.
+- `bun run ui:binary:windows` abre la ventana nativa de Tanit junto a
+  su motor.
+- El instalador MSI acepta versiones con etiqueta.
+
+### Integraciones
+
+- El MCP de DelendAI expone `delendai_tanit_client_candidates` y
+  `delendai_tanit_client_links`.
+- El MCP y el CLI producen el mismo informe; las rutas son relativas al
+  espacio de trabajo del servidor.
+- Tanit fija DelendAI 0.3.0 y alinea su guardia y su catálogo con la
+  release estable.
+
+### Validación y release
+
+- `cross-spawn`, `tar` y `ws` se actualizan: queda cerrado el aviso de
+  Windows y el de la auditoría menor.
+- El lint de referencia se queda en solo lectura contra el DelendAI
+  estable.
+- El workflow que el bot de aprobación ejecuta es el de la rama por
+  defecto, y el gate lo comprueba.
 ## 0.3.0-alpha.1 (2026-11-21) — Primera prueba de la aplicación portable
 
 Esta alfa permite probar la evolución de Tanit. La release de GitHub incluye
