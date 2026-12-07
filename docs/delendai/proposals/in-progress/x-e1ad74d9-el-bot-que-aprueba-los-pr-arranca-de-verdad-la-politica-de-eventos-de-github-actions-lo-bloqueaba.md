@@ -2,12 +2,16 @@
 id: x-e1ad74d9
 title: "El bot que aprueba los PR arranca de verdad: la politica de eventos de GitHub Actions lo bloqueaba"
 kind: fix
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-07
 delendai-version: 0.4.6
 createdAt: 2026-12-07T00:47:41.826Z
+last-transition-id: fc86b552-46e1-44cc-9c06-8951f7fca40b
+last-correlation-id: fc86b552-46e1-44cc-9c06-8951f7fca40b
+last-transition-from: ready
+last-transition-at: 2026-12-07T19:44:34.609Z
 ---
 
 # x-e1ad74d9 — El bot que aprueba los PR arranca de verdad: la politica de eventos de GitHub Actions lo bloqueaba
