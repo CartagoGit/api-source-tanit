@@ -1,0 +1,49 @@
+name: integration-delendai
+
+# Optional development integration; product builds do not require DelendAI.
+#
+# The plugin compiles against the core of the DelendAI integration branch —
+# the version the runtime itself has. Tanit does not pin that version: a pin
+# here was a second truth about another project's runtime, and it broke the
+# moment the runtime moved on. `p00007` (the core published to npm) is what
+# replaces this checkout with a plain dependency install.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    env:
+      DELENDAI_RUNTIME_DIR: ${{ github.workspace }}/.cache/delendai/runtime
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - name: Install Tanit dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+      - name: Checkout the DelendAI integration branch
+        uses: actions/checkout@v7
+        with:
+          repository: CartagoGit/DelendAI
+          ref: develop
+          path: .cache/delendai/runtime
+          persist-credentials: false
+      - name: Build the core the plugin compiles against
+        run: |
+          bun install --frozen-lockfile --ignore-scripts --cwd "$DELENDAI_RUNTIME_DIR"
+          bun run --cwd "$DELENDAI_RUNTIME_DIR/packages/core" build
+      - name: Install plugin dependencies
+        run: bun install --frozen-lockfile --ignore-scripts --cwd integrations/delendai
+      - name: Resolve the core the plugin imports
+        run: |
+          mkdir -p integrations/delendai/node_modules/@delendai
+          ln -sfn "$DELENDAI_RUNTIME_DIR/packages/core" integrations/delendai/node_modules/@delendai/core
+      - name: Validate plugin
+        working-directory: integrations/delendai
+        run: bun run validate

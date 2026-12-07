@@ -1,0 +1,11 @@
+{
+  "files.associations": {
+    "bun.lock": "jsonc"
+  },
+  "files.watcherExclude": {
+    ".cache/**": true
+  },
+  "search.exclude": {
+    ".cache/**": true
+  }
+}
