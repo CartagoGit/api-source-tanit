@@ -2,16 +2,16 @@
 id: x-e1ad74d9
 title: "El bot que aprueba los PR arranca de verdad: la politica de eventos de GitHub Actions lo bloqueaba"
 kind: fix
-status: in-progress
+status: review
 type: proposal
 track: general
 date: 2026-12-07
 delendai-version: 0.4.6
 createdAt: 2026-12-07T00:47:41.826Z
-last-transition-id: fc86b552-46e1-44cc-9c06-8951f7fca40b
-last-correlation-id: fc86b552-46e1-44cc-9c06-8951f7fca40b
-last-transition-from: ready
-last-transition-at: 2026-12-07T19:44:34.609Z
+last-transition-id: 3accba11-713b-45de-92a9-b2a4215524b0
+last-correlation-id: 3accba11-713b-45de-92a9-b2a4215524b0
+last-transition-from: in-progress
+last-transition-at: 2026-12-07T20:01:08.099Z
 ---
 
 # x-e1ad74d9 — El bot que aprueba los PR arranca de verdad: la politica de eventos de GitHub Actions lo bloqueaba
@@ -35,7 +35,7 @@ Medido el 2026-12-07: de los 100 runs de auto-approve que GitHub tiene registrad
 - global_gate: none
 
 ### S1 — La politica de eventos queda declarada en el repo, verificada por un gate y aplicada por un script
-- **Status**: pending
+- **Status**: review
 - **Files**: `new:scripts/gates/lint-actions-event-policy.script.ts`, `new:tests/scripts-gates/actions-event-policy.spec.ts`, `new:scripts/build/ensure-actions-policy.script.ts`, `new:.github/actions-policy.json`, `docs/CI.md`, `package.json`, `docs/delendai/proposals/ready/fixes/x-e1ad74d9-el-bot-que-aprueba-los-pr-arranca-de-verdad-la-politica-de-eventos-de-github-actions-lo-bloqueaba.md`
 - **Gate**: lint
 - **Decisions**: El arreglo es una politica de Actions a nivel de repositorio, no un fichero del repo: es configuracion del host, y por eso no puede vivir en un commit. Lo que si vive en el repo es la **declaracion** de lo que el repo permite (`.github/actions-policy.json`), el **gate** que la comprueba sin red, y el **script** que la aplica contra el repositorio real. La declaracion es la unica fuente: el gate la lee y el script la aplica, asi que no pueden divergir. El gate es offline a proposito: `lint` se corre en cada push y en local, y un gate que necesita token es un gate que nadie corre. El script que aplica la politica si necesita token, y por eso es idempotente: aplicarlo dos veces deja una sola politica.
@@ -44,6 +44,9 @@ Medido el 2026-12-07: de los 100 runs de auto-approve que GitHub tiene registrad
   - "tests/scripts-gates/actions-event-policy.spec.ts: el gate sale con codigo distinto de cero y nombra el evento que falta cuando no hay ninguna politica."
   - "tests/scripts-gates/actions-event-policy.spec.ts: el gate falla cuando la politica existe pero no incluye pull_request_target entre los eventos permitidos."
   - "tests/scripts-gates/actions-event-policy.spec.ts: el script que crea la politica es idempotente: ejecutarlo dos veces no deja dos politicas."
+- shipped-in: `04a1b09a662d`
+- review-state: in_review
+- review-implementer: minimax-m3.1-flash
 
 ## acceptance
 
@@ -56,3 +59,4 @@ Medido el 2026-12-07: de los 100 runs de auto-approve que GitHub tiene registrad
 
 Contributions to the proposal as a whole, one record per line.
 - ledger: {"agent":"minimax-m3.1-flash","at":"2026-12-07T00:47:46.570Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"phase":"create","unit":"wip/minimax-m3.1-flash/create/x-e1ad74d9-all-g1/actions-event-policy"}
+- ledger: {"activeMs":1056542,"agent":"minimax-m3.1-flash","at":"2026-12-07T20:01:06.542Z","generation":2,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3.1-flash/create/x-e1ad74d9-all-g2/actions-event-policy","wallMs":1056542}
