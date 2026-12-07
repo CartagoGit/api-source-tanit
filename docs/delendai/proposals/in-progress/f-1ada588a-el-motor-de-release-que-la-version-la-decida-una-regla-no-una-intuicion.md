@@ -2,12 +2,16 @@
 id: f-1ada588a
 title: "El motor de release: que la version la decida una regla, no una intuicion"
 kind: feat
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-07
 delendai-version: 0.4.7
 createdAt: 2026-12-07T23:57:01.925Z
+last-transition-id: 3b4f51d5-0eb8-4cb1-9276-2730ebab6c96
+last-correlation-id: 3b4f51d5-0eb8-4cb1-9276-2730ebab6c96
+last-transition-from: ready
+last-transition-at: 2026-12-07T23:57:50.792Z
 ---
 
 # f-1ada588a — El motor de release: que la version la decida una regla, no una intuicion
