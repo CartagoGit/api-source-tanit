@@ -314,6 +314,40 @@ declaración, que no permita el evento, que un workflow con el evento
 quede fuera de la cobertura, y que aplicar la política dos veces no
 deje dos políticas.
 
+### El workflow que se ejecuta es el de la rama por defecto
+
+Un workflow que dispara `pull_request_target` **se carga en el contexto
+de la rama por defecto** del repositorio —aquí `main`, la de release—,
+no en el de la rama base del PR. La documentación de GitHub lo dice
+así: para `pull_request_target`, `GITHUB_REF` es la rama por defecto.
+
+Medido el 2026-12-07 en los PR #366 y #370 —los dos con base
+`develop`—, los dos runs descargaron `actions/github-script@v7`, y
+`v7` solo existe en la copia de `main` (`develop` declara `v9` desde
+el 2026-12-01).
+
+La consecuencia es que **el bot de auto-aprobación ejecuta la copia de
+`main`**. Con la copia vieja el bot aprobaba el PR (eso funciona) pero
+el paso de auto-merge moría en rojo: GitHub rechaza la mutación con
+`Pull request is in unstable status` —el PR está `unstable` porque el
+check del propio bot sigue en curso— y el guard que captura ese
+refusal solo existía en `develop`.
+
+`bun run lint:default-branch-workflow` **informa** de esa divergencia:
+compara, con `git show`, la copia de la rama por defecto y la de la
+de integración de todos los workflows con `pull_request_target`, y
+nombra el fichero y las ramas implicadas. No falla, porque mientras la
+promoción no llegue a `main` fallar dejaría `develop` en rojo por una
+causa que no se puede arreglar desde `develop`; con `--strict` sí
+falla.
+
+El arreglo de fondo es la **promoción a `main`**, que es lo que lleva
+la copia vigente del workflow y de paso las dependencias sin avisos de
+seguridad. `main` no admite un arreglo parcial: su árbol propio falla
+la auditoría de seguridad por el aviso crítico de `cross-spawn`
+`7.0.6`, y su `package.json` no referencia los ficheros que `develop`
+tiene.
+
 `tests/cli/auto-approve.spec.ts` vigila las cuatro cosas que pueden
 romperse sin que nadie se entere: que deje de mirar el autor, que deje
 de esperar a la validación, que el merge deje de ser un squash, y que

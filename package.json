@@ -134,6 +134,7 @@
     "lint:release-channel": "bun run scripts/gates/lint-release-channel.script.ts",
     "lint:workflows": "bun run scripts/gates/lint-workflows.script.ts",
     "lint:actions-event-policy": "bun run scripts/gates/lint-actions-event-policy.script.ts",
+    "lint:default-branch-workflow": "bun run scripts/gates/lint-default-branch-workflow.script.ts",
     "lint:work-refs": "bun run scripts/gates/lint-work-refs.script.ts",
     "lint:integration-policy": "bun run scripts/gates/lint-integration-policy.script.ts",
     "lint:project-context": "bun run scripts/gates/lint-project-context.script.ts",
