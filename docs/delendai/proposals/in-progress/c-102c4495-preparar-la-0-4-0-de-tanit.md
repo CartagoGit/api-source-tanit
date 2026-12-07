@@ -2,12 +2,16 @@
 id: c-102c4495
 title: "Preparar la 0.4.0 de Tanit"
 kind: chore
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-07
 delendai-version: 0.4.7
 createdAt: 2026-12-07T23:17:18.593Z
+last-transition-id: 1398bf86-5025-4d32-b1bb-d704ac67f17f
+last-correlation-id: 1398bf86-5025-4d32-b1bb-d704ac67f17f
+last-transition-from: ready
+last-transition-at: 2026-12-07T23:20:48.034Z
 ---
 
 # c-102c4495 — Preparar la 0.4.0 de Tanit
