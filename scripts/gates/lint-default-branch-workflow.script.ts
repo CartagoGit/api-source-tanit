@@ -245,13 +245,15 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
 export async function readWorkflowCopies(ref: string): Promise<readonly IWorkflowCopy[]> {
   const { execFile } = await import("node:child_process");
   const { promisify } = await import("node:util");
-  const exec = promisify(execFile);
+  const execFileAsync = promisify(execFile);
 
   let listado: string;
   try {
-    const { stdout } = await exec("git", ["ls-tree", "-r", "--name-only", ref, WORKFLOWS_DIR], {
-      cwd: REPO_ROOT,
-    });
+    const { stdout } = await execFileAsync(
+      "git",
+      ["ls-tree", "-r", "--name-only", ref, WORKFLOWS_DIR],
+      { cwd: REPO_ROOT },
+    );
     listado = stdout;
   } catch {
     return [];
@@ -262,7 +264,7 @@ export async function readWorkflowCopies(ref: string): Promise<readonly IWorkflo
     const limpia = ruta.trim();
     if (!limpia.endsWith(".yml") && !limpia.endsWith(".yaml")) continue;
     try {
-      const { stdout } = await exec("git", ["show", `${ref}:${limpia}`], {
+      const { stdout } = await execFileAsync("git", ["show", `${ref}:${limpia}`], {
         cwd: REPO_ROOT,
       });
       copias.push({ path: limpia, content: stdout });
