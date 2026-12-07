@@ -2,12 +2,16 @@
 id: x-fb005775
 title: "El workflow que el bot ejecuta de verdad es el de la rama por defecto, no el de la rama de integracion"
 kind: fix
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-07
 delendai-version: 0.4.7
 createdAt: 2026-12-07T21:15:08.936Z
+last-transition-id: 95b6cd27-ee1a-469e-8c5c-f634a7ef82f8
+last-correlation-id: 95b6cd27-ee1a-469e-8c5c-f634a7ef82f8
+last-transition-from: ready
+last-transition-at: 2026-12-07T21:28:12.289Z
 ---
 
 # x-fb005775 — El workflow que el bot ejecuta de verdad es el de la rama por defecto, no el de la rama de integracion
