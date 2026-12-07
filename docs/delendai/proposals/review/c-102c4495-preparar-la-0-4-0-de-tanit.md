@@ -57,4 +57,4 @@ La version que sigue a 0.3.0-alpha.1 (2026-11-21). Desde entonces han entrado 73
 ## Ledger
 
 Contributions to the proposal as a whole, one record per line.
-- ledger: {"agent":"minimax-m3.1-flash","at":"2026-12-07T23:17:22.639Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"phase":"create","unit":"wip/minimax-m3.1-flash/create/c-102c4495-all-g1/release-0-4-0"}
+- ledger: {"activeMs":827344,"agent":"minimax-m3.1-flash","at":"2026-12-07T23:17:22.639Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3.1-flash/create/c-102c4495-all-g1/release-0-4-0","wallMs":827344}
