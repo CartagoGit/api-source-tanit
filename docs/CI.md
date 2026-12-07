@@ -241,8 +241,8 @@ El workflow [auto-approve.yml](../.github/workflows/auto-approve.yml) lo
 resuelve con **otra identidad**: `github-actions[bot]`, que no es el
 autor del PR. La aprobación **no** es ciega; sólo ocurre cuando:
 
-1. el autor es el dueño del repositorio (`vars.OWNER`, por defecto
-   `CartagoGit`), y
+1. el autor es el dueño del repositorio (`github.repository_owner`,
+   por defecto `CartagoGit`), y
 2. el check `ci-summary` —el que resume todos los jobs de validación—
    ha terminado en `success`.
 
@@ -260,17 +260,59 @@ en las dos ramas.
 > primera promoción —que se hizo con squash— dejó `main` en rojo, y
 > el alfa se cortó desde una rama que ya no estaba verde.
 >
-> El auto-merge se activa por el **endpoint REST**
-> (`PUT /repos/{owner}/{repo}/pulls/{pull_number}/auto-merge`) y no por
+> El auto-merge se activa por **GraphQL**
+> (`enablePullRequestAutoMerge`, con `mergeMethod: MERGE` y la
+> guardia `expectedHeadOid`) y no por
 > `github.rest.pulls.enableAutoMerge`: ese método **no existe** en la
-> versión de Octokit que trae `github-script@v7`, y la llamada moría
+> versión de Octokit que trae `github-script@v9`, y la llamada moría
 > con "enableAutoMerge is not a function". El PR quedaba aprobado y
 > sin auto-merge, esperando a un humano que no hacía falta.
 
-> El dueño se lee de `vars.OWNER` y no de `env`, porque el contexto
-> `env` **no** existe en `jobs.<job_id>.if`: ahí sólo hay `github`,
-> `needs`, `vars` e `inputs`. Con `env` la comparación nunca casaba y el
-> workflow no hacía nada, en silencio.
+> El dueño se lee de `github.repository_owner` y no de `env`, porque el
+> contexto `env` **no** existe en `jobs.<job_id>.if`: ahí sólo hay
+> `github`, `needs`, `vars` e `inputs`. Con `env` la comparación nunca
+> casaba y el workflow no hacía nada, en silencio. Antes se leía de
+> `vars.OWNER`, y el repositorio **no declara ninguna variable**: la
+> referencia no tenía a qué agarrarse.
+
+### La política de eventos: por qué el bot no arrancaba
+
+GitHub **bloquea `pull_request_target` en los repositorios públicos por
+defecto**. Un workflow que lo use **no arranca nunca**: no falla, no
+pone ningún check en rojo, no aparece en la lista de checks. La
+anotación del run lo dice literal —*"GitHub restricts
+`pull_request_target` on public repositories by default. To allow the
+event trigger, configure an Actions policy"*— y el efecto se ve desde
+fuera: el PR se queda esperando una aprobación que no llega, con
+`ci-summary` en verde.
+
+Medido el 2026-12-07: de los 100 runs de `auto-approve` que GitHub
+tiene registrados, 43 terminan en `startup_failure`, y el primero es
+del 2026-12-04 —tres días después de que la política por defecto
+pasara de `evaluate` a `active`. El workflow ya no miraba
+`vars.OWNER` para nada: el trigger estaba bien, y el evento no
+dejaba dispararse.
+
+La política vive en el repositorio de GitHub, no en un commit: es
+configuración del host. Lo que sí vive en el repo es la **declaración**
+de lo que el repositorio permite,
+[`.github/actions-policy.json`](../.github/actions-policy.json), y de
+ella se alimentan dos cosas:
+
+- `bun run lint:actions-event-policy` — comprueba **sin red** que la
+  declaración está en `active`, que permite `pull_request_target` y
+  que cubre todos los workflows que lo usan. Es un gate de `lint`, así
+  que se corre en cada push y en local: un gate que necesita token es
+  un gate que nadie corre.
+- `bun run ci:actions-policy` — aplica la declaración contra el
+  repositorio real. Es **idempotente**: aplicarla dos veces deja una
+  sola política.
+
+`tests/scripts-gates/actions-event-policy.spec.ts` vigila las cuatro
+cosas que pueden romperse sin que nadie se entere: que falte la
+declaración, que no permita el evento, que un workflow con el evento
+quede fuera de la cobertura, y que aplicar la política dos veces no
+deje dos políticas.
 
 `tests/cli/auto-approve.spec.ts` vigila las cuatro cosas que pueden
 romperse sin que nadie se entere: que deje de mirar el autor, que deje
