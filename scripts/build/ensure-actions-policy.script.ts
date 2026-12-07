@@ -35,13 +35,12 @@
  * (`gh auth login`). Con `--dry-run` solo dice que haria, sin tocar
  * nada.
  */
-import { spawn } from "node:child_process";
+import { spawnSync } from "node:child_process";
 
 import { REPO_ROOT } from "../helpers/root.helper.js";
 import {
   IExistingPolicy,
   IPolicyBody,
-  findMatchingPolicy,
   parseExistingPolicies,
   planPolicyUpdate,
   readPolicyDeclaration,
@@ -60,28 +59,30 @@ interface IGhResult {
   readonly stderr: string;
 }
 
-async function gh(args: readonly string[], stdin?: string): Promise<IGhResult> {
-  return new Promise((resolve) => {
-    const hijo = spawn("gh", ["api", ...args], { stdio: ["pipe", "pipe", "pipe"] });
-    let stdout = "";
-    let stderr = "";
-    hijo.stdout.on("data", (d: Buffer) => {
-      stdout += d.toString();
-    });
-    hijo.stderr.on("data", (d: Buffer) => {
-      stderr += d.toString();
-    });
-    hijo.on("close", (code) => {
-      resolve({ code: code ?? 1, stdout, stderr });
-    });
-    if (stdin !== undefined) hijo.stdin.end(stdin);
-    else hijo.stdin.end();
+/**
+ * Una llamada a `gh api`, con su salida y su codigo.
+ *
+ * `spawnSync` y no `spawn` asincrono porque el comando no interactua
+ * con nadie: la respuesta se lee entera y se decide. Es ademas el
+ * patron que usa el resto del repo (`spawnSync(bin, [args])` pasa los
+ * argumentos como array y no abre una shell, que es lo que evita que
+ * un nombre de repositorio con un `;` se convierta en otro comando).
+ */
+function gh(args: readonly string[], stdin?: string): IGhResult {
+  const resultado = spawnSync("gh", ["api", ...args], {
+    encoding: "utf8",
+    ...(stdin === undefined ? {} : { input: stdin }),
   });
+  return {
+    code: resultado.status ?? 1,
+    stdout: resultado.stdout ?? "",
+    stderr: resultado.stderr ?? "",
+  };
 }
 
 /** Las politicas que ya tiene el repositorio. */
-export async function readExistingPolicies(): Promise<readonly IExistingPolicy[]> {
-  const resultado = await gh([`${ENDPOINT}?per_page=100`]);
+export function readExistingPolicies(): readonly IExistingPolicy[] {
+  const resultado = gh([`${ENDPOINT}?per_page=100`]);
   if (resultado.code !== 0) {
     throw new Error(`no se pudieron leer las politicas: ${resultado.stderr.trim()}`);
   }
@@ -108,7 +109,7 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
   }
   const cuerpo: IPolicyBody = declaracion;
 
-  const existentes = await readExistingPolicies();
+  const existentes = readExistingPolicies();
   const plan = planPolicyUpdate(existentes, cuerpo);
 
   if (plan.action === "none") {
@@ -119,14 +120,9 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
   }
 
   if (plan.action === "create") {
-    const coincide = findMatchingPolicy(existentes, cuerpo);
-    if (coincide) {
-      console.log(`ci:actions-policy — ya existe la politica (id ${coincide.id}); no se toca nada.`);
-      return 0;
-    }
     console.log(`ci:actions-policy — se crea la politica '${cuerpo.name}'.`);
     if (dryRun) return 0;
-    const resultado = await gh(["-X", "POST", ENDPOINT, "--input", "-"], JSON.stringify(cuerpo));
+    const resultado = gh(["-X", "POST", ENDPOINT, "--input", "-"], JSON.stringify(cuerpo));
     if (resultado.code !== 0) {
       console.error(`ci:actions-policy — no se pudo crear: ${resultado.stderr.trim()}`);
       return 1;
@@ -139,7 +135,7 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
     `ci:actions-policy — la politica ${plan.id} se actualiza al cuerpo declarado.`,
   );
   if (dryRun) return 0;
-  const resultado = await gh(
+  const resultado = gh(
     ["-X", "PUT", `${ENDPOINT}/${plan.id}`, "--input", "-"],
     JSON.stringify(cuerpo),
   );
