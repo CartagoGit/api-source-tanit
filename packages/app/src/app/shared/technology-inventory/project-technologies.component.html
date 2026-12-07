@@ -1,0 +1,17 @@
+<details class="tanit-panel technology-details" #panel (toggle)="open.set(panel.open)">
+  <summary>{{ i18n.translate("technologies.title") }}</summary>
+  @if (open()) {
+    @if (state(); as result) {
+      @switch (result.kind) {
+        @case ("loading") { <p role="status">{{ i18n.translate("technologies.loading") }}</p> }
+        @case ("error") { <p role="status">{{ result.text }}</p> }
+        @case ("ready") {
+          @if (result.framework && result.framework !== "unknown") {
+            <p>{{ i18n.translate("technologies.backendRecognizer", { framework: result.framework }) }}</p>
+          }
+          <tanit-technology-inventory [inventory]="result.inventory" />
+        }
+      }
+    }
+  }
+</details>
