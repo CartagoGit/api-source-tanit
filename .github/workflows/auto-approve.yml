@@ -50,7 +50,10 @@ name: auto-approve
 # un squash dejó `main` en rojo después de la primera promoción.
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
+    # `edited` esta porque cambiar la rama base de un PR dispara
+    # `edited`, no `synchronize`: sin el, un PR retargeteado se
+    # quedaba esperando una aprobacion que el bot no venia a dar.
+    types: [opened, synchronize, reopened, ready_for_review, edited]
 
 permissions:
   pull-requests: write
@@ -68,13 +71,21 @@ jobs:
     name: aprobar y activar el auto-merge
     # Sólo los PR del dueño, y sólo los que no son borradores.
     #
-    # El dueño se lee de `vars.OWNER` —una variable del repositorio— y
-    # no de `env`, porque el contexto `env` **no** está disponible en
-    # `jobs.<job_id>.if`: ahí sólo hay `github`, `needs`, `vars` e
-    # `inputs`. Con `env` el dueño salía vacío, la comparación nunca
-    # casaba y el workflow no hacía nada, en silencio.
+    # El dueño se lee con `github.repository_owner`, que **siempre**
+    # está disponible: es el context de GitHub, no una variable que
+    # alguien tiene que declarar.
+    #
+    # Antes se leía de `vars.OWNER` y el repositorio **no tiene
+    # ninguna variable** (`total_count: 0`), así que la referencia no
+    # tenía a qué agarrarse. Es además el único workflow del repo que
+    # usa `vars`, y el único con `pull_request_target`: los demás
+    # arrancan sin problema.
+    #
+    # Y no puede ser de `env`, porque el contexto `env` **no** está
+    # disponible en `jobs.<job_id>.if`: ahí sólo hay `github`, `needs`,
+    # `vars` e `inputs`.
     if: >-
-      github.event.pull_request.user.login == (vars.OWNER || 'CartagoGit') &&
+      github.event.pull_request.user.login == github.repository_owner &&
       github.event.pull_request.draft == false
     permissions:
       pull-requests: write
@@ -116,7 +127,7 @@ jobs:
 
       - name: Aprobar
         if: steps.wait.outputs.conclusion == 'success'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const owner = context.payload.pull_request.user.login;
@@ -137,13 +148,25 @@ jobs:
 
       - name: Activar el auto-merge
         if: steps.wait.outputs.conclusion == 'success'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             // GitHub exposes auto-merge through GraphQL, not a REST merge flag.
             // https://docs.github.com/en/graphql/reference/pulls#enablepullrequestautomerge
+            //
+            // GitHub rechaza el auto-merge en un PR que ya se puede fusionar
+            // ("is in clean status" / "is in unstable status"). El check de
+            // este mismo job sigue en curso en ese momento, así que un PR en
+            // verde está "unstable" y la mutación fallaba en todos los PR,
+            // dejando un check rojo falso. En ese caso la aprobación de arriba
+            // es todo lo que el PR necesitaba: se avisa y el job acaba en
+            // verde. El job no lo fusiona él mismo, porque un merge hecho con
+            // `GITHUB_TOKEN` no dispara ningún workflow y la validación del
+            // push a develop no llegaría a correr.
             const pullRequest = context.payload.pull_request;
-            await github.graphql(`
+            const alreadyMergeable = /is in (clean|unstable) status/i;
+            try {
+              await github.graphql(`
               mutation EnableAutoMerge($id: ID!, $head: GitObjectID!) {
                 enablePullRequestAutoMerge(input: {
                   pullRequestId: $id,
@@ -154,7 +177,11 @@ jobs:
                 }
               }
             `, {
-              id: pullRequest.node_id,
-              head: pullRequest.head.sha,
-            });
-            core.info(`Auto-merge habilitado con merge commit para ${pullRequest.html_url}`);
+                id: pullRequest.node_id,
+                head: pullRequest.head.sha,
+              });
+              core.info(`Auto-merge habilitado con merge commit para ${pullRequest.html_url}`);
+            } catch (error) {
+              if (!alreadyMergeable.test(String(error && error.message))) throw error;
+              core.notice(`El PR ya se puede fusionar y está aprobado: ${pullRequest.html_url}`);
+            }
