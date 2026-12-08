@@ -2,14 +2,14 @@
 id: x00147
 title: "El bot que aprueba los PR vuelve a arrancar y no depende de una variable que no existe"
 kind: fix
-status: in-progress
+status: review
 type: proposal
 track: general
 date: 2026-12-06
-last-transition-id: f6fd7d1c-3447-44e1-8b1f-aa2f639b1765
-last-correlation-id: f6fd7d1c-3447-44e1-8b1f-aa2f639b1765
-last-transition-from: ready
-last-transition-at: 2026-12-08T01:51:15.195Z
+last-transition-id: dd9eae5e-7b02-4ddf-89f5-3a880008d1b7
+last-correlation-id: dd9eae5e-7b02-4ddf-89f5-3a880008d1b7
+last-transition-from: in-progress
+last-transition-at: 2026-12-08T01:57:30.536Z
 ---
 
 # x00147 — El bot que aprueba los PR vuelve a arrancar y no depende de una variable que no existe
@@ -47,8 +47,8 @@ De paso, el disparador no incluía `edited`. Un PR al que se le cambia la rama b
 - global_gate: none
 
 ### S1 — El bot arranca, no depende de una variable inexistente y se re-arma al cambiar la base
-- **Status**: ready
-- **Files**: `.github/workflows/auto-approve.yml`, `docs/delendai/proposals/in-progress/x00147-el-bot-que-aprueba-los-pr-vuelve-a-arrancar-y-no-depende-de-una-variable-que-no-existe.md`
+- **Status**: review
+- **Files**: `.github/workflows/auto-approve.yml`, `docs/delendai/proposals/review/x00147-el-bot-que-aprueba-los-pr-vuelve-a-arrancar-y-no-depende-de-una-variable-que-no-existe.md`
 - **Gate**: lint
 - **Decisions**: El dueño se lee con `github.repository_owner`, que es el context de GitHub y siempre esta disponible; la variable `vars.OWNER` desaparece. El disparador suma `edited`, para que cambiar la rama base de un PR vuelva a armar el bot. El resto del workflow —esperar a `ci-summary`, aprobar como `github-actions[bot]`, activar el auto-merge con merge commit— se conserva: la aprobacion sigue siendo la red de seguridad por si la proteccion vuelve a pedir una revision, y el auto-merge es lo que hace que un PR verde aterrice solo.
 - **Evidencia del cuarto criterio (medida el 2026-12-07)**: el bot dejó de
@@ -75,6 +75,10 @@ De paso, el disparador no incluía `edited`. Un PR al que se le cambia la rama b
   - ".github/workflows/auto-approve.yml: el disparador incluye `edited`, de modo que cambiar la rama base de un PR vuelve a lanzar el bot."
   - ".github/workflows/auto-approve.yml: el workflow sigue unificado con `lint:workflows`, que sale 0."
   - "Un PR abierto del dueno produce un run de `auto-approve` que no termina en `startup_failure`, y el check del bot aparece en la lista de checks del PR."
+- ledger: {"activeMs":409570,"agent":"minimax-m3","at":"2026-12-08T01:57:28.570Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3/implement/x00147-S1-g1/auto-approve-restart","wallMs":409570}
+- shipped-in: `cbb603600c55`
+- review-state: in_review
+- review-implementer: minimax-m3
 
 ## acceptance
 
