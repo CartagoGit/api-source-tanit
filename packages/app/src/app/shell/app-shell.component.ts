@@ -1,26 +1,17 @@
-import { DOCUMENT, Location } from "@angular/common";
+import { DOCUMENT, Location, NgComponentOutlet } from "@angular/common";
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, DestroyRef, ErrorHandler, HostListener, inject, signal } from "@angular/core";
 
 import { I18nService } from "../core/i18n/i18n.service";
 import { ProjectStore } from "../core/state/project.store";
 import { ThemeStore } from "../core/state/theme.store";
-import { isProjectIndependentSection, SidebarComponent } from "./sidebar.component";
+import { SidebarComponent } from "./sidebar.component";
 import { CommandPaletteComponent } from "./command-palette.component";
-import { HomeComponent } from "../features/home/home.component";
-import { EndpointsListComponent } from "../features/endpoints/endpoints-list.component";
-import { ExportCenterComponent } from "../features/exports/export-center.component";
-import { ClientUsageComponent } from "../features/client-usage/client-usage.component";
-import { ServicesListComponent } from "../features/services/services-list.component";
-import { HistoryListComponent } from "../features/history/history-list.component";
-import { SettingsComponent } from "../features/settings/settings.component";
-import { LiveToggleComponent } from "../features/live/live-toggle.component";
-import { CheckComponent } from "../features/check/check.component";
-import { SyncComponent } from "../features/sync/sync.component";
-import { ValidateComponent } from "../features/validate/validate.component";
-import { PushToPostmanComponent } from "../features/push/push-to-postman.component";
-import { StatsComponent } from "../features/stats/stats.component";
-import { HelpComponent } from "../features/help/help.component";
-import { DiagnosticsComponent } from "../features/diagnostics/diagnostics.component";
+import {
+  defaultSection,
+  isProjectIndependentSection,
+  navigationSections,
+  openedProjectSection,
+} from "./navigation-sections.constant";
 
 /**
  * The shell: the frame the app lives in.
@@ -50,21 +41,7 @@ import { DiagnosticsComponent } from "../features/diagnostics/diagnostics.compon
   imports: [
     SidebarComponent,
     CommandPaletteComponent,
-    HomeComponent,
-    EndpointsListComponent,
-    ClientUsageComponent,
-    ExportCenterComponent,
-    ServicesListComponent,
-    HistoryListComponent,
-    SettingsComponent,
-    LiveToggleComponent,
-    CheckComponent,
-    SyncComponent,
-    ValidateComponent,
-    PushToPostmanComponent,
-    StatsComponent,
-    DiagnosticsComponent,
-    HelpComponent,
+    NgComponentOutlet,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: "./app-shell.component.html",
@@ -76,46 +53,53 @@ export class AppComponent {
   readonly project = inject(ProjectStore);
   readonly paletteOpen = signal(false);
   readonly commandShortcut = "Ctrl+K";
-  readonly activeSection = signal("overview");
+  readonly activeSection = signal(defaultSection.id);
   readonly nativeMotion = signal(false);
   readonly visibleSection = computed(() => {
     const section = this.activeSection();
-    return this.project.isOpen() || isProjectIndependentSection(section) ? section : "overview";
+    return this.project.isOpen() || isProjectIndependentSection(section) ? section : defaultSection.id;
   });
+
+  /**
+   * The section that is on the screen, with everything the template
+   * needs to draw it.
+   *
+   * The template used to name every section in a `@switch`, one case
+   * per section: a section added to the navigation and forgotten in
+   * the template opened a blank page. Now the template iterates this
+   * list and renders the component the entry carries, so the
+   * navigation and the screen are the same list.
+   */
+  readonly visibleEntries = computed(() => {
+    const entry = navigationSections.find((section) => section.id === this.visibleSection());
+    return entry === undefined ? [] : [entry];
+  });
+
+  /**
+   * Whether the screen has to say that a project is missing.
+   *
+   * It is the difference between the section that was asked for and
+   * the one that can be shown: a section that reads a project, with
+   * no project open, falls back to the overview and says why.
+   */
+  readonly missingProject = computed(() => this.visibleSection() !== this.activeSection());
+
+  /**
+   * The sections of the app, as the shell knows them.
+   *
+   * The shell reads the same list the sidebar and the template read,
+   * so the three cannot drift apart.
+   */
+  readonly sections = navigationSections;
+
   private readonly document = inject(DOCUMENT);
   private readonly changeDetector = inject(ChangeDetectorRef, { optional: true });
   private readonly errorHandler = inject(ErrorHandler);
   private transition?: ViewTransition;
-  private requestedSection = "overview";
+  private requestedSection = defaultSection.id;
   private navigationRevision = 0;
   private fromApp = false;
   private focusPickerOnArrival = false;
-
-  /**
-   * The label of each section, by section id.
-   *
-   * It used to be built in runtime — `nav.${this.activeSection()}` —
-   * which is a key nobody can check: if a section had no key, the
-   * screen said `nav.undefined` and nobody would know why. A key
-   * written here can be compared against the catalog by the gate.
-   */
-  readonly sectionLabels: Readonly<Record<string, string>> = {
-    overview: "nav.overview",
-    endpoints: "nav.endpoints",
-    "client-usage": "nav.clientUsage",
-    services: "nav.services",
-    exports: "nav.exports",
-    stats: "nav.stats",
-    check: "nav.check",
-    validate: "nav.validate",
-    sync: "nav.sync",
-    push: "nav.push",
-    live: "nav.live",
-    history: "nav.history",
-    diagnostics: "nav.diagnostics",
-    settings: "nav.settings",
-    help: "nav.help",
-  };
 
   constructor() {
     inject(ThemeStore);
@@ -128,12 +112,17 @@ export class AppComponent {
       this.navigationRevision++;
       this.transition?.skipTransition();
     });
+    // A project that the person opens is a project they asked for:
+    // the shell takes them to the endpoints, which is what they want
+    // to see. A project restored after a reload is not an opening,
+    // and the store does not announce it.
+    this.project.opened.subscribe(() => this.projectOpened());
     void this.project.restore();
   }
 
   private sectionOf(path: string): string {
     const section = path.split(/[?#]/, 1)[0]?.replace(/^\//, "").replace(/\/$/, "") ?? "";
-    return Object.hasOwn(this.sectionLabels, section) ? section : "overview";
+    return navigationSections.some((entry) => entry.id === section) ? section : defaultSection.id;
   }
 
   private navigate(section: string, scrollToStart: boolean): void {
@@ -173,46 +162,64 @@ export class AppComponent {
   }
 
   go(section: string): void {
-    if (!Object.hasOwn(this.sectionLabels, section) || section === this.requestedSection) return;
+    if (!navigationSections.some((entry) => entry.id === section) || section === this.requestedSection) return;
     this.fromApp = true;
     try {
-      this.location.go(section === "overview" ? "/" : `/${section}`);
+      this.location.go(section === defaultSection.id ? "/" : `/${section}`);
     } finally {
       this.fromApp = false;
     }
   }
 
+  /**
+   * A project the person opened: the shell takes them to the
+   * endpoints, which is what they want to see.
+   */
   projectOpened(): void {
-    if (this.activeSection() === "overview") this.go("endpoints");
+    if (this.activeSection() === defaultSection.id) this.go(openedProjectSection.id);
   }
 
   showProjectPicker(): void {
-    if (this.requestedSection === "overview") {
-      if (this.activeSection() === "overview") this.focusPicker();
+    if (this.requestedSection === defaultSection.id) {
+      if (this.activeSection() === defaultSection.id) this.focusPicker();
       else this.focusPickerOnArrival = true;
       return;
     }
     this.focusPickerOnArrival = true;
-    this.go("overview");
+    this.go(defaultSection.id);
   }
 
   private focusPicker(): void {
     this.document.getElementById("project-path")?.focus();
   }
 
+  /**
+   * What a palette command does.
+   *
+   * The command that opens a section is declared with the section, so
+   * the map is read from the navigation instead of written here: the
+   * section ids are written in one place, and this is not it.
+   */
   runCommand(command: string): void {
-    if (command === "open" || command === "recent") this.showProjectPicker();
-    if (command === "settings") this.go("settings");
-    if (command === "search" || command === "export") {
-      if (!this.project.isOpen()) this.showProjectPicker();
-      else this.go(command === "search" ? "endpoints" : "exports");
+    if (command === "open" || command === "recent") {
+      this.showProjectPicker();
+      return;
     }
     // "Rescan" used to just go back to the overview. It now asks
     // the backend what the project looks like **now** — the session
     // watches the files, and its snapshot may be older than the
     // project on disk. The command had a name and no behaviour.
-    if (command === "rescan") { void this.rescan(); return; }
-    if (command === "help") this.go("help");
+    if (command === "rescan") {
+      void this.rescan();
+      return;
+    }
+    const entry = navigationSections.find((section) => section.command === command);
+    if (entry === undefined) return;
+    if (!this.project.isOpen() && !entry.projectIndependent) {
+      this.showProjectPicker();
+      return;
+    }
+    this.go(entry.id);
   }
 
   /**
@@ -227,11 +234,12 @@ export class AppComponent {
       return;
     }
     await this.project.refresh();
-    this.go("overview");
+    this.go(defaultSection.id);
   }
 
   sectionLabel(): string {
-    return this.i18n.translate(this.sectionLabels[this.activeSection()] ?? "nav.overview");
+    const entry = navigationSections.find((section) => section.id === this.activeSection());
+    return this.i18n.translate(entry === undefined ? defaultSection.labelKey : entry.labelKey);
   }
 
   @HostListener("document:keydown", ["$event"])

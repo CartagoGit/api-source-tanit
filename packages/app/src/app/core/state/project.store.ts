@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from "@angular/core";
+import { Injectable, computed, inject, output, signal } from "@angular/core";
 
 import { HostBridgeClient } from "../api/host-bridge.client";
 import type {
@@ -48,11 +48,20 @@ export class ProjectStore {
   /** The last failure, in words a person can read. */
   readonly error = signal<string | null>(null);
 
+  /**
+   * Emits when the person opens a project.
+   *
+   * The restore path does **not** emit: a project reopened after a
+   * reload is not something the person just did, and the shell does
+   * not move when it happens.
+   */
+  readonly opened = output<void>();
+
   /** Reopen the last project in this tab after a page reload. */
   async restore(): Promise<void> {
     const projectRoot = storedProjectRoot();
     if (projectRoot === null || this.isOpen()) return;
-    if (!(await this.open(projectRoot)) && !this.isOpen()) rememberProjectRoot(null);
+    if (!(await this.openSession(projectRoot)) && !this.isOpen()) rememberProjectRoot(null);
   }
 
   /** Whether a project is really open — a session, not a name. */
@@ -60,6 +69,13 @@ export class ProjectStore {
 
   /** Opens a session and keeps any previously open project if the request fails. */
   async open(path: string): Promise<boolean> {
+    const opened = await this.openSession(path);
+    if (opened) this.opened.emit();
+    return opened;
+  }
+
+  /** Opens the session behind a path, without announcing the opening. */
+  private async openSession(path: string): Promise<boolean> {
     const requestedPath = path.trim();
     if (!requestedPath || this.loading()) return false;
     this.loading.set(true);

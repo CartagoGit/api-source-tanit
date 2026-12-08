@@ -4,12 +4,7 @@ import { appMetadata } from "../core/app-metadata";
 import { ExternalLinkService } from "../core/host/external-link.service";
 import { GitHubMarkComponent } from "../shared/github-mark.component";
 import { I18nService } from "../core/i18n/i18n.service";
-
-const PROJECT_INDEPENDENT_SECTIONS = new Set(["overview", "settings", "help", "client-usage"]);
-
-export function isProjectIndependentSection(section: string): boolean {
-  return PROJECT_INDEPENDENT_SECTIONS.has(section);
-}
+import { isProjectIndependentSection, navigationGroups, navigationSections } from "./navigation-sections.constant";
 
 /** One destination in the sidebar. */
 interface NavigationItem {
@@ -40,6 +35,13 @@ interface NavigationItem {
  * navigation entry that opened a blank page. The schema of an
  * endpoint is not a section; it is part of the endpoint's detail,
  * and that is where it lives.
+ *
+ * ## Where the entries come from
+ *
+ * They used to be written here, in a list of their own that had to be
+ * kept in step with the shell's, with the template's and with the map
+ * of commands. Now the sidebar reads the same list the shell and the
+ * template read, so a section that exists is a section that opens.
  */
 interface NavigationGroup {
   readonly id: string;
@@ -68,47 +70,11 @@ export class SidebarComponent {
    * The order is the order of a working session: look at what the
    * project has, do something with it, then watch what happens.
    */
-  readonly groups: ReadonlyArray<NavigationGroup> = [
-    {
-      id: "inspect",
-      labelKey: "nav.group.inspect",
-      items: [
-        { id: "overview", labelKey: "nav.overview" },
-        { id: "endpoints", labelKey: "nav.endpoints" },
-        { id: "client-usage", labelKey: "nav.clientUsage" },
-        { id: "services", labelKey: "nav.services" },
-      ],
-    },
-    {
-      id: "produce",
-      labelKey: "nav.group.produce",
-      items: [
-        { id: "exports", labelKey: "nav.exports" },
-        { id: "stats", labelKey: "nav.stats" },
-        { id: "check", labelKey: "nav.check" },
-        { id: "validate", labelKey: "nav.validate" },
-        { id: "sync", labelKey: "nav.sync" },
-        { id: "push", labelKey: "nav.push" },
-      ],
-    },
-    {
-      id: "observe",
-      labelKey: "nav.group.observe",
-      items: [
-        { id: "live", labelKey: "nav.live" },
-        { id: "history", labelKey: "nav.history" },
-        { id: "diagnostics", labelKey: "nav.diagnostics" },
-      ],
-    },
-    {
-      id: "preferences",
-      labelKey: "nav.group.preferences",
-      items: [
-        { id: "settings", labelKey: "nav.settings" },
-        { id: "help", labelKey: "nav.help" },
-      ],
-    },
-  ];
+  readonly groups: ReadonlyArray<NavigationGroup> = navigationGroups.map((group) => ({
+    id: group.id,
+    labelKey: group.labelKey,
+    items: navigationSections.filter((section) => section.group === group.id),
+  }));
 
   readonly activeId = input("overview");
   readonly projectOpen = input(false);
