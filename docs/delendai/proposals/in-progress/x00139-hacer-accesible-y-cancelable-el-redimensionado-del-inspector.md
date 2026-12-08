@@ -2,10 +2,14 @@
 id: x00139
 title: "Hacer accesible y cancelable el redimensionado del inspector"
 kind: fix
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-11-30
+last-transition-id: e87a842e-7c5f-4aec-9f25-bc3df6a07f4b
+last-correlation-id: e87a842e-7c5f-4aec-9f25-bc3df6a07f4b
+last-transition-from: ready
+last-transition-at: 2026-12-08T03:46:34.870Z
 ---
 
 # x00139 — Hacer accesible y cancelable el redimensionado del inspector
