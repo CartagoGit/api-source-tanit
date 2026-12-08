@@ -76,7 +76,8 @@ export type ManifestType =
   | "composer.json"
   | "pyproject.toml"
   | "Gemfile"
-  | "mix.exs";
+  | "mix.exs"
+  | "pnpm-workspace.yaml";
 
 export interface IManifest {
   readonly relPath: string;

@@ -40,6 +40,8 @@ import {
   readArray,
   readString,
 } from "../helpers/parse-json.helper.js";
+import { readPnpmWorkspacePatterns } from "../helpers/pnpm-workspace.helper.js";
+import { toPosixRelativePath } from "../module-resolution/platform-paths.helper.js";
 import type {
   IWorkspace,
   WorkspaceLookup,
@@ -47,11 +49,11 @@ import type {
 } from "../../contracts/interfaces/core/index.interface.js";
 
 /**
- * Reads the small bits of the YAML we need. A full YAML parser is
- * not worth pulling in for the two scalars we read; this regex
- * covers `pnpm-workspace.yaml` and similar simple lists. Anything
- * more elaborate falls back to `[]` and the index continues with the
- * root workspace only.
+ * Reads the `packages:` list of a `pnpm-workspace.yaml`.
+ *
+ * The parsing belongs to the core YAML reader — the same one the
+ * manifest reader uses — so the index and the workspace materializer
+ * read the same file the same way. This function only reads it.
  */
 function readPnpmYaml(absPath: string): string[] {
   let text: string;
@@ -60,29 +62,7 @@ function readPnpmYaml(absPath: string): string[] {
   } catch {
     return [];
   }
-  const out: string[] = [];
-  const lines = text.split(/\r?\n/);
-  let inPackages = false;
-  for (const raw of lines) {
-    const line = raw.trimEnd();
-    if (line.startsWith("#")) continue;
-    if (!line.trim()) continue;
-    if (/^packages:\s*$/.test(line)) {
-      inPackages = true;
-      continue;
-    }
-    if (inPackages) {
-      const m = line.match(/^-\s+["']?([^"'#]+?)["']?\s*(?:#.*)?$/);
-      if (m && m[1]) {
-        out.push(m[1].trim());
-        continue;
-      }
-      // Any other key closes the `packages:` block.
-      inPackages = /^[^-\s]/.test(line);
-      continue;
-    }
-  }
-  return out;
+  return [...readPnpmWorkspacePatterns(text)];
 }
 
 /**
@@ -206,7 +186,7 @@ function pushWorkspace(
   manager: WorkspaceManager,
   marker: string,
 ): void {
-  const relPath = rawRelPath.replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/$/, "");
+  const relPath = toPosixRelativePath(rawRelPath);
   if (!relPath) return;
   if (relPath.includes("..")) return; // refuse escape attempts in committed manifests
   const absPath = join(root, ...relPath.split("/"));

@@ -15,14 +15,24 @@
  * children again, losing precision when the wildcard prefix had many
  * children and `frameworkSearchRoot` could not be inferred reliably.
  *
+ * ## What it does, and what it does not
+ *
+ * The **meaning** of a pattern lives in
+ * [`workspace-glob.helper.ts`](../helpers/workspace-glob.helper.ts), the one
+ * glob engine of the core. This file only walks the file system: it lists
+ * the directories a pattern can reach and asks the engine which of them
+ * match. The two halves are apart on purpose — the engine is pure and
+ * shared, the walk needs a file system — and the answer does not depend on
+ * which of them a caller uses.
+ *
  * ## Behavior
  *
  * - **No metacharacters** (`*`, `?`, `**`, `{...}`): treat the value as a
  *   literal. Call `statSync` and return the POSIX-relative path if it exists
  *   within `projectRoot`.
  * - **With `*` or `?` but no `**`**: enumerate the direct descendants of
- *   the prefix (`apps/*` → children of `apps`) and filter with a regex that
- *   converts `*` → `[^/]*`, `?` → `[^/]`, and `**` → `.*`. Directories only.
+ *   the prefix (`apps/*` → children of `apps`) and filter them with the
+ *   shared engine. Directories only.
  * - **With `**`**: recursively enumerate descendants of the prefix.
  * - **Exclusions (`!apps/test`)**: remove these from the final result. If
  *   an inclusion and an exclusion match the same path, the exclusion wins.
@@ -45,8 +55,19 @@
  * and matching uses a hand-built ASCII regex.
  */
 import { readdirSync, statSync } from "node:fs";
-import { isAbsolute, join, relative, sep } from "node:path";
+import { isAbsolute, join, relative } from "node:path";
 import { ensureInside } from "../helpers/path-containment.helper.js";
+import {
+  isWorkspaceGlob,
+  matchesWorkspaceGlob,
+  splitWorkspaceGlobs,
+  workspaceGlobDepth,
+  workspaceGlobPrefix,
+} from "../helpers/workspace-glob.helper.js";
+import {
+  normalizeRelativePath,
+  toPosixPath,
+} from "../module-resolution/platform-paths.helper.js";
 
 /**
  * Materializes a list of workspace globs into real directories.
@@ -65,25 +86,16 @@ export async function resolveWorkspaceGlobs(
 ): Promise<ReadonlyArray<string>> {
   if (!projectRoot || !isAbsolute(projectRoot)) return [];
 
+  const { include, exclude } = splitWorkspaceGlobs(globs);
+
   const included = new Set<string>();
   const excluded = new Set<string>();
 
-  for (const raw of globs) {
-    const trimmed = raw.trim();
-    if (trimmed.length === 0) continue;
-
-    const isExclusion = trimmed.startsWith("!");
-    const stripped = isExclusion ? trimmed.slice(1).trim() : trimmed;
-    if (stripped.length === 0) continue;
-
-    // Always normalize: the parser already normalizes, but this helper also
-    // rejects absolute paths and escapes as part of its public contract.
-    const normalized = normalizePosixRelative(stripped);
-    if (!normalized) continue;
-
-    const resolved = await resolveSingleGlob(projectRoot, normalized);
-    const bucket = isExclusion ? excluded : included;
-    for (const dir of resolved) bucket.add(dir);
+  for (const glob of include) {
+    for (const dir of await resolveSingleGlob(projectRoot, glob)) included.add(dir);
+  }
+  for (const glob of exclude) {
+    for (const dir of await resolveSingleGlob(projectRoot, glob)) excluded.add(dir);
   }
 
   const merged: string[] = [];
@@ -99,9 +111,48 @@ async function resolveSingleGlob(
   projectRoot: string,
   glob: string,
 ): Promise<ReadonlyArray<string>> {
-  const pattern = hasMeta(glob);
-  const prefix = pattern ? globPrefix(glob) : glob;
-  const lexicalPrefix = join(projectRoot, prefix);
+  // Always normalize: the parser already normalizes, but this helper also
+  // rejects absolute paths and escapes as part of its public contract.
+  const normalized = normalizeRelativePath(glob);
+  if (!normalized) return [];
+
+  if (!isWorkspaceGlob(normalized)) {
+    return resolveLiteral(projectRoot, normalized);
+  }
+  return resolvePattern(projectRoot, normalized);
+}
+
+/** A pattern without metacharacters is a directory name. */
+async function resolveLiteral(
+  projectRoot: string,
+  literal: string,
+): Promise<ReadonlyArray<string>> {
+  const lexical = join(projectRoot, ...literal.split("/"));
+  const location = await ensureInside(projectRoot, lexical);
+  if (!location.ok) return [];
+
+  let stat;
+  try {
+    stat = statSync(location.resolved);
+  } catch {
+    return [];
+  }
+  if (!stat.isDirectory()) return [];
+
+  const rel = toPosixRelative(projectRoot, lexical);
+  return isInsideProjectRoot(rel) ? [rel] : [];
+}
+
+/** Enumerate a verified directory and match candidates using their declared paths. */
+async function resolvePattern(
+  projectRoot: string,
+  glob: string,
+): Promise<ReadonlyArray<string>> {
+  const prefix = workspaceGlobPrefix(glob);
+  const lexicalPrefix = join(
+    projectRoot,
+    ...prefix.split("/").filter((segment) => segment.length > 0),
+  );
   const location = await ensureInside(projectRoot, lexicalPrefix);
   if (!location.ok) return [];
 
@@ -113,33 +164,19 @@ async function resolveSingleGlob(
   }
   if (!stat.isDirectory()) return [];
 
-  if (!pattern) {
-    const rel = toPosixRelative(projectRoot, lexicalPrefix);
-    return isInsideProjectRoot(rel) ? [rel] : [];
-  }
-  return resolvePattern(projectRoot, lexicalPrefix, location.resolved, glob);
-}
+  const depth = workspaceGlobDepth(glob);
+  const candidates =
+    depth === Number.POSITIVE_INFINITY
+      ? enumerateRecursive(location.resolved)
+      : enumerateLevels(location.resolved, depth);
 
-/** Enumerate a verified directory and match candidates using their declared paths. */
-function resolvePattern(
-  projectRoot: string,
-  lexicalPrefix: string,
-  physicalPrefix: string,
-  glob: string,
-): ReadonlyArray<string> {
-  const recursive = glob.indexOf("**") !== -1;
-  const candidates = recursive
-    ? enumerateRecursive(physicalPrefix)
-    : enumerateOneLevel(physicalPrefix);
-
-  const regex = globToRegExp(glob);
   const out: string[] = [];
   const seen = new Set<string>();
   for (const candidate of candidates) {
-    const lexicalCandidate = join(lexicalPrefix, relative(physicalPrefix, candidate));
+    const lexicalCandidate = join(lexicalPrefix, relative(location.resolved, candidate));
     const rel = toPosixRelative(projectRoot, lexicalCandidate);
     if (!isInsideProjectRoot(rel)) continue;
-    if (!regex.test(rel)) continue;
+    if (!matchesWorkspaceGlob(glob, rel)) continue;
     if (seen.has(rel)) continue;
     seen.add(rel);
     out.push(rel);
@@ -147,18 +184,22 @@ function resolvePattern(
   return out;
 }
 
-/** Glob prefix (everything before the first metacharacter). */
-function globPrefix(glob: string): string {
-  const match = /^([^*?{]*)/.exec(glob);
-  const prefix = match?.[1] ?? "";
-  // Remove a trailing `/` so `join` does not introduce an empty separator
-  // when the prefix is exactly the parent directory.
-  return prefix.replace(/\/$/, "");
-}
-
-/** Does this glob have metacharacters that require expansion? */
-function hasMeta(glob: string): boolean {
-  return /[*?{]/.test(glob);
+/** The children of a directory, and their children, up to `depth` levels. */
+function enumerateLevels(dir: string, depth: number): string[] {
+  let current = [dir];
+  const out: string[] = [];
+  for (let level = 0; level < depth; level++) {
+    const next: string[] = [];
+    for (const parent of current) {
+      for (const child of enumerateOneLevel(parent)) {
+        next.push(child);
+        out.push(child);
+      }
+    }
+    if (next.length === 0) break;
+    current = next;
+  }
+  return out;
 }
 
 /** Hijos directos del directorio que sean directorios. */
@@ -197,97 +238,9 @@ function enumerateRecursive(rootDir: string): string[] {
   return out;
 }
 
-/**
- * Converts a POSIX-relative glob into an anchored regex.
- *
- * Rules (all ASCII):
- *  - `**` → `.*` (also matches `/`)
- *  - `*` → `[^/]*` (does not match `/`)
- *  - `?` → `[^/]` (one character, not `/`)
- *  - Other regex characters (`.+(){}|^$[]\`) are escaped.
- *
- * We do not support `{a,b}` brace expansion beyond escaping the braces: real
- * workspace configs do not use braces within the dynamic part.
- */
-function globToRegExp(glob: string): RegExp {
-  let pattern = "^";
-  let i = 0;
-  while (i < glob.length) {
-    const ch = glob[i]!;
-    if (ch === "*" && glob[i + 1] === "*") {
-      // `**` puede ir seguido o no de `/`.
-      pattern += ".*";
-      i += 2;
-      if (glob[i] === "/") i++;
-      continue;
-    }
-    if (ch === "*") {
-      pattern += "[^/]*";
-      i++;
-      continue;
-    }
-    if (ch === "?") {
-      pattern += "[^/]";
-      i++;
-      continue;
-    }
-    if (/[.+(){}|^$\[\]\\]/.test(ch)) {
-      pattern += "\\" + ch;
-      i++;
-      continue;
-    }
-    pattern += ch;
-    i++;
-  }
-  pattern += "$";
-  return new RegExp(pattern);
-}
-
-/**
- * Normalizes a glob or path to POSIX-relative form, rejecting escapes and
- * absolute paths. If the input collapses to a value that escapes the root
- * (a leading `..`) or to an empty value, return `null`.
- *
- * Accepts:
- *  - `apps/api`
- *  - `./apps/api` (removes `./`)
- *  - `apps/../api` → `api`
- *
- * Rejects:
- *  - `` (empty) and `.`
- *  - `/abs/path`
- *  - `apps/../../etc` (escapes)
- */
-function normalizePosixRelative(value: string): string | null {
-  let cleaned = value.trim().replace(/\\/g, "/");
-  if (cleaned.startsWith("./")) cleaned = cleaned.slice(2);
-  if (cleaned.length === 0 || cleaned === ".") return null;
-  if (cleaned.startsWith("/")) return null;
-
-  const segments = cleaned.split("/");
-  const out: string[] = [];
-  for (const segment of segments) {
-    if (segment === "" || segment === ".") continue;
-    if (segment === "..") {
-      if (out.length > 0 && out[out.length - 1] !== "..") {
-        out.pop();
-      } else {
-        out.push("..");
-      }
-      continue;
-    }
-    out.push(segment);
-  }
-
-  if (out.length === 0) return null;
-  if (out[0] === "..") return null;
-  return out.join("/");
-}
-
 /** Converts an absolute path to its POSIX-relative form from `projectRoot`. */
 function toPosixRelative(projectRoot: string, absolute: string): string {
-  const rel = relative(projectRoot, absolute);
-  return rel.split(sep).join("/");
+  return toPosixPath(relative(projectRoot, absolute));
 }
 
 /**

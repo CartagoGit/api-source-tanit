@@ -39,6 +39,8 @@ import { readFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 
 import type { IMonorepoDetection } from "../../contracts/interfaces/core/discovery.interface.js";
+import { readPnpmWorkspacePatterns } from "../helpers/pnpm-workspace.helper.js";
+import { normalizeRelativePath } from "../module-resolution/platform-paths.helper.js";
 import { resolveWorkspaceGlobs } from "./workspace-glob.helper.js";
 
 /**
@@ -152,7 +154,7 @@ async function finalize(
   const seen = new Set<string>();
   const cleaned: string[] = [];
   for (const candidate of rawGlobs) {
-    const normalized = normalizeRel(candidate);
+    const normalized = normalizeRelativePath(candidate);
     if (normalized && !seen.has(normalized)) {
       seen.add(normalized);
       cleaned.push(normalized);
@@ -180,64 +182,6 @@ async function finalize(
     workspaceDirs: resolved,
     frameworkSearchRoot: resolved.length === 1 ? resolved[0]! : null,
   };
-}
-
-/**
- * Normalizes a directory to POSIX-relative form without `.`, `..`, or absolute
- * components. Parser outputs use different forms (some with `./`, others with
- * `/`); normalize them to one consistent form here.
- *
- * POSIX normalization is implemented manually because the project depends on
- * neither `@types/node` nor `bun-types` — `runtime.d.ts` declares only the
- * minimum `node:path` API and nothing more. The four-line implementation avoids
- * adding a branch to ambient declarations and stays where it is understood,
- * next to the function that uses it.
- */
-function normalizeRel(value: string): string | null {
-  const cleaned = value
-    .trim()
-    .replace(/\\/g, "/")
-    .replace(/^\.\//, "");
-  if (cleaned.length === 0 || cleaned.startsWith("/") || cleaned.startsWith("..")) {
-    return null;
-  }
-  const normalized = collapsePosix(cleaned);
-  if (normalized === "" || normalized === "." || normalized.startsWith("/")) {
-    return null;
-  }
-  return normalized;
-}
-
-/**
- * Collapses `.` and `..` in a POSIX path without touching the file system.
- *
- * Contract:
- *  - `apps/api` → `apps/api`
- *  - `apps/../api` → `api` (one `..` that exits a segment remains)
- *  - `apps/../../api` → `../api` (escapes; `normalizeRel` rejects it)
- *
- * This is not a complete `path.posix.normalize` implementation (it does not
- * resolve `//` or remove redundant empty segments), but its inputs are
- * workspace globs that rarely contain those cases.
- */
-function collapsePosix(input: string): string {
-  const segments = input.split("/");
-  const out: string[] = [];
-  for (const segment of segments) {
-    if (segment === "" || segment === ".") continue;
-    if (segment === "..") {
-      // Collapse only when there is a segment to return to; otherwise keep
-      // `..` and let `normalizeRel` reject it above.
-      if (out.length > 0 && out[out.length - 1] !== "..") {
-        out.pop();
-      } else {
-        out.push("..");
-      }
-      continue;
-    }
-    out.push(segment);
-  }
-  return out.join("/");
 }
 
 /**
@@ -283,15 +227,11 @@ async function readJsonWorkspaces(jsonPath: string): Promise<ReadonlyArray<strin
 }
 
 /**
- * Reads `pnpm-workspace.yaml` with a minimal parser. The only syntax we care
- * about is the `packages:` field with a list of globs.
+ * Reads the package globs a `pnpm-workspace.yaml` declares.
  *
- * We do not add a yaml dependency because compiled binaries must not load
- * packages at runtime (`yaml.helper.ts` documents this rule). A ten-line parser
- * covers 100% of the `pnpm-workspace.yaml` files seen in practice. If syntax
- * this parser does not understand appears in the future, the helper returns
- * `[]` and the orchestrator keeps working; it simply does not auto-detect the
- * subdirectory.
+ * The parsing belongs to the core YAML reader — the same one the manifest
+ * reader uses — so the index and the workspace materializer read the same
+ * file the same way. This function only reads it.
  */
 async function readPnpmWorkspaces(yamlPath: string): Promise<ReadonlyArray<string>> {
   let raw: string;
@@ -300,56 +240,7 @@ async function readPnpmWorkspaces(yamlPath: string): Promise<ReadonlyArray<strin
   } catch {
     return [];
   }
-  // Find the first `packages:` line and collect the following lines that start
-  // with `  -`. Ignore nesting: pnpm permits catalog blocks, but those live in
-  // a separate `pnpm-workspace.yaml` and are not needed here.
-  const lines = raw.split(/\r?\n/);
-  const out: string[] = [];
-  let inPackages = false;
-  for (const line of lines) {
-    if (/^packages\s*:\s*$/.test(line)) {
-      inPackages = true;
-      continue;
-    }
-    if (!inPackages) continue;
-    // A new root-level key ends the block.
-    if (/^[A-Za-z_]/.test(line)) break;
-    const match = /^\s*-\s*(.+?)\s*$/.exec(line);
-    if (!match || !match[1]) continue;
-    const value = stripPnpmComment(match[1]).trim();
-    const unquoted = value.replace(/^["']|["']$/g, "");
-    if (unquoted.length > 0) out.push(unquoted);
-  }
-  return out;
-}
-
-/**
- * Removes an inline YAML comment only when it is outside quotes. This is done
- * manually because there is no YAML parser, and the case
- * `"apps/api" # comment` (the only quoted form found in real
- * `pnpm-workspace.yaml` files) cannot be handled by splitting on `#`.
- *
- * Heuristic: if the value starts with `"` or `'`, ignore `#` until the
- * matching quote is found; otherwise, cut at the first `#`.
- */
-function stripPnpmComment(value: string): string {
-  const first = value.charAt(0);
-  if (first !== '"' && first !== "'") {
-    const idx = value.indexOf("#");
-    return idx === -1 ? value : value.slice(0, idx);
-  }
-  let out = first;
-  for (let i = 1; i < value.length; i++) {
-    const ch = value[i];
-    if (ch === "\\" && i + 1 < value.length) {
-      out += ch + value[i + 1];
-      i++;
-      continue;
-    }
-    if (ch === first) return out + ch;
-    out += ch;
-  }
-  return out;
+  return readPnpmWorkspacePatterns(raw);
 }
 
 /**

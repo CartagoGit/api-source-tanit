@@ -21,8 +21,26 @@
  *
  * The filesystem access is injected: the resolver that owns this
  * service caches the manifests, and a test can pass a fake tree.
+ *
+ * ## One reader, one glob engine
+ *
+ * The `packages:` list of a `pnpm-workspace.yaml` is read by
+ * [`pnpm-workspace.helper.ts`](../helpers/pnpm-workspace.helper.ts) and the
+ * globs are matched by
+ * [`workspace-glob.helper.ts`](../helpers/workspace-glob.helper.ts). This
+ * service used to carry its own reader and its own glob engine, and the two
+ * disagreed: a pattern one of them read and the other did not was a
+ * workspace the resolver did not know about.
  */
 import { isRecord, parseJson } from "../helpers/parse-json.helper.js";
+import { readPnpmWorkspacePatterns } from "../helpers/pnpm-workspace.helper.js";
+import {
+  matchesWorkspaceGlob,
+  splitWorkspaceGlobs,
+  workspaceGlobDepth,
+  workspaceGlobPrefix,
+} from "../helpers/workspace-glob.helper.js";
+import { normalizeRelativePath } from "./platform-paths.helper.js";
 import type { IWorkspacePackage } from "../../contracts/interfaces/core/module-resolution.interface.js";
 
 /** The filesystem facts this service needs. */
@@ -31,40 +49,6 @@ interface IWorkspaceFileSystem {
   readonly readTextFile: (absPath: string) => string | null;
   /** The names of the directories inside a directory. */
   readonly listDirectories: (absPath: string) => ReadonlyArray<string>;
-}
-
-/**
- * Read the `packages:` list of a `pnpm-workspace.yaml`.
- *
- * A full YAML parser is not worth it for a list of globs: the file
- * has one shape and the resolver only needs the strings.
- */
-function readPnpmWorkspacePatterns(text: string): string[] {
-  const out: string[] = [];
-  const lines = text.split(/\r?\n/);
-  let inPackages = false;
-  for (const raw of lines) {
-    // The list is indented in a real `pnpm-workspace.yaml`, so the
-    // line is trimmed before it is read.
-    const line = raw.trim();
-    if (line.startsWith("#")) continue;
-    if (line.length === 0) continue;
-    if (/^packages:\s*$/.test(line)) {
-      inPackages = true;
-      continue;
-    }
-    if (inPackages) {
-      const match = line.match(/^-\s+["']?([^"'#]+?)["']?\s*(?:#.*)?$/);
-      if (match && match[1]) {
-        out.push(match[1].trim());
-        continue;
-      }
-      // Any other key closes the `packages:` block.
-      inPackages = !/^[^-\s]/.test(line);
-      continue;
-    }
-  }
-  return out;
 }
 
 /** The `workspaces` field of a `package.json`, in both of its shapes. */
@@ -87,72 +71,103 @@ function readNpmWorkspacePatterns(manifest: unknown): string[] {
   return [];
 }
 
-/** Match a directory name against a glob segment (`*` and `?`). */
-function matchesSegment(pattern: string, name: string): boolean {
-  const escaped = pattern
-    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
-    .replace(/\*/g, ".*")
-    .replace(/\?/g, ".");
-  return new RegExp(`^${escaped}$`).test(name);
+/** The names of the directories inside a directory, relative to the root. */
+function listNames(
+  projectRoot: string,
+  relDir: string,
+  fs: IWorkspaceFileSystem,
+): ReadonlyArray<string> {
+  return fs.listDirectories(relDir === "" ? projectRoot : `${projectRoot}/${relDir}`);
 }
 
 /**
- * Expand a workspace pattern into the directories it covers.
+ * The directories a literal prefix names, relative to the root.
  *
- * Only the shapes a workspace declaration actually uses are handled:
- * a literal path, a glob in the last segment (`packages/*`) and the
- * recursive form (`packages/**`).
+ * A prefix that does not exist names nothing: the empty list.
  */
-function expandPattern(
+function resolvePrefix(
   projectRoot: string,
-  pattern: string,
+  prefix: string,
   fs: IWorkspaceFileSystem,
 ): string[] {
-  const segments = pattern.split("/").filter((s) => s.length > 0);
-  let current: string[] = [projectRoot];
-  for (let index = 0; index < segments.length; index++) {
-    const segment = segments[index] ?? "";
-    const isLast = index === segments.length - 1;
+  let current = [""];
+  for (const segment of prefix.split("/").filter((s) => s.length > 0)) {
     const next: string[] = [];
     for (const dir of current) {
-      if (segment === "**") {
-        next.push(...walkDirectories(dir, fs, 0));
-        continue;
-      }
-      if (!segment.includes("*") && !segment.includes("?")) {
-        const candidate = `${dir}/${segment}`;
-        if (!fs.listDirectories(dir).includes(segment)) continue;
-        if (isLast && !hasManifest(candidate, fs)) continue;
-        next.push(candidate);
-        continue;
-      }
-      for (const name of fs.listDirectories(dir)) {
-        if (!matchesSegment(segment, name)) continue;
-        next.push(`${dir}/${name}`);
-      }
+      if (!listNames(projectRoot, dir, fs).includes(segment)) continue;
+      next.push(dir === "" ? segment : `${dir}/${segment}`);
     }
     current = next;
   }
   return current;
 }
 
-/** Every directory under `dir`, up to `maxDepth` levels down. */
-function walkDirectories(
-  dir: string,
-  fs: IWorkspaceFileSystem,
+/** The directories `depth` levels below the roots, relative to the root. */
+function enumerateLevels(
+  projectRoot: string,
+  roots: ReadonlyArray<string>,
   depth: number,
+  fs: IWorkspaceFileSystem,
 ): string[] {
-  if (depth > 3) return [];
-  const out: string[] = [dir];
-  for (const name of fs.listDirectories(dir)) {
-    out.push(...walkDirectories(`${dir}/${name}`, fs, depth + 1));
+  let current = roots;
+  const out: string[] = [];
+  for (let level = 0; level < depth; level++) {
+    const next: string[] = [];
+    for (const dir of current) {
+      for (const name of listNames(projectRoot, dir, fs)) {
+        const child = dir === "" ? name : `${dir}/${name}`;
+        next.push(child);
+        out.push(child);
+      }
+    }
+    if (next.length === 0) break;
+    current = next;
   }
   return out;
 }
 
-/** Whether a directory holds a `package.json`. */
-function hasManifest(dir: string, fs: IWorkspaceFileSystem): boolean {
-  return fs.readTextFile(`${dir}/package.json`) !== null;
+/** Every directory below the roots, relative to the root. */
+function enumerateRecursive(
+  projectRoot: string,
+  roots: ReadonlyArray<string>,
+  fs: IWorkspaceFileSystem,
+): string[] {
+  const out: string[] = [];
+  const stack = [...roots];
+  while (stack.length > 0) {
+    const dir = stack.pop()!;
+    for (const name of listNames(projectRoot, dir, fs)) {
+      const child = dir === "" ? name : `${dir}/${name}`;
+      out.push(child);
+      stack.push(child);
+    }
+  }
+  return out;
+}
+
+/**
+ * Expand a workspace pattern into the directories it covers.
+ *
+ * The walk is this service's — the file system is injected — but what a
+ * pattern *means* is the shared engine's: the candidates this walk finds
+ * are filtered with it, so this service and the workspace materializer
+ * answer the same question the same way.
+ */
+function expandPattern(
+  projectRoot: string,
+  pattern: string,
+  fs: IWorkspaceFileSystem,
+): string[] {
+  const roots = resolvePrefix(projectRoot, workspaceGlobPrefix(pattern), fs);
+  if (roots.length === 0) return [];
+  const depth = workspaceGlobDepth(pattern);
+  const candidates =
+    depth === 0
+      ? roots
+      : depth === Number.POSITIVE_INFINITY
+        ? enumerateRecursive(projectRoot, roots, fs)
+        : enumerateLevels(projectRoot, roots, depth, fs);
+  return candidates.filter((rel) => matchesWorkspaceGlob(pattern, rel));
 }
 
 /**
@@ -186,29 +201,36 @@ export function detectWorkspacePackages(
     patterns.push(...readPnpmWorkspacePatterns(pnpmWorkspace));
   }
 
-  const seen = new Set<string>();
+  const { include, exclude } = splitWorkspaceGlobs(patterns);
+
+  const included = new Set<string>();
+  const excluded = new Set<string>();
+  for (const raw of include) {
+    const pattern = normalizeRelativePath(raw);
+    if (!pattern) continue;
+    for (const rel of expandPattern(root, pattern, fs)) included.add(rel);
+  }
+  for (const raw of exclude) {
+    const pattern = normalizeRelativePath(raw);
+    if (!pattern) continue;
+    for (const rel of expandPattern(root, pattern, fs)) excluded.add(rel);
+  }
+
   const out: IWorkspacePackage[] = [];
-  for (const rawPattern of patterns) {
-    const pattern = rawPattern.replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/$/, "");
-    if (pattern.length === 0) continue;
-    if (pattern.includes("..")) continue;
-    for (const dir of expandPattern(root, pattern, fs)) {
-      if (seen.has(dir)) continue;
-      seen.add(dir);
-      const manifestText = fs.readTextFile(`${dir}/package.json`);
-      if (manifestText === null) continue;
-      const parsed = parseJson(manifestText);
-      if (!parsed.ok || !isRecord(parsed.value)) continue;
-      const name = parsed.value["name"];
-      if (typeof name !== "string" || name.length === 0) continue;
-      out.push({
-        name,
-        dir,
-        relativeDir: dir.startsWith(`${root}/`)
-          ? dir.slice(root.length + 1)
-          : dir,
-      });
-    }
+  for (const rel of included) {
+    if (excluded.has(rel)) continue;
+    const dir = `${root}/${rel}`;
+    const manifestText = fs.readTextFile(`${dir}/package.json`);
+    if (manifestText === null) continue;
+    const parsed = parseJson(manifestText);
+    if (!parsed.ok || !isRecord(parsed.value)) continue;
+    const name = parsed.value["name"];
+    if (typeof name !== "string" || name.length === 0) continue;
+    out.push({
+      name,
+      dir,
+      relativeDir: rel,
+    });
   }
   return out;
 }
