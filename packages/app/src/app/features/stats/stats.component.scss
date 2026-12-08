@@ -1,6 +1,8 @@
-.breakdown li {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  font-variant-numeric: tabular-nums;
+.stats {
+  &__breakdown &__item {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    font-variant-numeric: tabular-nums;
+  }
 }

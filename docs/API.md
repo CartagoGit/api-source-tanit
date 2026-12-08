@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 If what you are looking for is the command line tool and not the
 library, `apisrc --help` lists the commands and the flags.
 
-> 500 symbols in 200 modules.
+> 503 symbols in 201 modules.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -5805,6 +5805,57 @@ export function snapshotSha256(snapshot: ICanonicalSnapshot): string
 ```ts
 export function snapshotHashFromJson(json: string): string
 ```
+
+### `packages/core/sources/git-remote-source.ts`
+
+Fuentes remotas de Git: resolver una rama y preparar el árbol.
+
+#### `classifyGitFailure`
+
+```ts
+export function classifyGitFailure( stderr: string, context: IGitFailureContext, ): GitRemoteErrorCode
+```
+
+Dice en qué fallo de git se está.
+
+Es la única manera de que un caller distinga **por qué** el remoto
+falló sin tener que repetir el análisis del mensaje de git, que
+cambia entre versiones y entre proveedores.
+
+@param stderr Lo que git escribió en su error.
+@param context Lo que se sabe del intento.
+
+#### `resolveGitRemoteRevision`
+
+```ts
+export async function resolveGitRemoteRevision( options: IGitRemoteOptions, ): Promise<GitRemoteRevisionResult>
+```
+
+Resuelve una URL de Git y una rama, y dice qué commit se va a leer.
+
+La rama se busca en `refs/heads` con su nombre literal. Si no se
+indica ninguna, se usa la rama por defecto que anuncia el remoto —
+la que git responde como destino de `HEAD`.
+
+@param options La URL, la rama y lo que haga falta para llegar al remoto.
+
+#### `prepareGitRemoteTree`
+
+```ts
+export async function prepareGitRemoteTree( options: IGitRemotePrepareOptions, ): Promise<GitRemoteTreeResult>
+```
+
+Prepara el árbol de un repositorio remoto en un directorio
+gestionado.
+
+El directorio vive bajo el `workspaceRoot` que da el llamante, y se
+borra cuando la preparación falla o cuando se llama a `cleanup()`.
+
+El clon es del árbol entero de **una** rama, con una profundidad de
+1: recorta la historia, no los ficheros. No se ejecutan hooks, ni
+submódulos, ni filtros del repositorio.
+
+@param options La URL, la rama, el directorio gestionado y los límites.
 
 ### `packages/core/state/canonical-snapshot.serializer.ts`
 

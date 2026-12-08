@@ -162,6 +162,29 @@ function shapeSignature(
   return parts.join(",");
 }
 
+/**
+ * The component name each named node of the graph gets.
+ *
+ * The allocator is idempotent for the same shape: a node that was
+ * already allocated keeps the name it got, so this map agrees with
+ * the one the body emission builds, and a `$ref` written against it
+ * points at the component that holds **that** shape.
+ */
+function assignedNames(
+  graph: ISchemaGraph,
+  names: IComponentNames,
+): Map<SchemaNodeId, string> {
+  const assigned = new Map<SchemaNodeId, string>();
+  for (const [, node] of graph.nodes) {
+    if (!node.name) continue;
+    assigned.set(
+      node.id,
+      names.allocate(node.name, shapeSignature(graph, node.id, new Set())),
+    );
+  }
+  return assigned;
+}
+
 /** The parameter names that a route carries. */
 function pathParamsOf(uri: string): string[] {
   return [...uri.matchAll(/\{\{([^}]+)\}\}/g)]
@@ -189,8 +212,26 @@ function toSchemaType(type: string): string {
   }
 }
 
-/** The schema of a field, with its constraints. */
-function fieldSchema(field: IEndpointField): Record<string, unknown> {
+/**
+ * The schema of a field, with its constraints.
+ *
+ * `graph` is the endpoint's schema graph, when it has one, and
+ * `state` the document being built. Together they are what lets an
+ * array declare the type of its **elements**: the flat field says
+ * "this is an array" and stops there, while the graph knows what the
+ * elements are.
+ *
+ * When nothing says what the elements are, `items` goes empty (`{}`).
+ * An empty `items` means "no restriction" in OpenAPI; declaring
+ * `string` would be **inventing** a contract that nobody verified —
+ * an array of numbers documented as an array of strings is a wrong
+ * document, not an imprecise one.
+ */
+function fieldSchema(
+  field: IEndpointField,
+  graph: ISchemaGraph | undefined,
+  state: IBuildState,
+): Record<string, unknown> {
   const schema: Record<string, unknown> = { type: toSchemaType(field.type) };
   if (field.format) schema["format"] = field.format;
   if (field.enumValues && field.enumValues.length > 0) {
@@ -200,8 +241,74 @@ function fieldSchema(field: IEndpointField): Record<string, unknown> {
   if (field.maximum !== undefined) schema["maximum"] = field.maximum;
   if (field.minLength !== undefined) schema["minLength"] = field.minLength;
   if (field.maxLength !== undefined) schema["maxLength"] = field.maxLength;
-  if (field.type === "array") schema["items"] = { type: "string" };
+  if (field.type === "array") {
+    schema["items"] =
+      graph === undefined ? {} : arrayItemsSchema(graph, field.fieldName, state);
+  }
   return schema;
+}
+
+/**
+ * The schema of the elements of an array, as the graph declares it.
+ *
+ * The flat list of fields does not carry the type of the elements of
+ * an array; the `SchemaGraph` does — the array node points at the
+ * node of its elements, and that node is the evidence.
+ *
+ * When the graph does not have that evidence (no graph, no node for
+ * that field, an array without elements), the answer is `{}`: an
+ * empty `items` means "no restriction" in OpenAPI, which is not the
+ * same thing as "an array of strings".
+ */
+function arrayItemsSchema(
+  graph: ISchemaGraph,
+  fieldName: string,
+  state: IBuildState,
+): Record<string, unknown> {
+  const node = arrayNodeOf(graph, fieldName);
+  const itemEdge = (node?.children ?? [])[0];
+  if (!itemEdge) return {};
+  const item = graph.nodes.get(itemEdge.node);
+  if (!item) return {};
+  // The names are the ones the body emission gives to the named
+  // nodes, so a `$ref` written here points at the component that
+  // holds **that** shape. That component exists: the body emission
+  // registers every named node of the graph.
+  const emitState: IEmitState = {
+    components: state.components,
+    visiting: new Set<SchemaNodeId>(),
+    assigned: assignedNames(graph, state.componentNames),
+  };
+  return emitChild(graph, item, emitState);
+}
+
+/**
+ * The array node that describes a field, when the graph has one.
+ *
+ * Two shapes are looked for, and neither of them guesses:
+ *
+ *   - the root object declares an edge with that name (the shape a
+ *     request has: the root is the object the fields hang from),
+ *   - a node of the graph is **named** after the field (the shape a
+ *     graph built from a flat list of rules has).
+ *
+ * A node that is not an array is not a match: the flat field says
+ * "array", and the graph has to agree.
+ */
+function arrayNodeOf(
+  graph: ISchemaGraph,
+  fieldName: string,
+): ISchemaNode | undefined {
+  const root = graph.nodes.get(graph.root);
+  const edge = (root?.children ?? []).find(
+    (candidate) => candidate.name === fieldName,
+  );
+  const fromRoot = edge === undefined ? undefined : graph.nodes.get(edge.node);
+  if (fromRoot?.kind === "array") return fromRoot;
+  for (const [, node] of graph.nodes) {
+    if (node.kind === "array" && node.name === fieldName) return node;
+  }
+  return undefined;
 }
 
 /**
@@ -320,7 +427,9 @@ function buildOperation(
       name,
       in: "path",
       required: true,
-      schema: declared ? fieldSchema(declared) : { type: "string" },
+      schema: declared
+        ? fieldSchema(declared, spec.schemaGraph, state)
+        : { type: "string" },
     });
   }
   for (const field of fields) {
@@ -341,7 +450,7 @@ function buildOperation(
       name: field.fieldName,
       in: field.location,
       required: field.required,
-      schema: fieldSchema(field),
+      schema: fieldSchema(field, spec.schemaGraph, state),
     });
   }
   // Declared headers that don't come from a rule (those from an original
@@ -387,7 +496,7 @@ function buildOperation(
     const properties: Record<string, unknown> = {};
     const required: string[] = [];
     for (const field of bodyFields) {
-      properties[field.fieldName] = fieldSchema(field);
+      properties[field.fieldName] = fieldSchema(field, spec.schemaGraph, state);
       if (field.required) required.push(field.fieldName);
     }
     operation["requestBody"] = {
@@ -507,7 +616,7 @@ function emitSchemaGraph(
   const components: Record<string, Record<string, unknown>> = {};
   const visiting = new Set<SchemaNodeId>();
   /** The component name each named node got. */
-  const assigned = new Map<SchemaNodeId, string>();
+  const assigned = assignedNames(graph, names);
   const state: IEmitState = { components, visiting, assigned };
 
   // Pass 1: placeholders. They make refs to named nodes resolve even
@@ -518,8 +627,7 @@ function emitSchemaGraph(
   // component (`User2`) instead of overwriting the first.
   for (const [, node] of graph.nodes) {
     if (!node.name) continue;
-    const name = names.allocate(node.name, shapeSignature(graph, node.id, new Set()));
-    assigned.set(node.id, name);
+    const name = assigned.get(node.id) ?? node.name;
     if (!(name in components)) {
       components[name] = {};
     }
