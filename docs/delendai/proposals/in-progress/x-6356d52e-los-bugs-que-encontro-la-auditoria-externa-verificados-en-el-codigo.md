@@ -72,6 +72,7 @@ Auditoria externa del 2026-12-08 sobre el repo ya released (0.4.0). Trae seis ha
 - acceptance:
   - "tests/core/project-history.spec.ts: una revision cuyo JSON esta danado no desaparece en silencio: el historial la salta y lo dice."
   - "tests/core/project-history.spec.ts: las revisiones sanas se siguen leyendo igual que antes."
+- ledger: {"activeMs":798307,"agent":"minimax-m3.1-flash","at":"2026-12-08T08:38:12.307Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3.1-flash/implement/x-6356d52e-S4-g1/history-diagnostics","wallMs":8666307}
 
 ### S5 — S5
 - **Status**: pending
