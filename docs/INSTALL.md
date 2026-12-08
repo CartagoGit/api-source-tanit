@@ -1,47 +1,47 @@
-# Instalación y uso
+# Installation and usage
 
-> **Cómo se distribuye.** Tanit no se publica en npm. Se distribuye en
-> la **release de GitHub**, como ejecutable autocontenido por
-> plataforma: se descarga y funciona, sin Bun ni Node en la máquina
-> destino. Ver [Instalar desde la release](#instalar-desde-la-release).
+> **How it is distributed.** Tanit is not published on npm. It is
+> distributed in the **GitHub release**, as a self-contained executable
+> per platform: you download it and it works, with neither Bun nor Node
+> on the target machine. See [Install from the release](#install-from-the-release).
 >
-> Mientras tanto, se puede instalar **desde el repositorio** — ver
-> [Instalar desde el repositorio](#instalar-desde-el-repositorio).
+> Meanwhile, it can also be installed **from the repository** — see
+> [Install from the repository](#install-from-the-repository).
 >
-> Que el paquete funciona instalado está verificado de forma automática:
-> `bun run validate:package` lo empaqueta con `npm pack`, lo instala en
-> un proyecto limpio y ejecuta el binario contra una API real.
+> That the package works when installed is verified automatically:
+> `bun run validate:package` packages it with `npm pack`, installs it in
+> a clean project and runs the binary against a real API.
 
-Tres formas de usarlo, según cómo trabajes.
+Three ways to use it, depending on how you work.
 
-- [Desde la release](#instalar-desde-la-release) — el ejecutable autocontenido.
-- [Desde el repositorio](#instalar-desde-el-repositorio) — mientras no haya release.
-- [Global](#1-global) — lo instalas una vez y lo usas en cualquier proyecto.
-- [Por proyecto](#2-por-proyecto) — queda fijado en el repo y lo usa todo el equipo.
-- [Sin instalar](#3-sin-instalar-bunx) — una ejecución suelta.
+- [From the release](#install-from-the-release) — the self-contained executable.
+- [From the repository](#install-from-the-repository) — while there is no release.
+- [Global](#1-global) — you install it once and use it in any project.
+- [Per project](#2-per-project) — it is pinned in the repo and the whole team uses it.
+- [Without installing](#3-without-installing-bunx) — a one-off run.
 
-Requisito común: **[Bun](https://bun.sh) 1.0 o superior**, salvo que
-uses el ejecutable autocontenido, que no lo necesita.
+Common requirement: **[Bun](https://bun.sh) 1.0 or later**, unless you
+use the self-contained executable, which does not need it.
 
-## Host MCP local durante el desarrollo
+## Local MCP host during development
 
-El paquete `@delendai/cli` todavía no está publicado. En este
-repositorio, el host MCP de desarrollo se ejecuta desde el checkout local
-hermano mediante la configuración ya existente en `.mcp.json`; VS Code usa
-su copia sincronizada en `.vscode/mcp.json`.
+The `@delendai/cli` package is not published yet. In this repository, the
+development MCP host runs from the local sibling checkout through the
+configuration that already exists in `.mcp.json`; VS Code uses its
+synced copy in `.vscode/mcp.json`.
 
-Ese arranque local es intencionado mientras el paquete no esté disponible
-en npm. Cuando se publique, podrá sustituirse por la forma `bunx
---package @delendai/cli mcpv mcp` descrita en el bootstrap.
+That local boot is intentional while the package is not available on
+npm. Once it is published, it can be replaced by the
+`bunx --package @delendai/cli mcpv mcp` form described in the bootstrap.
 
 ---
 
-## Instalar desde la release
+## Install from the release
 
-Cada release de GitHub lleva el ejecutable autocontenido por
-plataforma. No necesita Bun ni Node instalados.
+Every GitHub release carries the self-contained executable per platform.
+It needs neither Bun nor Node installed.
 
-| Plataforma | Fichero |
+| Platform | File |
 |---|---|
 | macOS (x64 / arm64) | `apisrc-darwin-x64` / `apisrc-darwin-arm64` |
 | Linux (x64) | `apisrc-linux-x64` |
@@ -55,35 +55,35 @@ chmod +x apisrc
 ./apisrc --version
 ```
 
-En Windows, `apisrc-windows-x64.exe` se descarga y se ejecuta igual.
+On Windows, `apisrc-windows-x64.exe` is downloaded and run the same way.
 
 ---
 
-## Instalar desde el repositorio
+## Install from the repository
 
 ```bash
 # Global
 bun add -g github:CartagoGit/api-source-tanit
 
-# O como dependencia de desarrollo de tu proyecto
+# Or as a development dependency of your project
 bun add -d github:CartagoGit/api-source-tanit
 ```
 
-También sirve clonar y empaquetar:
+Cloning and packaging also works:
 
 ```bash
 git clone https://github.com/CartagoGit/api-source-tanit
 cd api-source-tanit && bun install
-npm pack                       # produce api-source-tanit-0.1.0-alpha.1.tgz
+npm pack                       # produces api-source-tanit-0.1.0-alpha.1.tgz
 
-cd ~/proyectos/mi-api
-bun add -d /ruta/a/api-source-tanit-0.1.0-alpha.1.tgz
+cd ~/projects/my-api
+bun add -d /path/to/api-source-tanit-0.1.0-alpha.1.tgz
 ```
 
-En ambos casos queda disponible el binario `apisrc`.
+In both cases the `apisrc` binary is available.
 
 ```bash
-curl -fsSL https://bun.sh/install | bash   # si no lo tienes
+curl -fsSL https://bun.sh/install | bash   # if you do not have it
 bun --version
 ```
 
@@ -91,41 +91,41 @@ bun --version
 
 ## 1. Global
 
-La opción cómoda si tocas varios proyectos.
+The comfortable option if you touch several projects.
 
 ```bash
 bun add -g github:CartagoGit/api-source-tanit
 ```
 
-Desde la raíz de tu API:
+From the root of your API:
 
 ```bash
-cd ~/proyectos/mi-api
+cd ~/projects/my-api
 apisrc generate
 ```
 
-Salida:
+Output:
 
 ```
 → Orchestrator: framework=express
-  · 9 rutas en código, 9 specs (con validación: 9, sin: 0).
-→ Auth: login en "Crear Login" guarda el token automáticamente, refresh cableado.
+  · 9 routes in code, 9 specs (with validation: 9, without: 0).
+→ Auth: login in "Create Login" stores the token automatically, refresh wired up.
 
-✔ Collection written to ~/proyectos/mi-api/tanit/mi-api.postman_collection.json
-  · 9 requests en 3 carpetas (14.3 KB).
-  · Environment "Local" → …/mi-api.local.postman_environment.json (5 vars)
+✔ Collection written to ~/projects/my-api/tanit/my-api.postman_collection.json
+  · 9 requests in 3 folders (14.3 KB).
+  · Environment "Local" → …/my-api.local.postman_environment.json (5 vars)
 ```
 
-Siguiente paso: **[importar en Postman](POSTMAN.md)**.
+Next step: **[import into Postman](POSTMAN.md)**.
 
 ---
 
-## 2. Por proyecto
+## 2. Per project
 
-Así el equipo entero usa la misma versión y no hay que instalar nada a
-mano.
+This way the whole team uses the same version and nothing has to be
+installed by hand.
 
-### Proyectos con `package.json` (Node, NestJS, Next.js, Express…)
+### Projects with `package.json` (Node, NestJS, Next.js, Express…)
 
 ```bash
 bun add -d github:CartagoGit/api-source-tanit
@@ -140,23 +140,23 @@ bun add -d github:CartagoGit/api-source-tanit
 }
 ```
 
-<!-- lint:docs ignore — `postman` es un script del proyecto de quien
-     usa la herramienta, no de este repo. -->
+<!-- lint:docs ignore — `postman` is a script of the project of whoever
+     uses the tool, not of this repo. -->
 
 ```bash
 bun run postman
 ```
 
-### Proyectos sin `package.json` (PHP, Python, Go, Java, .NET)
+### Projects without `package.json` (PHP, Python, Go, Java, .NET)
 
-No hace falta meter un `package.json` en tu repo. Se invoca con el
-ejecutable autocontenido y `--project-root`:
+There is no need to put a `package.json` in your repo. It is invoked with
+the self-contained executable and `--project-root`:
 
 ```bash
 apisrc generate --project-root .
 ```
 
-Y se deja escrito donde ya tengas tus tareas:
+And it is written down wherever you already keep your tasks:
 
 ```makefile
 # Makefile
@@ -166,27 +166,27 @@ postman:
 ```
 
 ```yaml
-# composer.json (Laravel/Symfony) — sección scripts
+# composer.json (Laravel/Symfony) — scripts section
 "scripts": {
     "postman": "apisrc generate --project-root ."
 }
 ```
 
 ```toml
-# pyproject.toml con taskipy
+# pyproject.toml with taskipy
 [tool.taskipy.tasks]
 postman = "apisrc generate --project-root ."
 ```
 
-> **`--project-root` no es opcional aquí.** Sin él, el CLI escanea el
-> directorio del propio paquete y genera una colección vacía. Si ves
-> `0 requests finales`, es esto.
+> **`--project-root` is not optional here.** Without it, the CLI scans
+> the directory of the package itself and generates an empty collection.
+> If you see `0 final requests`, this is it.
 
 ---
 
-## 3. Sin instalar (`bunx`)
+## 3. Without installing (`bunx`)
 
-Para probarlo antes de decidir:
+To try it before deciding:
 
 ```bash
 bunx api-source-tanit generate --project-root .
@@ -194,11 +194,11 @@ bunx api-source-tanit generate --project-root .
 
 ---
 
-## 4. Binario, sin instalar ningún runtime
+## 4. Binary, without installing any runtime
 
-Si en tu equipo hay gente sin Bun ni Node —lo normal en proyectos de PHP,
-Python, Go, Java o .NET—, hay un ejecutable autocontenido por plataforma.
-No necesita nada más.
+If your team has people without Bun or Node — the normal thing in PHP,
+Python, Go, Java or .NET projects — there is a self-contained executable
+per platform. It needs nothing else.
 
 ```bash
 # Linux x64
@@ -209,98 +209,98 @@ chmod +x /usr/local/bin/apisrc
 apisrc generate --project-root .
 ```
 
-Disponibles: `linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64` y
+Available: `linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64` and
 `windows-x64.exe`.
 
-Desde el checkout puedes compilar y probar cada plataforma con Bun:
+From the checkout you can build and try each platform with Bun:
 
-| Tarea | Comando |
+| Task | Command |
 | --- | --- |
-| Compilar el CLI Linux x64 | `bun run build:binary:linux` |
-| Compilar el CLI Windows x64 | `bun run build:binary:windows` |
-| Compilar y arrancar Angular con el binario Linux | `bun run ui:binary:linux` |
-| Compilar y arrancar Angular con el binario nativo Windows | `bun run ui:binary:windows` |
-| Compilar Angular por separado | `bun run build:app` |
+| Build the Linux x64 CLI | `bun run build:binary:linux` |
+| Build the Windows x64 CLI | `bun run build:binary:windows` |
+| Build and start Angular with the Linux binary | `bun run ui:binary:linux` |
+| Build and start Angular with the native Windows binary | `bun run ui:binary:windows` |
+| Build Angular separately | `bun run build:app` |
 
-Los binarios compilados van a `dist/` del repositorio, también desde WSL.
-Puedes elegir otro destino con `--out <carpeta>`. Usa una ruta de Windows
-en PowerShell o su ruta de montaje desde WSL. `bin/` contiene los
-lanzadores del código fuente. Git ignora los binarios de `dist/`.
+The built binaries go into the repository's `dist/`, also from WSL. You
+can pick another destination with `--out <folder>`. Use a Windows path in
+PowerShell or its mount path from WSL. `bin/` holds the launchers for the
+source code. Git ignores the binaries in `dist/`.
 
-Los comandos `ui:binary:*` preparan Angular en su carpeta de salida y
-muestran la URL local. Puedes pasar `--port 4780` y detener la interfaz
-con `Ctrl+C`.
+The `ui:binary:*` commands prepare Angular in its output folder and
+show the local URL. You can pass `--port 4780` and stop the interface
+with `Ctrl+C`.
 
-`bun run build:binary` compila para la plataforma actual. El comando
-`bun run build:binary --all` genera los cinco destinos. El `.exe` lleva
-el icono de Tanit y los paquetes de escritorio usan el formato de su
-plataforma.
+`bun run build:binary` builds for the current platform. The command
+`bun run build:binary --all` generates the five targets. The `.exe`
+carries the Tanit icon and the desktop packages use the format of their
+platform.
 
-Pesa entre 60 y 95 MB porque incluye el runtime. A cambio, quien lo use
-no instala nada.
+It weighs between 60 and 95 MB because it includes the runtime. In
+exchange, whoever uses it installs nothing.
 
 ---
 
-## Dónde se escribe la salida
+## Where the output is written
 
-Por orden de prioridad:
+In order of priority:
 
-1. `--output <ruta.json>` — ruta exacta del fichero.
-2. `--output-dir <carpeta>` — carpeta de destino.
-3. `TANIT_OUTPUT_DIR` — misma idea, por variable de entorno.
-4. Por defecto: **`<raíz del proyecto>/tanit/`**.
+1. `--output <path.json>` — exact path of the file.
+2. `--output-dir <folder>` — destination folder.
+3. `TANIT_OUTPUT_DIR` — same idea, through an environment variable.
+4. By default: **`<project root>/tanit/`**.
 
-Los nombres salen del nombre del proyecto, o de `--basename`:
+The names come from the name of the project, or from `--basename`:
 
 ```
 <basename>.postman_collection.json
-<basename>.<entorno>.postman_environment.json
+<basename>.<environment>.postman_environment.json
 ```
 
-Conviene añadir `tanit/` al `.gitignore` de tu proyecto, salvo que
-quieras versionar la colección para revisarla en los PRs.
+It is a good idea to add `tanit/` to the `.gitignore` of your project,
+unless you want to version the collection to review it in the PRs.
 
 ---
 
-## Comandos
+## Commands
 
-| Comando | Qué hace |
+| Command | What it does |
 |---|---|
-| `generate` | Genera la colección y los environments. Es el que usarás. |
-| `list` | Lista los endpoints detectados, agrupados por zona. |
-| `stats` | Cuenta endpoints por método y por zona. |
-| `check` | Compara la colección ya generada con las rutas del código y avisa de desincronizaciones. Requiere haber ejecutado `generate` antes. |
-| `validate` | Valida el JSON generado contra el schema Postman v2.1.0. |
-| `watch` | Regenera al guardar. Se queda vigilando el proyecto hasta que lo pares con Ctrl+C. |
-| `push` | Sube la colección **directamente** a tu workspace de Postman, sin pasar por el fichero. |
-| `ui` | Abre la interfaz gráfica en el navegador. Para quien no quiere aprenderse los flags. |
-| `history` | Lista las generaciones previas guardadas en `~/.tanit/history.jsonl` con `--limit N`, filtro por `--project`, salida `--json` y `--clear`. |
-| `sync` | Reutiliza la pipeline de generación para sincronizar el estado; con `--dry-run` inspecciona sin escribir archivos. |
-| `serve` | Inicia el host local para servir la interfaz y sus operaciones de aplicación. |
-| `scan` | Escanea el proyecto y, con `--shadow`, persiste opcionalmente un snapshot de estado sin cambiar la autoridad de lectura. |
+| `generate` | Generates the collection and the environments. It is the one you will use. |
+| `list` | Lists the detected endpoints, grouped by zone. |
+| `stats` | Counts endpoints by method and by zone. |
+| `check` | Compares the already generated collection with the routes in the code and reports desyncs. It requires having run `generate` before. |
+| `validate` | Validates the generated JSON against the Postman schema v2.1.0. |
+| `watch` | Regenerates on save. It stays watching the project until you stop it with Ctrl+C. |
+| `push` | Uploads the collection **directly** to your Postman workspace, without going through the file. |
+| `ui` | Opens the graphical interface in the browser. For whoever does not want to learn the flags. |
+| `history` | Lists the previous generations stored in `~/.tanit/history.jsonl` with `--limit N`, a filter by `--project`, `--json` output and `--clear`. |
+| `sync` | Reuses the generation pipeline to synchronize the state; with `--dry-run` it inspects without writing files. |
+| `serve` | Starts the local host to serve the interface and its application operations. |
+| `scan` | Scans the project and, with `--shadow`, optionally persists a state snapshot without changing the reading authority. |
 
-### `history` — ver qué se ha generado antes
+### `history` — see what was generated before
 
 ```sh
 apisrc history --limit 20
-apisrc history --project <ruta> --json
+apisrc history --project <path> --json
 apisrc history --clear
 ```
 
-Para sincronizar usando la misma pipeline de generación:
+To synchronize using the same generation pipeline:
 
 ```sh
 apisrc sync --project-root .
 apisrc sync --project-root . --dry-run
 ```
 
-Para inspeccionar rutas y escribir el estado durable en modo shadow:
+To inspect routes and write the durable state in shadow mode:
 
 ```sh
 apisrc scan --project-root . --shadow
 ```
 
-Para iniciar el host local de la interfaz y sus operaciones:
+To start the local host of the interface and its operations:
 
 ```sh
 apisrc serve --project-root .
@@ -310,68 +310,72 @@ apisrc serve --project-root .
 apisrc ui
 ```
 
-Levanta la interfaz en `localhost`, abre el navegador y ya está. Pides
-la carpeta de tu API, **ves lo detectado antes de que se escriba nada**
-y eliges qué formatos quieres.
+It brings up the interface on `localhost`, opens the browser and that is
+it. You pick the folder of your API, **you see what was detected before
+anything is written** and you choose which formats you want.
 
 ```
-✔ Interfaz en http://127.0.0.1:4771
-  · Escucha solo en este equipo: no es alcanzable desde la red.
-  · Ctrl-C para cerrar.
+✔ Interface at http://127.0.0.1:4771
+  · Listening on this machine only: not reachable from the network.
+  · Ctrl-C to stop.
 ```
 
-Dos cosas que conviene saber:
+Two things worth knowing:
 
-- **Solo escucha en tu equipo.** Esto lee el código fuente de tu disco;
-  que fuera alcanzable desde la red de la oficina no sería una comodidad.
-- **Si el puerto está ocupado, busca otro.** No hace falta que sepas qué
-  es un puerto para usarla. Con `--port <n>` lo eliges tú, y con
-  `--no-open` no abre el navegador y solo imprime la URL.
+- **It only listens on your machine.** This reads the source code on
+  your disk; being reachable from the office network would not be a
+  convenience.
+- **If the port is taken, it looks for another one.** You do not need to
+  know what a port is to use it. With `--port <n>` you choose it
+  yourself, and with `--no-open` it does not open the browser and only
+  prints the URL.
 
-No añade ninguna dependencia: el servidor es el que Bun ya lleva dentro,
-y la interfaz viaja embebida en el propio ejecutable.
+It adds no dependency: the server is the one Bun already carries
+inside, and the interface travels embedded in the executable itself.
 
 
-### `watch` — mientras desarrollas
+### `watch` — while you develop
 
 ```sh
 apisrc watch --project-root .
 ```
 
-Genera una vez y se queda mirando. Cada vez que guardas un fichero de
-rutas, vuelve a generar y dice qué ha cambiado:
+It generates once and stays watching. Every time you save a routes
+file, it generates again and says what changed:
 
 ```
-[19:50:58] ✔ 9 requests en 3 carpetas · express · 54 ms
-[19:51:12] · cambió src/routes/orders.ts
-[19:51:12] ✔ 11 (+2) requests en 3 carpetas · 61 ms
+[19:50:58] ✔ 9 requests in 3 folders · express · 54 ms
+[19:51:12] · changed src/routes/orders.ts
+[19:51:12] ✔ 11 (+2) requests in 3 folders · 61 ms
 ```
 
-El `+2` es lo que convierte la traza en información: sin él hay que
-acordarse de cuántos había antes.
+The `+2` is what turns the trace into information: without it you have to
+remember how many there were before.
 
-Acepta `--format` y `--framework` igual que `generate`. Y `--once`
-genera una vez y sale, que es lo que hace falta en un pipeline —
-comprobar que la colección sigue saliendo, sin un proceso que no termina.
+It accepts `--format` and `--framework` just like `generate`. And
+`--once` generates once and exits, which is what a pipeline needs —
+checking that the collection still comes out, without a process that
+never ends.
 
-### `push` — sin pasar por el fichero
+### `push` — without going through the file
 
 ```sh
-export TANIT_API_KEY=pmak-...      # se crea en postman.co/settings/me/api-keys
+export TANIT_API_KEY=pmak-...      # created at postman.co/settings/me/api-keys
 apisrc push --project-root .
 ```
 
-Escanea, construye la colección y la sube. Si ya existe una con el mismo
-`_postman_id`, la **actualiza** en vez de crear otra al lado.
+It scans, builds the collection and uploads it. If one already exists
+with the same `_postman_id`, it **updates** it instead of creating
+another one next to it.
 
-| Flag | Qué controla |
+| Flag | What it controls |
 |---|---|
-| `--api-key <clave>` | La clave. Mejor por `TANIT_API_KEY`: un flag queda en el historial del shell. |
-| `--workspace <id>` | A qué workspace. Por defecto, el personal. |
-| `--no-environments` | Sube solo la colección. |
-| `--framework <id>` | Igual que en `generate`. |
+| `--api-key <key>` | The key. Better through `TANIT_API_KEY`: a flag stays in the shell history. |
+| `--workspace <id>` | Which workspace. By default, the personal one. |
+| `--no-environments` | Uploads only the collection. |
+| `--framework <id>` | Same as in `generate`. |
 
-Antes de generar nada, para ver qué detectaría:
+Before generating anything, to see what it would detect:
 
 ```bash
 apisrc generate --project-root . --inspect
@@ -379,62 +383,62 @@ apisrc generate --project-root . --inspect
 
 ---
 
-## Flags y variables de entorno
+## Flags and environment variables
 
-| Flag | Variable | Por defecto | Qué controla |
+| Flag | Variable | Default | What it controls |
 |---|---|---|---|
-| `--project-root <ruta>` | `TANIT_PROJECT_ROOT` | se busca subiendo desde el cwd | Qué proyecto se escanea |
-| `--output-dir <ruta>` | `TANIT_OUTPUT_DIR` | `<proyecto>/tanit/` | Carpeta de salida |
-| `--framework <id>` | — | (autodetección) | Fuerza el framework cuando la detección no puede acertar |
-| `--allow-empty` | — | — | No falla si no se encuentra ningún endpoint |
-| `--output <fichero>` | — | — | Ruta exacta del `.json` |
-| `--basename <nombre>` | `TANIT_OUTPUT_BASENAME` | nombre del proyecto | Nombre base de los ficheros |
-| `--config <ruta>` | `TANIT_CONFIG` | autodetectado | `.tanitrc.json` o `config.constant.ts` a usar |
-| `--envs <a,b,c>` | — | Local, Dev, Staging, Producción | Qué environments generar |
-| `--format <a,b,c>` | — | `postman` | Formatos de salida (ver abajo) |
-| `--inspect` | — | — | Solo informa; no escribe |
-| `--open` | — | — | Abre Postman al terminar |
+| `--project-root <path>` | `TANIT_PROJECT_ROOT` | it is searched by walking up from the cwd | Which project is scanned |
+| `--output-dir <path>` | `TANIT_OUTPUT_DIR` | `<project>/tanit/` | Output folder |
+| `--framework <id>` | — | (auto-detection) | Forces the framework when detection cannot get it right |
+| `--allow-empty` | — | — | Does not fail when no endpoint is found |
+| `--output <file>` | — | — | Exact path of the `.json` |
+| `--basename <name>` | `TANIT_OUTPUT_BASENAME` | name of the project | Base name of the files |
+| `--config <path>` | `TANIT_CONFIG` | auto-detected | The `.tanitrc.json` or `config.constant.ts` to use |
+| `--envs <a,b,c>` | — | Local, Dev, Staging, Production | Which environments to generate |
+| `--format <a,b,c>` | — | `postman` | Output formats (see below) |
+| `--inspect` | — | — | Reports only; does not write |
+| `--open` | — | — | Opens Postman when it finishes |
 
-Los flags ganan a las variables de entorno.
+The flags win over the environment variables.
 
 ---
 
-## Otros formatos
+## Other formats
 
-Postman es el formato por defecto, pero no el único. `--format` acepta
-varios separados por coma:
+Postman is the default format, but not the only one. `--format` accepts
+several separated by commas:
 
 ```sh
 apisrc generate --format postman,openapi
 ```
 
-| Formato | Sale | Para qué |
+| Format | Comes out as | What it is for |
 |---|---|---|
-| `postman` | `.postman_collection.json` | Lo de siempre. Va solo si no pides otra cosa. |
-| `openapi` | `.openapi.yaml` | OpenAPI 3.1.0. De aquí salen SDKs, configuración de gateway y documentación. |
-| `insomnia` | `.insomnia.json` | Insomnia v4. Los ids son estables, así que reimportar **actualiza** en vez de duplicar. |
-| `bruno` | una **carpeta** `.bruno/` | Un `.bru` por request. Es texto plano pensado para que un diff de Git se lea. |
-| `har` | `.har` | HAR 1.2, para las DevTools del navegador y las herramientas de replay. |
-| `curl` | `.curl.sh` | Un `curl` por endpoint, con las variables sacadas del entorno. |
+| `postman` | `.postman_collection.json` | The usual one. It goes alone if you do not ask for anything else. |
+| `openapi` | `.openapi.yaml` | OpenAPI 3.1.0. SDKs, gateway configuration and documentation come out of it. |
+| `insomnia` | `.insomnia.json` | Insomnia v4. The ids are stable, so reimporting **updates** instead of duplicating. |
+| `bruno` | a **folder** `.bruno/` | One `.bru` per request. It is plain text designed so that a Git diff reads well. |
+| `har` | `.har` | HAR 1.2, for the browser DevTools and the replay tools. |
+| `curl` | `.curl.sh` | One `curl` per endpoint, with the variables taken from the environment. |
 
-Un formato que no exista falla **antes** de escanear y te lista los
-válidos. Y si el formato no puede representar algo, lo dice: un proyecto
-GraphQL exportado a OpenAPI avisa de qué operaciones se pierden, porque
-OpenAPI identifica una operación por ruta y método y GraphQL tiene un
-solo endpoint.
+A format that does not exist fails **before** scanning and lists the
+valid ones. And if the format cannot represent something, it says so: a
+GraphQL project exported to OpenAPI warns about which operations are
+lost, because OpenAPI identifies an operation by route and method and
+GraphQL has a single endpoint.
 
-`apisrc --help` lista los formatos leyéndolos del registro, así que
-esa lista nunca se queda vieja.
+`apisrc --help` lists the formats by reading them from the registry, so
+that list never goes stale.
 
 ---
 
-## Configuración opcional
+## Optional configuration
 
-Sin configuración funciona. Cuando quieras control fino, crea un
-`config.constant.ts` en la raíz de tu proyecto:
+It works without configuration. When you want fine-grained control, create
+a `config.constant.ts` at the root of your project:
 
 ```ts
-// config.constant.ts — la raíz de tu API
+// config.constant.ts — the root of your API
 import type { ProjectConfig } from "api-source-tanit";
 
 export const config: ProjectConfig = {
@@ -442,87 +446,87 @@ export const config: ProjectConfig = {
 };
 ```
 
-Lo más útil que puedes poner:
+The most useful things you can put in it:
 
 ```ts
 export const config: ProjectConfig = {
-  name: "mi-api",
-  collectionName: "Mi API",
-  collectionDescription: "Endpoints de la API de producción",
+  name: "my-api",
+  collectionName: "My API",
+  collectionDescription: "Endpoints of the production API",
   baseUrl: "http://localhost:8000/api",
 
-  // Fíjalo si mueves o renombras el proyecto y quieres conservar la
-  // colección que ya tienes importada en Postman.
+  // Pin it if you move or rename the project and want to keep the
+  // collection you already have imported into Postman.
   collectionId: "…",
 
-  // Solo si tu API devuelve el token en un sitio poco habitual. Por
-  // defecto se prueban access_token, token, accessToken,
-  // data.access_token, data.token, data.accessToken, jwt e id_token.
-  tokenResponsePath: "resultado.credenciales.jwt",
+  // Only if your API returns the token in an unusual place. By default
+  // access_token, token, accessToken, data.access_token, data.token,
+  // data.accessToken, jwt and id_token are tried.
+  tokenResponsePath: "result.credentials.jwt",
 
   environments: [
     { name: "Local", overrides: { baseUrl: "http://localhost:8000/api" } },
-    { name: "Producción", overrides: { baseUrl: "https://api.miempresa.com" } },
+    { name: "Production", overrides: { baseUrl: "https://api.mycompany.com" } },
   ],
 };
 ```
 
-El fichero completo y comentado está en
+The complete commented file is in
 [`examples/example-app/config.constant.ts`](../examples/example-app/config.constant.ts).
 
 ---
 
-## Problemas frecuentes
+## Common problems
 
-### `0 requests finales`
+### `0 final requests`
 
-El escaneo no encontró el proyecto. Comprueba en el bloque de rutas que
-imprime el comando que `projectRoot` apunta donde crees:
+The scan did not find the project. Check, in the routes block the command
+prints, that `projectRoot` points where you think:
 
 ```bash
-apisrc generate --project-root /ruta/absoluta/a/tu/api
+apisrc generate --project-root /absolute/path/to/your/api
 ```
 
-Si `projectRoot` está bien, mira en [FRAMEWORKS.md](FRAMEWORKS.md) qué
-ficheros espera encontrar el scanner de tu framework.
+If `projectRoot` is right, look in [FRAMEWORKS.md](FRAMEWORKS.md) which
+files the scanner of your framework expects to find.
 
-### `No se pudo determinar la raíz del proyecto`
+### `Could not determine the project root`
 
-Pasa `--project-root <ruta>` o define `TANIT_PROJECT_ROOT`.
+Pass `--project-root <path>` or define `TANIT_PROJECT_ROOT`.
 
-### Faltan endpoints
+### Endpoints are missing
 
-Cada scanner documenta sus limitaciones en
-[FRAMEWORKS.md](FRAMEWORKS.md). Las rutas construidas dinámicamente (en
-un bucle, o con el path en una variable) no se detectan: el análisis es
-estático. Para esos casos se declaran a mano en un
-`endpoints.constant.ts`, que se fusiona con lo autodetectado.
+Every scanner documents its limitations in
+[FRAMEWORKS.md](FRAMEWORKS.md). Dynamically built routes (in a loop, or
+with the path in a variable) are not detected: the analysis is static.
+For those cases they are declared by hand in an
+`endpoints.constant.ts`, which is merged with what was auto-detected.
 
 ### `command not found: apisrc`
 
-La instalación global de Bun no está en el `PATH`:
+The global Bun installation is not in the `PATH`:
 
 ```bash
-export PATH="$HOME/.bun/bin:$PATH"   # añádelo a tu .bashrc o .zshrc
+export PATH="$HOME/.bun/bin:$PATH"   # add it to your .bashrc or .zshrc
 ```
 
-## Desde otro ecosistema (sin instalar bun ni node)
+## From another ecosystem (without installing bun or node)
 
-`bin/` tiene lanzadores finos. No reimplementan nada: resuelven dónde
-está el motor —un binario cacheado, una instalación global, `bunx`,
-`npx`, o descargándolo de la release— y le pasan los argumentos.
+`bin/` has thin launchers. They do not reimplement anything: they resolve
+where the engine is — a cached binary, a global installation, `bunx`,
+`npx`, or downloading it from the release — and pass it the arguments.
 
-| Ecosistema | Comando |
+| Ecosystem | Command |
 | --- | --- |
 | Shell (Linux, macOS) | `./bin/apisrc generate --project-root .` |
 | Windows (PowerShell) | `.\bin\apisrc.ps1 generate --project-root .` |
 | Python | `python bin/wrappers/apisrc.py generate --project-root .` |
 | PHP / Composer | `php bin/wrappers/Apisrc.php generate --project-root .` |
 
-El binario descargado se cachea en `~/.tanit/`. Se cambia con
+The downloaded binary is cached in `~/.tanit/`. It is changed with
 `TANIT_HOME`.
 
-### En tu fichero de build
+### In your build file
 
 ```jsonc
 // package.json
@@ -550,29 +554,30 @@ postman:
 task postman(type: Exec) { commandLine './bin/apisrc', 'generate', '--project-root', '.' }
 ```
 
-**Por qué son tan finos.** La versión anterior de esto reimplementaba el
-generador en Node, Python y PHP. Las tres copias divergieron del
-original, ninguna tenía tests, y cuando el proyecto se hizo agnóstico
-las tres seguían siendo solo-Laravel sin que nadie se enterara. Se
-retiraron en p00021. Hay **un** motor, y un test comprueba que ningún
-lanzador mencione nada de dominio.
+**Why they are so thin.** The previous version of this reimplemented the
+generator in Node, Python and PHP. The three copies drifted from the
+original, none of them had tests, and when the project became agnostic
+the three were still Laravel-only without anybody noticing. They were
+retired in p00021. There is **one** engine, and a test checks that no
+launcher mentions anything about the domain.
 
-## Cuando la detección no acierta
+## When detection does not get it right
 
-La autodetección va por manifiestos (`composer.json`, `go.mod`,
-`Cargo.toml`, `package.json`…). Hay formas de proyecto donde **no
-puede** funcionar:
+Auto-detection goes through manifests (`composer.json`, `go.mod`,
+`Cargo.toml`, `package.json`…). There are project shapes where it
+**cannot** work:
 
-- Un monorepo cuyo manifiesto está en la raíz y la API en un subdirectorio.
-- Una dependencia con alias, o un fork con otro nombre de paquete.
-- Un manifiesto que se genera en el build y no está en el repositorio.
+- A monorepo whose manifest is at the root and the API in a
+  subdirectory.
+- An aliased dependency, or a fork with another package name.
+- A manifest that is generated during the build and is not in the
+  repository.
 
-En esos casos, díselo:
+In those cases, say so:
 
 ```sh
 apisrc generate --project-root ./services/api --framework fastify
 ```
 
-Un id que no exista falla al instante y lista los válidos. Los ids son
-los de la tabla de `docs/FRAMEWORKS.md`.
-
+An id that does not exist fails right away and lists the valid ones. The
+ids are the ones in the table of `docs/FRAMEWORKS.md`.

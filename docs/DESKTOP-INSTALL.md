@@ -1,21 +1,21 @@
-# Instalar la aplicación de escritorio
+# Installing the desktop app
 
-Tanit (la aplicación de escritorio, antes «Export to Postman») se puede
-usar de tres formas, y esta página cubre la tercera:
+Tanit (the desktop app, formerly "Export to Postman") can be used in
+three ways, and this page covers the third one:
 
-1. **Como CLI**, si ya tienes Bun o Node — ver [INSTALL.md](INSTALL.md).
-2. **Como binario suelto**, sin runtime — `bun run build:binary`.
-3. **Como aplicación de escritorio**, con su ventana y su icono. Aquí.
+1. **As a CLI**, if you already have Bun or Node — see [INSTALL.md](INSTALL.md).
+2. **As a standalone binary**, with no runtime — `bun run build:binary`.
+3. **As a desktop app**, with its window and its icon. Here.
 
-La aplicación es la misma interfaz web que levanta `apisrc ui`,
-metida en una ventana nativa. Dentro lleva el binario del CLI, así que
-**no necesitas Bun ni Node instalados**.
+The app is the same web interface that `apisrc ui` brings up, put inside a
+native window. It carries the CLI binary inside, so **you do not need Bun
+or Node installed**.
 
 ---
 
 ## Linux
 
-Salen dos formatos y cubren cosas distintas.
+Two formats come out and they cover different things.
 
 ### `.deb` — Debian, Ubuntu, Mint, Pop!\_OS…
 
@@ -23,29 +23,30 @@ Salen dos formatos y cubren cosas distintas.
 sudo apt install ./tanit_1.0.0_amd64.deb
 ```
 
-Se integra con el gestor de paquetes: aparece en el menú de
-aplicaciones, y `sudo apt remove tanit` lo quita entero.
+It integrates with the package manager: it shows up in the applications
+menu, and `sudo apt remove tanit` removes it whole.
 
-Necesita las librerías de WebKit del sistema. En una instalación de
-escritorio normal ya están; si no:
+It needs the system's WebKit libraries. In a normal desktop install they
+are already there; if not:
 
 ```bash
 sudo apt install libwebkit2gtk-4.1-0 libayatana-appindicator3-1
 ```
 
-### `.AppImage` — cualquier distribución
+### `.AppImage` — any distribution
 
 ```bash
 chmod +x Tanit_1.0.0_amd64.AppImage
 ./Tanit_1.0.0_amd64.AppImage
 ```
 
-No se instala: es un fichero que se ejecuta. Útil en Fedora, Arch,
-openSUSE o donde no haya `.deb`, y para probarlo sin tocar el sistema.
+It is not installed: it is a file you run. Useful on Fedora, Arch,
+openSUSE or wherever there is no `.deb`, and to try it without touching
+the system.
 
-> **Necesita FUSE.** Si arranca y no pasa nada, prueba
-> `sudo apt install libfuse2`. Sin FUSE, un AppImage no puede montarse
-> a sí mismo y falla en silencio.
+> **It needs FUSE.** If it starts and nothing happens, try
+> `sudo apt install libfuse2`. Without FUSE, an AppImage cannot mount
+> itself and fails silently.
 
 ---
 
@@ -53,97 +54,96 @@ openSUSE o donde no haya `.deb`, y para probarlo sin tocar el sistema.
 
 ### `.dmg`
 
-Ábrelo y arrastra la aplicación a `Aplicaciones`. Nada más.
+Open it and drag the application to `Applications`. That is all.
 
-> **La primera vez macOS lo bloqueará.** No está firmada con un
-> certificado de Apple Developer, así que Gatekeeper dirá que «no se
-> puede comprobar que no contenga malware». Es lo esperado, no un
-> síntoma:
+> **The first time macOS will block it.** It is not signed with an
+> Apple Developer certificate, so Gatekeeper will say that "it cannot be
+> verified that it is free of malware". That is expected, not a symptom:
 >
 > ```
-> Ajustes del Sistema → Privacidad y seguridad → «Abrir de todos modos»
+> System Settings → Privacy & Security → "Open Anyway"
 > ```
 >
-> O, desde la terminal:
+> Or, from the terminal:
 >
 > ```bash
 > xattr -dr com.apple.quarantine /Applications/Tanit.app
 > ```
 >
-> Firmarla requiere una cuenta de pago de Apple Developer. Mientras no
-> la haya, este paso es inevitable y **es mejor decirlo que dejar que
-> parezca que la aplicación está rota**.
+> Signing it requires a paid Apple Developer account. Until there is one,
+> this step is unavoidable and **it is better to say it than to let it
+> look like the application is broken**.
 
 ---
 
 ## Windows
 
-### `Tanit.exe` — aplicación portable
+### `Tanit.exe` — portable application
 
-Abre `dist/desktop/windows/Tanit.exe` con doble clic. Mantén
-`apisrc.exe` en esa carpeta para que la ventana pueda comunicarse con
-el motor de Tanit. La aplicación utiliza el runtime WebView2 de Windows.
+Open `dist/desktop/windows/Tanit.exe` with a double click. Keep
+`apisrc.exe` in that folder so the window can talk to Tanit's engine. The
+application uses the Windows WebView2 runtime.
 
-Si el Explorador muestra un icono genérico en la ruta `\\wsl.localhost`,
-prueba ambos ejecutables juntos en una carpeta de Windows. El logotipo
-está incrustado en `Tanit.exe` y el Explorador puede leerlo desde esa copia.
+If Explorer shows a generic icon on the `\\wsl.localhost` path, try both
+executables together in a Windows folder. The logo is embedded in
+`Tanit.exe` and Explorer can read it from that copy.
 
-En una máquina Windows con el toolchain de Tauri, genera la carpeta
-portable con `bun run desktop:portable:windows`. Ejecuta
-`bun run ui:binary:windows` desde Windows o WSL para abrir esa ventana.
-En Windows, el comando construye primero la pareja si falta alguno de
-los ejecutables. En WSL, ambos deben estar en `dist/desktop/windows/`.
+On a Windows machine with the Tauri toolchain, generate the portable
+folder with `bun run desktop:portable:windows`. Run
+`bun run ui:binary:windows` from Windows or WSL to open that window.
+On Windows, the command builds the pair first if either of the
+executables is missing. On WSL, both must be in `dist/desktop/windows/`.
 
-El script de CLI
-`bun run build:binary:windows` genera `dist/apisrc-windows-x64.exe` para
-usar desde PowerShell o una terminal.
+The CLI script
+`bun run build:binary:windows` generates `dist/apisrc-windows-x64.exe` to
+use from PowerShell or a terminal.
 
-### `.msi` — instalación normal
+### `.msi` — normal installation
 
-Doble clic. Instala en `Archivos de programa` y añade la entrada al menú
-de inicio.
+Double click. It installs into `Program Files` and adds the entry to the
+start menu.
 
-### `.exe` (NSIS) — instalador con opciones
+### `.exe` (NSIS) — installer with options
 
-Lo mismo, pero deja elegir carpeta y si crear acceso directo. Útil para
-instalar sin permisos de administrador.
+The same, but it lets you choose the folder and whether to create a
+shortcut. Useful to install without administrator permissions.
 
-> **SmartScreen avisará** de que es de «un editor desconocido», por lo
-> mismo que en macOS: no está firmada con un certificado de Authenticode.
-> «Más información» → «Ejecutar de todas formas».
-
----
-
-## Comprobar que funciona
-
-Abre la aplicación. Deberías ver la interfaz con un campo para la carpeta
-del proyecto.
-
-1. Pega la ruta absoluta de cualquier API tuya.
-2. Pulsa **Abrir proyecto** y comprueba los endpoints detectados.
-3. En **Exportaciones**, elige el formato y pulsa **Generar**.
-
-La colección aparece en `<tu-proyecto>/tanit/`.
-
-Si Tanit no reconoce el framework, consulta
-[FRAMEWORKS.md](FRAMEWORKS.md) para ver qué busca cada scanner: casi
-siempre es que la ruta apunta a una subcarpeta y no a la raíz del
-proyecto.
+> **SmartScreen will warn** that it is from "an unknown publisher", for
+> the same reason as on macOS: it is not signed with an Authenticode
+> certificate. "More info" → "Run anyway".
 
 ---
 
-## Construirla tú
+## Checking that it works
 
-Necesitas Rust y las dependencias de Tauri. Si no las tienes, el
-contenedor las trae:
+Open the application. You should see the interface with a field for the
+project folder.
+
+1. Paste the absolute path of any API of yours.
+2. Press **Open project** and check the detected endpoints.
+3. In **Exports**, choose the format and press **Generate**.
+
+The collection shows up in `<your-project>/tanit/`.
+
+If Tanit does not recognize the framework, see
+[FRAMEWORKS.md](FRAMEWORKS.md) for what each scanner looks for: almost
+always the path points at a subfolder and not at the root of the
+project.
+
+---
+
+## Building it yourself
+
+You need Rust and the Tauri dependencies. If you do not have them, the
+container brings them:
 
 ```bash
-bun run docker:installers      # produce el .deb sin instalar nada
+bun run docker:installers      # produces the .deb without installing anything
 ```
 
-En una máquina con Rust, instala las dependencias fijadas y ejecuta
-el comando de tu plataforma. El script compila Angular y el sidecar
-antes de empaquetarlos.
+On a machine with Rust, install the pinned dependencies and run the
+command for your platform. The script compiles Angular and the sidecar
+before packaging them.
 
 ```bash
 bun install --frozen-lockfile
@@ -152,13 +152,14 @@ bun run desktop:build:mac      # .dmg + .app
 bun run desktop:build:windows  # .msi + .exe
 ```
 
-**Cada plataforma solo puede construir la suya.** No es una limitación
-del script: cada instalador exige el SDK de su sistema y su firma, y
-Tauri enlaza contra las librerías nativas de la máquina. Pedir otra
-falla con el motivo escrito en vez de producir algo que no arranca.
+**Each platform can only build its own.** It is not a limitation of the
+script: every installer demands the SDK of its system and its signature,
+and Tauri links against the native libraries of the machine. Asking for
+another one fails with the reason written down instead of producing
+something that does not start.
 
-Los tres a la vez salen de CI — ver [DESKTOP-PUBLISH.md](DESKTOP-PUBLISH.md).
+All three come out of CI — see [DESKTOP-PUBLISH.md](DESKTOP-PUBLISH.md).
 
-La aplicación de escritorio es autónoma: su build no necesita levantar el
-host MCP de desarrollo. El checkout local del host solo se usa para las
-herramientas MCP durante el desarrollo del repositorio.
+The desktop application is self-contained: its build does not need the
+development MCP host to be running. The local checkout of the host is
+only used for the MCP tools while the repository is being developed.

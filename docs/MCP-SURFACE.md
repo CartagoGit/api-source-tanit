@@ -1,124 +1,127 @@
-# Qué es un tool MCP y qué no, en este proyecto
+# What an MCP tool is and what it is not, in this project
 
-> Decisión de `x00001` S4. Vive en `docs/` y no en `proposals/`
-> porque **no es una propuesta**: no hay nada que ejecutar, es el
-> criterio con el que se decide. `lint:proposals` lo dijo antes que
-> yo — exige `<kind><NNNNN>-<slug>.md` para todo lo que viva ahí.
+> Decision from `x00001` S4. It lives in `docs/` and not in `proposals/`
+> because **it is not a proposal**: there is nothing to execute, it is the
+> criterion the decision is made with. `lint:proposals` said it before I
+> did — it requires `<kind><NNNNN>-<slug>.md` for everything that lives
+> there.
 
-La superficie MCP creció por intuición: cuatro tools al principio, luego
-seis, luego diez. Cada uno se añadió porque «hacía falta», y eso funciona
-hasta que alguien se pregunta por qué `watch` no está y `stats` sí.
+The MCP surface grew by intuition: four tools at first, then six, then
+ten. Each one was added because "it was needed", and that works until
+somebody asks why `watch` is missing and `stats` is not.
 
-Este documento fija el criterio para que la respuesta no dependa de quién
-lo mire.
+This document fixes the criterion so that the answer does not depend on
+who is looking.
 
-## El criterio
+## The criterion
 
-Un comando merece ser tool cuando cumple **las tres**:
+A command deserves to be a tool when it meets **all three**:
 
-1. **Su resultado es un dato, no una pantalla.** Un agente tiene que
-   poder actuar sobre lo que devuelve sin leerlo como prosa.
-2. **Termina.** Empieza, hace algo y devuelve. Un proceso que se queda
-   vivo no encaja en un ciclo petición-respuesta.
-3. **Sus efectos son declarables.** Se puede decir de antemano si lee,
-   escribe, sale a la red o lanza procesos, y el host decide con eso si
-   pide confirmación.
+1. **Its result is data, not a screen.** An agent has to be able to act
+   on what it returns without reading it as prose.
+2. **It ends.** It starts, does something and returns. A process that
+   stays alive does not fit in a request-response cycle.
+3. **Its effects are declarable.** You can say up front whether it reads,
+   writes, goes to the network or spawns processes, and the host decides
+   with that whether to ask for confirmation.
 
-## Los diez que sí
+## The ten that qualify
 
-| Tool | Efectos | Dónde escribe | Por qué |
+| Tool | Effects | Where it writes | Why |
 |---|---|---|---|
-| `generate` | `write` | `server` | Es el producto. Devuelve rutas, cifras y avisos. |
-| `init` | `write` | `server` | Escribe una configuración **válida** sin que el agente tenga que inventarse la forma de `ProjectConfig`. |
-| `push` | `network`, `write` | `remote` | Publica en Postman. Devuelve qué se creó o actualizó, con su UID. |
-| `scan` | — | — | Qué ve el discovery, antes de generar nada. La respuesta a «¿por qué no encuentra mis rutas?». |
-| `summary` | — | — | El proyecto ya interpretado, sin escribir. |
-| `check` | — | — | ¿Se ha desincronizado la colección del código? Con las dos listas de deriva. |
-| `list` | — | — | Los endpoints de la colección, en datos. |
-| `stats` | — | — | El tamaño y la forma, para dimensionar sin leerse el JSON. |
-| `validate` | — | — | Si la colección cumple el esquema de Postman. |
-| `test` | `spawn` | — | Ejecuta la suite y devuelve pasos con su resultado. |
+| `generate` | `write` | `server` | It is the product. It returns paths, counts and warnings. |
+| `init` | `write` | `server` | It writes a **valid** configuration without the agent having to invent the shape of `ProjectConfig`. |
+| `push` | `network`, `write` | `remote` | It publishes to Postman. It returns what was created or updated, with its UID. |
+| `scan` | — | — | What the discovery sees, before generating anything. The answer to "why does it not find my routes?". |
+| `summary` | — | — | The project already interpreted, without writing. |
+| `check` | — | — | Has the collection drifted out of sync with the code? With both drift lists. |
+| `list` | — | — | The endpoints of the collection, as data. |
+| `stats` | — | — | The size and the shape, to size it up without reading the JSON. |
+| `validate` | — | — | Whether the collection satisfies the Postman schema. |
+| `test` | `spawn` | — | It runs the suite and returns the steps with their result. |
 
-La columna **Dónde escribe** no es adorno: es el `writeRoot` que el
-host lee al arrancar. Un tool que declara `write` y no dice dónde
-escribe **hace que el servidor MCP no arranque** — el editor muestra
-«the server stopped while handling this request» y el motivo queda
-escondido en el stderr del servidor. Lo comprueba
-`bun run lint:mcp-surface` antes de que llegue ahí.
+The **Where it writes** column is not decoration: it is the `writeRoot`
+the host reads on boot. A tool that declares `write` and does not say
+where it writes **makes the MCP server fail to boot** — the editor shows
+"the server stopped while handling this request" and the reason is buried
+in the server's stderr. `bun run lint:mcp-surface` checks it before it
+gets that far.
 
-`generate` e `init` escriben en el proyecto que documentan: la raíz
-del propio servidor, salvo que quien llame nombre otro. `push` no
-escribe nada aquí: la colección aterriza en el workspace de Postman.
-El detalle y el porqué de cada uno viven en
+`generate` and `init` write into the project they document: the server's
+own root, unless the caller names another one. `push` writes nothing
+here: the collection lands in the Postman workspace. The detail and the
+why of each one live in
 [`docs/delendai/AGENT-BOOTSTRAP.md`](delendai/AGENT-BOOTSTRAP.md#321-effects-and-write-root--the-registration-contract).
 
-## Los que no, y por qué
+## The ones that do not, and why
 
-### `watch` — no termina
+### `watch` — it does not end
 
-Se queda vivo vigilando el árbol. Un tool que no devuelve no encaja en
-petición-respuesta: el host se quedaría esperando, y el agente no tiene
-forma de recibir «ha cambiado un fichero» tres minutos después.
+It stays alive watching the tree. A tool that never returns does not fit
+request-response: the host would keep waiting, and the agent has no way
+to receive "a file changed" three minutes later.
 
-Además ya mordió por otro lado: lanzado desde `/tmp` recorrió el
-directorio, encontró un proyecto suelto entre los temporales y generó su
-colección. Eso, disparado por un agente sobre una raíz mal resuelta, es
-un proceso vigilando el disco de alguien sin que nadie lo haya pedido.
+It has already bitten from the other side too: launched from `/tmp` it
+walked the directory, found a stray project among the temporaries and
+generated its collection. That, fired by an agent over a badly resolved
+root, is a process watching somebody's disk without anybody having asked
+for it.
 
-**Alternativa para un agente:** invocar `check` cuando quiera saber si
-hay deriva. Es la misma pregunta, contestada cuando se hace.
+**Alternative for an agent:** call `check` whenever it wants to know
+whether there is drift. It is the same question, answered when it is
+asked.
 
-### `open` — su resultado es una ventana
+### `open` — its result is a window
 
-Abre Postman en el navegador. No devuelve datos: el resultado es que
-aparece una aplicación en la pantalla de alguien. Un agente que lo
-invocara no podría comprobar si funcionó, y quien esté delante recibiría
-una ventana que no ha pedido.
+It opens Postman in the browser. It returns no data: the result is an
+application appearing on somebody's screen. An agent that called it
+could not check whether it worked, and whoever is in front would receive a
+window they did not ask for.
 
-**Alternativa:** `generate` ya devuelve `collectionPath`. Enseñar la ruta
-es información; abrir una ventana es una interrupción.
+**Alternative:** `generate` already returns `collectionPath`. Showing the
+path is information; opening a window is an interruption.
 
-### El asistente interactivo — pregunta
+### The interactive assistant — it asks
 
-Vive en `packages/ui/interactive.script.ts` y funciona a base de
-preguntas encadenadas. Un tool MCP no tiene con quién dialogar.
+It lives in `packages/ui/interactive.script.ts` and works through
+chained questions. An MCP tool has nobody to talk to.
 
-**Alternativa:** los tools que ya existen. El asistente es un envoltorio
-sobre ellos para quien está en una terminal.
+**Alternative:** the tools that already exist. The assistant is a wrapper
+around them for whoever is in a terminal.
 
-### La interfaz web (`ui`) — levanta un servidor
+### The web interface (`ui`) — it brings up a server
 
-Mismo caso que `watch`: abre un puerto y se queda. Y encima con una
-página que espera un navegador delante.
+Same case as `watch`: it opens a port and stays. And on top of that with
+a page that expects a browser in front of it.
 
-## Qué hacer al añadir un comando
+## What to do when adding a command
 
-Pasarlo por las tres condiciones. Si las cumple, tiene tool y el gate
-`lint:mcp-surface` exige que declare `inputSchema` y `outputSchema`. Si
-no las cumple, **este documento gana una fila** explicando cuál falla y
-qué se ofrece en su lugar.
+Run it through the three conditions. If it meets them, it gets a tool and
+the `lint:mcp-surface` gate requires it to declare `inputSchema` and
+`outputSchema`. If it does not meet them, **this document gains a row**
+explaining which one fails and what is offered instead.
 
-Lo que no vale es dejarlo sin decidir: un comando sin tool y sin
-explicación es indistinguible de un olvido, y eso es justo lo que pasaba
-con `check`, que llevaba desde el principio en el CLI sin que nadie
-supiera por qué no estaba expuesto.
+What does not work is leaving it undecided: a command with no tool and no
+explanation is indistinguishable from an oversight, and that is exactly
+what was happening with `check`, which had been in the CLI from the start
+with nobody knowing why it was not exposed.
 
 ## `agent-orchestrator` (c00004)
 
-Este proyecto declara el plugin `agent-orchestrator` con un set mínimo
-de opciones para que `delendai_agent-orchestrator_dispatch` pueda correr
-sobre `FakeDispatchPort` (idempotente para tests/fixtures). La sección
-sirve para que el equipo sepa **qué** se está inyectando y **por qué**
-el fallback está bien mientras no exista un port real.
+This project declares the `agent-orchestrator` plugin with a minimal set
+of options so that `delendai_agent-orchestrator_dispatch` can run over
+`FakeDispatchPort` (idempotent for tests/fixtures). The section is there
+so the team knows **what** is being injected and **why** the fallback is
+fine while no real port exists.
 
-> **c00004 (chore)**: con `allowFakeDispatchPort: true` en
-> `delendai.config.json#plugins["agent-orchestrator"].options`, el
-> dispatch corre con el `FakeDispatchPort` (idempotente para
-> tests/fixtures). Hasta que `@delendai/core` publique un
-> `BoundedAgentPort` real, este es el fallback soportado.
+> **c00004 (chore)**: with `allowFakeDispatchPort: true` in
+> `delendai.config.json#plugins["agent-orchestrator"].options`, the
+> dispatch runs with the `FakeDispatchPort` (idempotent for
+> tests/fixtures). Until `@delendai/core` publishes a real
+> `BoundedAgentPort`, this is the supported fallback.
 
-La forma final del descriptor de port vive en `portFactory.kind` y se
-queda declarada aunque hoy se ignore: cuando el sibling repo
-`delendai` publique `BoundedAgentPort`, el host resolverá el descriptor
-por `kind: "in-process-subagent"` y este cambio en config será
-suficiente — sin tener que volver a tocar `delendai.config.json`.
+The final shape of the port descriptor lives in `portFactory.kind` and
+stays declared even though it is ignored today: when the sibling repo
+`delendai` publishes `BoundedAgentPort`, the host will resolve the
+descriptor by `kind: "in-process-subagent"` and this config change will
+be enough — without having to touch `delendai.config.json` again.

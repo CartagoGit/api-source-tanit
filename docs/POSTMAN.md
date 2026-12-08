@@ -1,167 +1,170 @@
-# Importar en Postman
+# Importing into Postman
 
-De los ficheros generados a la primera respuesta 200. Cinco minutos, sin
-saber nada de Postman.
+From the generated files to the first 200 response. Five minutes, without
+knowing anything about Postman.
 
-Si aún no has generado nada: [INSTALL.md](INSTALL.md). Si prefieres no
-abrir una terminal: [UI.md](UI.md), la interfaz gráfica.
+If you have not generated anything yet: [INSTALL.md](INSTALL.md). If you
+prefer not to open a terminal: [UI.md](UI.md), the graphical interface.
 
 ---
 
-## Lo que vas a importar
+## What you are going to import
 
-`generate` deja esto en `tanit/`:
+`generate` leaves this in `tanit/`:
 
 ```
 tanit/
-├── mi-api.postman_collection.json          ← LA COLECCIÓN (los endpoints)
-├── mi-api.local.postman_environment.json   ← ENVIRONMENT (baseUrl, credenciales, token)
-├── mi-api.dev.postman_environment.json
-├── mi-api.staging.postman_environment.json
-└── mi-api.produccion.postman_environment.json
+├── my-api.postman_collection.json          ← THE COLLECTION (the endpoints)
+├── my-api.local.postman_environment.json   ← ENVIRONMENT (baseUrl, credentials, token)
+├── my-api.dev.postman_environment.json
+├── my-api.staging.postman_environment.json
+└── my-api.produccion.postman_environment.json
 ```
 
-Son dos cosas distintas y **necesitas las dos**:
+They are two different things and **you need both**:
 
-| | Qué es | Qué lleva |
+| | What it is | What it carries |
 |---|---|---|
-| **Colección** | Los endpoints | Carpetas, requests, bodies, headers |
-| **Environment** | Dónde y con qué credenciales | `baseUrl`, `authUsername`, `authPassword`, `token` |
+| **Collection** | The endpoints | Folders, requests, bodies, headers |
+| **Environment** | Where and with which credentials | `baseUrl`, `authUsername`, `authPassword`, `token` |
 
-La colección usa `{{baseUrl}}` y `{{token}}`. Sin el environment activo
-esas variables no valen nada y **todas las requests fallan**. Es el error
-número uno.
+The collection uses `{{baseUrl}}` and `{{token}}`. Without the active
+environment those variables are worth nothing and **every request fails**.
+It is the number one mistake.
 
 ---
 
-## Qué formato elegir, y qué pasa con cada uno en Postman
+## Which format to choose, and what happens with each one in Postman
 
-El generador produce seis formatos. **No todos son para Postman**, y la
-propia interfaz los distingue para no vender gato por liebre:
+The generator produces six formats. **Not all of them are for Postman**,
+and the interface itself distinguishes them so it does not sell one thing
+as another:
 
-| Formato | Lo importa Postman | Cómo |
+| Format | Does Postman import it | How |
 |---|---|---|
-| `postman` | **Sí** | El camino principal: v2.1 nativa |
-| `openapi` | **Sí, probablemente** | *Import* → fichero. Ver la nota 3.1 |
-| `insomnia` | Sí | *Import* → fichero (export v4 de Insomnia) |
-| `har` | Sí | *Import* → pestaña *Raw text* y pegar el JSON |
-| `curl` | Sí | *Import* → pestaña *Raw text*, una línea por request |
-| `bruno` | **No** | Es el formato nativo de [Bruno](https://www.usebruno.com/) |
+| `postman` | **Yes** | The main path: native v2.1 |
+| `openapi` | **Yes, probably** | *Import* → file. See note 3.1 |
+| `insomnia` | Yes | *Import* → file (Insomnia v4 export) |
+| `har` | Yes | *Import* → *Raw text* tab and paste the JSON |
+| `curl` | Yes | *Import* → *Raw text* tab, one line per request |
+| `bruno` | **No** | It is the native format of [Bruno](https://www.usebruno.com/) |
 
-`bruno` no es un fallo: es el formato de otra aplicación, y se genera
-para quien usa las dos. La interfaz lo marca junto a su casilla.
+`bruno` is not a failure: it is the format of another application, and it
+is generated for whoever uses both. The interface marks it next to its
+checkbox.
 
-### La nota del OpenAPI 3.1
+### The OpenAPI 3.1 note
 
-Emitimos `openapi: 3.1.0`. Lo comprobado, no lo supuesto: el documento
-parsea y valida sin errores con `@apidevtools/swagger-parser` —el parser
-que usa el importador de Postman—, y el mismo documento validado como
-`3.0.3` también pasa. El importador oficial de Postman ha sido
-irregular con 3.1 según la versión: si la tuya no lo trae, el síntoma es
-que el import del `openapi` no produce nada *en Postman* — no que falle
-la generación —. En ese caso: usa la colección nativa (`postman`), que
-no depende del importador, o convierte la especificación a 3.0.
+We emit `openapi: 3.1.0`. Checked, not assumed: the document parses and
+validates without errors with `@apidevtools/swagger-parser` — the parser
+Postman's importer uses — and the same document validated as `3.0.3`
+also passes. Postman's official importer has been irregular with 3.1
+depending on the version: if yours does not bring it, the symptom is
+that the import of the `openapi` produces nothing *in Postman* — not that
+the generation fails. In that case: use the native collection
+(`postman`), which does not depend on the importer, or convert the
+specification to 3.0.
 
 ---
 
-## Paso 1 — Importar
+## Step 1 — Import
 
-1. Abre Postman.
-2. Botón **Import**, arriba a la izquierda, junto a *New*.
-3. **Arrastra los dos ficheros a la vez**: el `.postman_collection.json`
-   y el environment que vayas a usar (normalmente `.local.`).
-   O pulsa **Choose files** y selecciónalos.
-4. Postman muestra lo que va a importar: una *Collection* y un
-   *Environment*. Pulsa **Import**.
+1. Open Postman.
+2. **Import** button, at the top left, next to *New*.
+3. **Drag the two files at once**: the `.postman_collection.json` and the
+   environment you are going to use (usually `.local.`).
+   Or press **Choose files** and select them.
+4. Postman shows what it is going to import: a *Collection* and an
+   *Environment*. Press **Import**.
 
 ```
 ┌─────────────────────────────────────────────┐
 │  Import                                     │
 │  ┌───────────────────────────────────────┐  │
 │  │                                       │  │
-│  │     Arrastra aquí los ficheros        │  │
-│  │              — o —                    │  │
+│  │     Drag the files here               │  │
+│  │              — or —                    │  │
 │  │          [ Choose files ]             │  │
 │  │                                       │  │
 │  └───────────────────────────────────────┘  │
 │                                             │
-│  ✓ mi-api.postman_collection.json           │
+│  ✓ my-api.postman_collection.json           │
 │      Collection · 24 requests               │
-│  ✓ mi-api.local.postman_environment.json    │
+│  ✓ my-api.local.postman_environment.json    │
 │      Environment · 5 variables              │
 │                                             │
 │                        [ Cancel ] [ Import ]│
 └─────────────────────────────────────────────┘
 ```
 
-La colección aparece en la barra lateral izquierda, pestaña
-**Collections**.
+The collection shows up in the left sidebar, under the **Collections**
+tab.
 
 ---
 
-## Paso 2 — Activar el environment
+## Step 2 — Activate the environment
 
-**Este es el paso que todo el mundo se salta.** Importar el environment
-no lo activa.
+**This is the step everybody skips.** Importing the environment does not
+activate it.
 
-Arriba a la derecha hay un desplegable que pone **No Environment**.
-Ábrelo y elige el tuyo (`mi-api.local`).
+At the top right there is a dropdown that says **No Environment**.
+Open it and pick yours (`my-api.local`).
 
 ```
                                     ┌──────────────────────┐
-                    ┌───────────────┤  No Environment    ▾ │  ← pulsa aquí
+                    ┌───────────────┤  No Environment    ▾ │  ← press here
                     │               └──────────────────────┘
                     ▼
         ┌────────────────────────┐
-        │ ✓ mi-api.local         │  ← y elige este
-        │   mi-api.dev           │
-        │   mi-api.staging       │
-        │   mi-api.produccion    │
+        │ ✓ my-api.local         │  ← and pick this one
+        │   my-api.dev           │
+        │   my-api.staging       │
+        │   my-api.produccion    │
         └────────────────────────┘
 ```
 
-Para saber si está bien: abre cualquier request y pasa el ratón por
-encima de `{{baseUrl}}` en la URL. Debe salir un tooltip con el valor
-resuelto.
+To know whether it is right: open any request and hover over `{{baseUrl}}`
+in the URL. A tooltip with the resolved value should come out.
 
-- **Naranja** con valor → correcto.
-- **Rojo** → el environment no está activo, o esa variable no existe.
+- **Orange** with a value → correct.
+- **Red** → the environment is not active, or that variable does not
+  exist.
 
 ---
 
-## Paso 3 — Autenticarte
+## Step 3 — Authenticate
 
-Si tu API tiene login, la colección ya trae el flujo montado. **No hay
-que copiar ningún token.**
+If your API has a login, the collection already ships with the flow
+assembled. **You do not have to copy any token.**
 
-### 3.1 Pon tus credenciales
+### 3.1 Put your credentials in
 
-Con el environment activo, pulsa el icono del **ojo** (👁) junto al
-selector, y luego **Edit**. O ve a **Environments** en la barra lateral.
+With the environment active, press the **eye** icon (👁) next to the
+selector, and then **Edit**. Or go to **Environments** in the sidebar.
 
-Verás:
+You will see:
 
-| Variable | Type | Valor |
+| Variable | Type | Value |
 |---|---|---|
 | `baseUrl` | default | `http://localhost:8000/api` |
-| `authUsername` | **secret** | *(vacío)* |
-| `authPassword` | **secret** | *(vacío)* |
-| `token` | **secret** | *(vacío)* |
+| `authUsername` | **secret** | *(empty)* |
+| `authPassword` | **secret** | *(empty)* |
+| `token` | **secret** | *(empty)* |
 
-Rellena `authUsername` y `authPassword` con un usuario real de tu API.
-Deja `token` vacío: se rellena solo.
+Fill `authUsername` and `authPassword` with a real user of your API.
+Leave `token` empty: it fills itself in.
 
-> Van marcadas como **secret**, así que Postman no las incluye al
-> exportar ni al compartir el environment.
+> They are marked as **secret**, so Postman does not include them when
+> exporting or sharing the environment.
 
-Guarda con **Ctrl+S** (o **Cmd+S**).
+Save with **Ctrl+S** (or **Cmd+S**).
 
-### 3.2 Lanza el Login
+### 3.2 Run the Login
 
-Abre la carpeta **Auth** — es la primera de la colección, a propósito —
-y lanza la request **Login** con **Send**.
+Open the **Auth** folder — it is the first one in the collection, on
+purpose — and run the **Login** request with **Send**.
 
-Su body ya apunta a tus variables:
+Its body already points at your variables:
 
 ```json
 {
@@ -170,115 +173,114 @@ Su body ya apunta a tus variables:
 }
 ```
 
-### 3.3 Comprueba que el token se guardó
+### 3.3 Check that the token was stored
 
-En el panel de respuesta, pestaña **Test Results**: debe salir en verde
+In the response panel, **Test Results** tab: it should come out in green
 
 ```
-PASS   Login devuelve un token
+PASS   Login returns a token
 ```
 
-Vuelve al environment: `token` ya tiene valor.
+Go back to the environment: `token` already has a value.
 
-**A partir de aquí no tienes que volver a hacer nada.** Todos los demás
-endpoints heredan `Authorization: Bearer {{token}}` de la colección.
+**From here on you do not have to do anything else.** Every other
+endpoint inherits `Authorization: Bearer {{token}}` from the collection.
 
-El token se guarda en el **environment**, no en variables de colección,
-así que **sigue ahí cuando cierres y vuelvas a abrir Postman**.
+The token is stored in the **environment**, not in collection variables,
+so **it is still there when you close and reopen Postman**.
 
-Si tu API tiene endpoint de *refresh*, también captura el token nuevo. Si
-tiene *logout*, lo limpia al ejecutarlo.
+If your API has a *refresh* endpoint, it also captures the new token. If
+it has *logout*, it clears it when it runs.
 
 ---
 
-## Paso 4 — Lanzar cualquier endpoint
+## Step 4 — Run any endpoint
 
-Abre una carpeta, elige una request, **Send**.
+Open a folder, pick a request, **Send**.
 
-Los endpoints con parámetros en la ruta usan variables (`{{id}}`), que
-vienen con un valor de ejemplo. Cámbialo en el environment, o directamente
-en la URL de esa request.
+The endpoints with parameters in the route use variables (`{{id}}`), which
+come with an example value. Change it in the environment, or directly in
+the URL of that request.
 
-Los `POST` y `PUT` traen un body de ejemplo derivado de las reglas de
-validación reales de tu código, con los tipos y formatos correctos.
-Edítalo antes de enviar.
+The `POST` and `PUT` ones come with an example body derived from the
+real validation rules of your code, with the right types and formats.
+Edit it before sending.
 
 ---
 
-## Regenerar sin duplicar
+## Regenerating without duplicating
 
-Cuando cambies endpoints en tu API:
+When you change endpoints in your API:
 
 ```bash
 apisrc generate
 ```
 
-Y vuelve a importar el `.postman_collection.json`. Postman detecta que ya
-tiene esa colección —por su id, que es estable— y **la actualiza en
-lugar de crear otra**.
+And import the `.postman_collection.json` again. Postman detects that it
+already has that collection — by its id, which is stable — and **updates
+it instead of creating another one**.
 
-> Si vienes de una versión anterior a esta corrección, puede que tengas
-> varias copias de la misma colección. Bórralas todas menos una, o
-> bórralas todas y vuelve a importar: desde ahora ya no se duplican.
+> If you come from a version before this fix, you may have several
+> copies of the same collection. Delete them all but one, or delete them
+> all and import again: from now on they are not duplicated.
 
-Lo que **no** se pierde al reimportar: los valores de tu environment. Van
-en otro fichero, y si no lo reimportas no se toca.
+What is **not** lost on reimport: the values of your environment. They
+live in another file, and if you do not reimport it, it is not touched.
 
 ---
 
-## Cuando algo falla
+## When something fails
 
-### `{{baseUrl}}` en rojo, o la URL sale literal
+### `{{baseUrl}}` in red, or the URL comes out literal
 
-El environment no está activo. [Paso 2](#paso-2--activar-el-environment).
+The environment is not active. [Step 2](#step-2--activate-the-environment).
 
 ### `Could not send request` / `ECONNREFUSED`
 
-Postman llegó a `{{baseUrl}}` pero no hay nadie escuchando. Comprueba que
-tu API está levantada y que el `baseUrl` del environment apunta al puerto
-correcto.
+Postman reached `{{baseUrl}}` but nobody is listening. Check that your
+API is up and that the environment's `baseUrl` points at the right port.
 
-### 401 en todo, incluso después del login
+### 401 everywhere, even after the login
 
-Por orden:
+In order:
 
-1. ¿El **Login** dio 200? Si dio 401, las credenciales del environment
-   son incorrectas.
-2. ¿La pestaña **Test Results** del login está en verde? Si sale
-   `No se encontró el token en la respuesta`, tu API lo devuelve en un
-   camino que no está entre los que se prueban. El mensaje de error lista
-   cuáles se intentaron; declara el tuyo con `tokenResponsePath` en el
-   config y regenera.
-3. ¿La variable `token` del environment tiene valor?
-4. ¿Tu API espera `Bearer`, o un esquema distinto? La colección usa
-   Bearer. Si usas otro, cámbialo en la pestaña **Authorization** de la
-   colección (se hereda en todas las requests).
+1. Did the **Login** return 200? If it returned 401, the environment
+   credentials are wrong.
+2. Is the login's **Test Results** tab green? If it says
+   `Token not found in the response`, your API returns it in a
+   path that is not among the ones that are tried. The error message
+   lists which ones were attempted; declare yours with `tokenResponsePath`
+   in the config and regenerate.
+3. Does the environment's `token` variable have a value?
+4. Does your API expect `Bearer`, or a different scheme? The collection
+   uses Bearer. If you use another one, change it in the collection's
+   **Authorization** tab (it is inherited by every request).
 
-### 404 en endpoints que sí existen
+### 404 on endpoints that do exist
 
-Casi siempre es el prefijo. Mira la URL completa que Postman envía
-(pestaña **Console**, abajo a la izquierda) y compárala con la real. Si
-sobra o falta un `/api`, ajusta el `baseUrl` del environment.
+Almost always it is the prefix. Look at the full URL Postman sends
+(**Console** tab, bottom left) and compare it with the real one. If
+there is an extra or a missing `/api`, adjust the environment's `baseUrl`.
 
-### Faltan endpoints en la colección
+### Endpoints are missing in the collection
 
-No es un problema de Postman sino del escaneo. Ver
-[FRAMEWORKS.md](FRAMEWORKS.md) y la sección de problemas de
-[INSTALL.md](INSTALL.md#problemas-frecuentes).
+It is not a Postman problem but a scanning one. See
+[FRAMEWORKS.md](FRAMEWORKS.md) and the problems section of
+[INSTALL.md](INSTALL.md#common-problems).
 
-### Quiero apuntar a producción
+### I want to point at production
 
-Importa `mi-api.produccion.postman_environment.json` y cámbialo en el
-selector. La colección es la misma; solo cambia `baseUrl` y las
-credenciales.
+Import `mi-api.produccion.postman_environment.json` and change it in the
+selector. The collection is the same; only `baseUrl` and the credentials
+change.
 
 ---
 
-## Trabajar en equipo
+## Working as a team
 
-- **Comparte la colección**, no el environment. El environment lleva
-  credenciales.
-- Cada persona importa el environment una vez y pone las suyas.
-- Si versionáis el `.postman_collection.json` en el repo, los cambios de
-  endpoints se ven en los diffs del PR. Su id es estable, así que el
-  diff solo muestra lo que ha cambiado de verdad.
+- **Share the collection**, not the environment. The environment carries
+  credentials.
+- Each person imports the environment once and puts their own values in.
+- If you version the `.postman_collection.json` in the repo, the endpoint
+  changes show up in the PR diffs. Its id is stable, so the diff only
+  shows what really changed.
