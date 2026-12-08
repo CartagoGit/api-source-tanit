@@ -6,6 +6,7 @@ import type {
   ClientProjectCandidates,
   ClientProjectRole,
   IClientAlias,
+  IClientAnalysisResult,
   IClientBackendOperation,
   IClientConsumptionResult,
   IClientLinkedCall,
@@ -17,6 +18,11 @@ import type {
   IClientProjectLinksReport,
   ISelectedClientBackend,
 } from "../../contracts/interfaces/core/client-consumption.interface.js";
+import type {
+  IProjectSourceOptions,
+  IResolvedProjectSource,
+  ProjectSourceInput,
+} from "../../contracts/interfaces/core/project-source.interface.js";
 import type { IGenerationResult } from "../../contracts/interfaces/core/discovery.interface.js";
 import type { IDiscoveryOrchestrator, ParsedRoute } from "../../contracts/interfaces/core/scanner.interface.js";
 import type { IProjectSnapshot } from "../../contracts/interfaces/core/session.interface.js";
@@ -29,11 +35,34 @@ import { generateCollections } from "./generation.pipeline.js";
 import { legacyServiceIds } from "./group-by-service.helper.js";
 import { detectMonorepo } from "./monorepo-detector.helper.js";
 import { inspectProjectTechnologies } from "./project-technology.service.js";
+import { resolveProjectSource } from "../sources/project-source.service.js";
 
 interface IClientProjects {
-  readonly projectRoot: string;
-  readonly backendRoot?: string;
+  /** The frontend: a local folder, or a descriptor of a local or remote source. */
+  readonly projectRoot: ProjectSourceInput;
+  /** The backend to compare with: a local folder, or a source descriptor. */
+  readonly backendRoot?: ProjectSourceInput;
   readonly aliases?: readonly IClientAlias[];
+}
+
+/**
+ * Resuelve la fuente de un papel y falla con un mensaje que lo dice.
+ *
+ * El mensaje lleva el papel —"Frontend", "Backend"— porque quien lo
+ * lee tiene dos proyectos en la mesa y necesita saber cuál de los
+ * dos no está.
+ */
+async function resolveRoleSource(
+  input: ProjectSourceInput,
+  role: "Frontend" | "Backend",
+  options: IProjectSourceOptions,
+): Promise<IResolvedProjectSource> {
+  const result = await resolveProjectSource(input, options);
+  if (result.ok) return result.source;
+  if (result.error.code === "SOURCE_UNAVAILABLE") {
+    throw new Error(`${role} directory unavailable: ${result.error.path ?? input}`);
+  }
+  throw new Error(`${role} source unavailable: ${result.error.reason} ${result.error.nextAction}`);
 }
 
 async function requireDirectory(path: string, role: "Frontend" | "Backend"): Promise<void> {
@@ -164,20 +193,38 @@ export async function inspectClientProjectCandidates(
   return { role, root, services, technologyInventory: await inspectProjectTechnologies(root, paths) };
 }
 
-/** Reads client call sites and optionally compares them with a backend catalog in memory. */
+/**
+ * Reads client call sites and optionally compares them with a backend catalog in memory.
+ *
+ * The frontend and the backend are named **independently**, and each
+ * one can be a local folder or a remote repository: that is what makes
+ * a monorepo, a mixed setup and several projects comparable. The scan
+ * itself is the one that has always been here —same detectors, same
+ * results— and the provenance says where each side was read from.
+ */
 export async function analyzeClientProjects(
   { projectRoot, backendRoot, aliases }: IClientProjects,
   orchestrator: IDiscoveryOrchestrator,
-): Promise<IClientConsumptionResult> {
-  await requireDirectory(projectRoot, "Frontend");
-  if (backendRoot !== undefined) await requireDirectory(backendRoot, "Backend");
+  options: IProjectSourceOptions = {},
+): Promise<IClientAnalysisResult> {
+  const frontend = await resolveRoleSource(projectRoot, "Frontend", options);
+  const backend = backendRoot === undefined
+    ? undefined
+    : await resolveRoleSource(backendRoot, "Backend", options);
 
-  const index = await ProjectIndex.open(projectRoot);
+  const index = await ProjectIndex.open(frontend.root);
   try {
-    const backend = backendRoot === undefined
+    const operations = backend === undefined
       ? undefined
-      : (await readBackendServices(backendRoot, orchestrator)).flatMap(readServiceOperations);
-    return await scanClientConsumption(index, { aliases, backend });
+      : (await readBackendServices(backend.root, orchestrator)).flatMap(readServiceOperations);
+    const result = await scanClientConsumption(index, { aliases, backend: operations });
+    return {
+      ...result,
+      provenance: {
+        frontend: frontend.provenance,
+        ...(backend === undefined ? {} : { backend: backend.provenance }),
+      },
+    };
   } finally {
     index.close();
   }

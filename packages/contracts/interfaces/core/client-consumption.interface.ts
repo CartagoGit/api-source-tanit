@@ -2,6 +2,7 @@ import type { ClientUnresolvedReason } from "../../constants/core/project-techno
 import type { ClientHttpMechanism, ProjectTechnologyInventory } from "../../constants/core/project-technology.constant.js";
 import type { ILocation } from "../language-ir/location.interface.js";
 import type { EndpointSpec } from "./endpoint-legacy.interface.js";
+import type { IProjectSourceProvenance } from "./project-source.interface.js";
 
 export interface IClientAlias {
   /** Identifier or member expression such as "http" or "this.http". */
@@ -205,4 +206,30 @@ export interface IClientConsumptionResult {
   };
   /** Includes operations with no unique match, including possible matches in ambiguous calls. */
   readonly operationsWithoutConfirmedConsumer?: readonly IClientBackendOperation[];
+}
+
+/**
+ * Where the analysed projects came from.
+ *
+ * The frontend and the backend are named independently, so each one
+ * carries its own provenance: a local folder says which one, and a
+ * remote repository says which URL, which branch and —the one that
+ * makes the result reproducible— which commit was read.
+ */
+export interface IClientAnalysisProvenance {
+  /** Where the frontend was read from. */
+  readonly frontend: IProjectSourceProvenance;
+  /** Where the backend was read from, when one was compared. */
+  readonly backend?: IProjectSourceProvenance;
+}
+
+/**
+ * The result of the canonical client analysis, with its provenance.
+ *
+ * The scan on its own knows nothing about where the code came from;
+ * the analysis does, and that is what travels with the result.
+ */
+export interface IClientAnalysisResult extends IClientConsumptionResult {
+  /** Where each analysed project was read from. */
+  readonly provenance: IClientAnalysisProvenance;
 }
