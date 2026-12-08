@@ -42,6 +42,7 @@ Auditoria del 2026-12-08 sobre el repo recien released. Lo que salio, medido: do
 - acceptance:
   - "tests/scripts-gates/lint-dead-components.spec.ts: el gate de componentes muertos lista los componentes que ninguna plantilla usa y falla si queda alguno."
   - "tests/scripts-gates/lint-dead-components.spec.ts: un componente que una plantilla usa no aparece en la lista, aunque se llame igual que otro huerfano."
+- ledger: {"activeMs":637000,"agent":"minimax-m3","at":"2026-12-08T13:24:43.471Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3/implement/r-88e88ddf-S1-g1/la-limpieza-que-pidio-el-ciclo-codigo-muerto","wallMs":23351471}
 
 ### S2 — S2
 - **Status**: pending
