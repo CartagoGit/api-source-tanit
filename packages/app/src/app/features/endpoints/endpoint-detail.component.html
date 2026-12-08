@@ -1,6 +1,13 @@
 @if (endpoint(); as item) {
-  <aside class="detail" [style.width.px]="width()" [attr.aria-label]="i18n.translate('endpoint.title')">
-    <div class="resize-handle" (pointerdown)="startResize($event)" [attr.aria-label]="i18n.translate('endpoint.resize')"></div>
+  <aside class="detail" [class.stacked]="stacked()" [style.width.px]="stacked() ? null : width()" [attr.aria-label]="i18n.translate('endpoint.title')">
+    @if (!stacked()) {
+    <div class="resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+      [attr.aria-label]="i18n.translate('endpoint.resize')"
+      [attr.aria-valuenow]="width()" [attr.aria-valuemin]="minimumWidth" [attr.aria-valuemax]="maximumWidth"
+      (pointerdown)="startResize($event)" (pointermove)="onPointerMove($event)" (pointerup)="onPointerUp($event)"
+      (pointercancel)="onPointerCancel($event)" (lostpointercapture)="onLostPointerCapture($event)"
+      (keydown)="resizeWithKeyboard($event)"></div>
+    }
     <header>
       <div class="tanit-page-header">
         <tanit-badge [attr.data-method]="item.method">{{ item.method }}</tanit-badge>
