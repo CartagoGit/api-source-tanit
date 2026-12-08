@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { writeJsonAtomic } from "../helpers/atomic-write.helper.js";
+import { reportScanWarning } from "../helpers/scan-context.helper.js";
 import { projectHistoryDirectory, historyPath } from "./history-paths.helper.js";
 import { isHistoryEntry, readLegacyHistory } from "./legacy-history.helper.js";
 import type { IHistoryEntry } from "../../contracts/interfaces/cli/history.interface.js";
@@ -22,11 +23,23 @@ export async function storedHistoryRuns(directory: string, projectRoot?: string)
   const entries: Array<{ id: string; entry: IHistoryEntry; legacy: boolean }> = [];
   for (const folder of folders) for (const name of await names(folder)) {
     if (!/^run-[a-f0-9]+\.json$/.test(name)) continue;
+    const path = join(folder, name);
     try {
-      const document = JSON.parse(await readFile(join(folder, name), "utf8")) as { version?: number; entry?: unknown; legacy?: boolean };
+      const document = JSON.parse(await readFile(path, "utf8")) as { version?: number; entry?: unknown; legacy?: boolean };
       if (document.version === 2 && isHistoryEntry(document.entry)) entries.push({ id: name.slice(0, -5), entry: document.entry, legacy: document.legacy === true });
     } catch (error) {
-      if ((error as { code?: string }).code !== "ENOENT" && !(error instanceof SyntaxError)) throw error;
+      // A damaged revision used to vanish without a word: the `SyntaxError`
+      // was swallowed, and a silent skip reads as "there never was a
+      // revision here". The recovery stays (the healthy history is still
+      // read) and the damage is **said**, through the same channel the
+      // scanners use for what they skipped.
+      if (error instanceof SyntaxError) {
+        reportScanWarning(`Skipped '${path}': its JSON is damaged and it could not be read.`);
+        continue;
+      }
+      // A file that is gone (a race with a cleaner) is not damage: it is
+      // simply not there any more.
+      if ((error as { code?: string }).code !== "ENOENT") throw error;
     }
   }
   return entries;

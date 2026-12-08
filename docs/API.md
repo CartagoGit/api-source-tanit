@@ -3056,11 +3056,15 @@ when it is found: a file can grow between the walk and the read,
 and the incremental paths do not always go through the walk at all
 (audit 2026-12-06, §3.2).
 
-A file over the budget throws, exactly as `readBoundedText` does:
-the caller skips it, the same as it would skip an unreadable one.
-The difference is that here the user is **told**: a silent skip
-reads as "that file declares no endpoints", which is a different
-and wrong statement.
+A file over the budget does **not** throw, the way `readBoundedText`
+does: the file is skipped, the empty text is returned, and a
+warning is reported. The caller carries on, the same as it would
+with an unreadable file, and the difference is that here the user
+is **told**: a silent skip reads as "that file declares no
+endpoints", which is a different and wrong statement.
+
+Every other failure — a missing file, a directory — is propagated
+to the caller unchanged.
 
 ### `packages/core/helpers/read-files.helper.ts`
 

@@ -14,14 +14,14 @@
   </div>
 
   @if (mode() === "workspace") {
-    <tanit-client-links animate.enter="reveal" />
+    <tanit-client-links animate.enter="motion__reveal" />
   } @else {
     <div class="client-usage__roots">
       <section class="tanit-panel client-usage__root" aria-labelledby="client-usage-frontend">
         <h2 class="client-usage__title" id="client-usage-frontend">{{ i18n.translate("clientUsage.frontend") }}</h2>
         @if (frontendRoot(); as path) { <code class="client-usage__code">{{ path }}</code> }
         @else { <p class="client-usage__text">{{ i18n.translate("clientUsage.noFrontend") }}</p> }
-        <div class="workflow-actions">
+        <div class="workflow__actions">
           <button #frontendButton class="tanit-button" type="button" [disabled]="running()"
             [attr.aria-expanded]="picker() === 'frontend'" (click)="picker.set('frontend')">
             {{ i18n.translate("clientUsage.chooseFrontend") }}
@@ -32,7 +32,7 @@
         <h2 class="client-usage__title" id="client-usage-backend">{{ i18n.translate("clientUsage.backend") }}</h2>
         @if (backendRoot(); as path) { <code class="client-usage__code">{{ path }}</code> }
         @else { <p class="client-usage__text">{{ i18n.translate("clientUsage.noBackend") }}</p> }
-        <div class="workflow-actions">
+        <div class="workflow__actions">
           <button #backendButton class="tanit-button" type="button" [disabled]="running()"
             [attr.aria-expanded]="picker() === 'backend'" (click)="picker.set('backend')">
             {{ i18n.translate("clientUsage.chooseBackend") }}
@@ -62,20 +62,20 @@
       </div>
     }
 
-    <div class="workflow-actions">
+    <div class="workflow__actions">
       <button class="tanit-button tanit-button--primary" type="button" [disabled]="frontendRoot() === null || running()"
         (click)="analyze()">{{ i18n.translate("clientUsage.analyze") }}</button>
       @if (running()) { <span role="status">{{ i18n.translate("clientUsage.running") }}</span> }
     </div>
 
     @if (error(); as message) {
-      <p class="workflow-error" role="alert"><strong>{{ i18n.translate("clientUsage.error") }}</strong> {{ message }}</p>
+      <p class="workflow__error" role="alert"><strong>{{ i18n.translate("clientUsage.error") }}</strong> {{ message }}</p>
     }
 
     @if (report(); as result) {
-      <section class="tanit-section client-usage__results" animate.enter="reveal" aria-labelledby="client-usage-results">
+      <section class="tanit-section client-usage__results" animate.enter="motion__reveal" aria-labelledby="client-usage-results">
         <h2 class="client-usage__title" id="client-usage-results">{{ i18n.translate("clientUsage.results") }}</h2>
-        <dl class="workflow-metrics">
+        <dl class="workflow__metrics">
           <div><dt>{{ i18n.translate("clientUsage.resolved") }}</dt><dd>{{ result.counts.resolved }}</dd></div>
           <div><dt>{{ i18n.translate("clientUsage.unresolved") }}</dt><dd>{{ result.counts.unresolved }}</dd></div>
           @if (result.operationsWithoutConfirmedConsumer !== undefined) {
@@ -86,7 +86,7 @@
         </dl>
 
         @if (result.usages.length) {
-          <ul class="tanit-panel workflow-list client-usage__calls">
+          <ul class="tanit-panel workflow__list client-usage__calls">
             @for (usage of result.usages; track $index) {
               <li class="client-usage__row" [attr.data-state]="usageState(usage)">
                 <div class="client-usage__call">
@@ -121,7 +121,7 @@
         @if (result.diagnostics.length) {
           <section class="tanit-panel client-usage__detail" aria-labelledby="client-usage-diagnostics">
             <h3 class="client-usage__subtitle" id="client-usage-diagnostics">{{ i18n.translate("clientUsage.diagnostics") }}</h3>
-            <ul class="workflow-list">
+            <ul class="workflow__list">
               @for (diagnostic of result.diagnostics; track $index) {
                 <li><code>{{ diagnostic.file }}</code><span class="client-usage__note"> · {{ reasonLabel(diagnostic.reason) }}</span></li>
               }
@@ -133,7 +133,7 @@
           @if (operations.length) {
             <section class="tanit-panel client-usage__detail" aria-labelledby="client-usage-unconfirmed">
               <h3 class="client-usage__subtitle" id="client-usage-unconfirmed">{{ i18n.translate("clientUsage.unconfirmedOperations") }}</h3>
-              <ul class="workflow-list">
+              <ul class="workflow__list">
                 @for (operation of operations; track $index) {
                   <li class="client-usage__operation">
                         <tanit-badge [attr.data-method]="operation.method">{{ operation.method }}</tanit-badge>
