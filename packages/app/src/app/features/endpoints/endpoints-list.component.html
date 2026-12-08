@@ -1,0 +1,40 @@
+<section class="tanit-section endpoint">
+  <header class="endpoint__heading">
+    <div>
+      <h1 class="tanit-page-title endpoint__title">{{ i18n.translate("endpoints.title") }}</h1>
+      <p class="endpoint__subtitle">{{ store.total() }} {{ i18n.translate("endpoints.visible") }} · {{ store.indexedTotal() }} {{ i18n.translate("endpoints.indexed") }}</p>
+    </div>
+    <div class="endpoint__actions">
+      <button type="button" class="tanit-button" (click)="refresh()" [disabled]="store.loading()">{{ store.loading() ? i18n.translate("endpoints.loadingShort") : i18n.translate("endpoints.refresh") }}</button>
+      @if (store.selectedId() !== null) {
+        <button type="button" class="tanit-button" (click)="clearSelection()">{{ i18n.translate("endpoints.reset") }}</button>
+      }
+    </div>
+  </header>
+  @if (store.error(); as message) { <p class="endpoint__error" role="alert">{{ message }}</p> }
+  <tanit-endpoint-filters [value]="store.query()" (changed)="apply($event)" />
+  <div class="tanit-panel endpoint__workspace" [class.endpoint__workspace--with-selection]="store.selected() !== null">
+    <div class="endpoint__list-pane">
+      @if (store.loading() && !store.filtered().length) {
+        <p class="endpoint__state" role="status">{{ i18n.translate("endpoints.loading") }}</p>
+      } @else if (!store.filtered().length) {
+        <p class="endpoint__state" role="status">{{ i18n.translate("endpoints.empty") }} {{ store.indexedTotal() }} {{ i18n.translate("endpoints.emptyTail") }}</p>
+      } @else {
+        <tanit-virtual-scroller [items]="store.filtered()" [itemHeight]="rowHeight" [height]="viewportHeight()" [label]="i18n.translate('endpoints.list')" [itemTemplate]="endpointTemplate" [trackBy]="trackBy" />
+      }
+      <ng-template #endpointTemplate let-item>
+        <button class="endpoint__row" type="button" [class.endpoint__row--selected]="item.id === store.selectedId()" [attr.aria-current]="item.id === store.selectedId() ? 'true' : null" (click)="select(item)" [attr.aria-label]="item.method + ' ' + item.path">
+          <tanit-badge class="endpoint__verb" [attr.data-method]="item.method">{{ item.method }}</tanit-badge>
+          <span class="endpoint__path">
+            <strong class="endpoint__path-label">{{ item.path }}</strong>
+            @if (item.description || item.operationId || item.service; as subtitle) { <small class="endpoint__path-note">{{ subtitle }}</small> }
+          </span>
+          @if (item.confidence) { <span class="endpoint__confidence">{{ item.confidence }}</span> }
+        </button>
+      </ng-template>
+    </div>
+    @if (store.selected(); as endpoint) {
+      <tanit-endpoint-detail [endpoint]="endpoint" (closed)="clearSelection()" (transportFilter)="filterTransport($event)" />
+    }
+  </div>
+</section>

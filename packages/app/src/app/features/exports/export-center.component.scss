@@ -1,0 +1,53 @@
+.export-center {
+  max-inline-size: 64rem;
+
+  &__header,
+  &__destination {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  &__title {
+    margin-block-end: var(--space-1);
+    font-size: 1.125rem;
+  }
+
+  &__text {
+    color: var(--color-muted);
+  }
+
+  &__eyebrow {
+    color: var(--color-muted);
+    font-size: .8rem;
+    font-weight: 650;
+    letter-spacing: .06em;
+  }
+
+  &__destination > &__body {
+    min-inline-size: 0;
+  }
+
+  &__code {
+    overflow-wrap: anywhere;
+  }
+
+  &__check {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  &__warning,
+  &__error {
+    color: var(--color-danger);
+  }
+
+  @media (max-width: 640px) {
+    &__header,
+    &__destination {
+      display: grid;
+    }
+  }
+}
