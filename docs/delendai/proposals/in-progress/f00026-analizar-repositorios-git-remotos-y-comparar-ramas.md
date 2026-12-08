@@ -2,10 +2,14 @@
 id: f00026
 title: "Analizar repositorios Git remotos y comparar ramas"
 kind: feat
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-11-30
+last-transition-id: bcd0341b-5ba9-4352-aeab-b6a7ff96fe7f
+last-correlation-id: bcd0341b-5ba9-4352-aeab-b6a7ff96fe7f
+last-transition-from: ready
+last-transition-at: 2026-12-08T06:45:00.633Z
 ---
 
 # f00026 — Analizar repositorios Git remotos y comparar ramas
@@ -36,6 +40,7 @@ El descubrimiento y la comparación de contratos deben funcionar con proyectos a
   - "Resolver una URL Git HTTPS y un nombre literal de rama por refs/heads, usar la rama predeterminada que anuncia el remoto si no se indica otra, y registrar la rama efectiva y el SHA exacto analizado. Cubrir con pruebas un Git remoto de prueba sin depender de un proveedor público."
   - "Preparar el árbol en un directorio gestionado con límites de tiempo y tamaño, cancelación y limpieza. No ejecutar código, hooks, submódulos ni filtros del repositorio. Validar que la ruta opcional de monorepo queda dentro del árbol."
   - "Distinguir URL, rama, red, cancelación y acceso denegado. Admitir repositorios públicos mediante Git estándar y definir una interfaz explícita para credenciales autorizadas de privados sin guardar secretos en URLs, resultados o logs. Mantener el transporte extensible para remotos en los que Git solo se ofrece por SSH. Definir el control de destinos y del acceso a redes privadas para servicios web antes de habilitar URL de usuario en ellos."
+- ledger: {"activeMs":395493,"agent":"minimax-m3","at":"2026-12-08T07:07:04.493Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3/implement/f00026-S1-g1/git-remote-branches","wallMs":9943493}
 
 ### S2 — Usar fuentes remotas en el análisis canónico
 - **Status**: pending

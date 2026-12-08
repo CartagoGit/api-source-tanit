@@ -8,11 +8,9 @@ any change will be detected by `bun run lint:proposals` and rejected.
 | id | kind | path |
 | --- | --- | --- |
 | `d-87a1b406` | `docs` | [`ready/docs/d-87a1b406-documentacion-readme-y-changelog-en-ingles.md`](ready/docs/d-87a1b406-documentacion-readme-y-changelog-en-ingles.md) |
-| `f00026` | `feat` | [`ready/feats/f00026-analizar-repositorios-git-remotos-y-comparar-ramas.md`](ready/feats/f00026-analizar-repositorios-git-remotos-y-comparar-ramas.md) |
 | `r-88e88ddf` | `refactor` | [`ready/refactors/r-88e88ddf-la-limpieza-que-pidio-el-ciclo-codigo-muerto-dependencias-duplicados-y-bugs.md`](ready/refactors/r-88e88ddf-la-limpieza-que-pidio-el-ciclo-codigo-muerto-dependencias-duplicados-y-bugs.md) |
 | `r-b302ec23` | `refactor` | [`ready/refactors/r-b302ec23-scss-con-bem-anidado-el-bloque-una-vez-los-elementos-y-modificadores-colgando.md`](ready/refactors/r-b302ec23-scss-con-bem-anidado-el-bloque-una-vez-los-elementos-y-modificadores-colgando.md) |
 | `x-6356d52e` | `fix` | [`ready/fixes/x-6356d52e-los-bugs-que-encontro-la-auditoria-externa-verificados-en-el-codigo.md`](ready/fixes/x-6356d52e-los-bugs-que-encontro-la-auditoria-externa-verificados-en-el-codigo.md) |
-| `x00138` | `fix` | [`ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md`](ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md) |
 | `x00139` | `fix` | [`ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md`](ready/fixes/x00139-hacer-accesible-y-cancelable-el-redimensionado-del-inspector.md) |
 
 ## Bloqueadas
