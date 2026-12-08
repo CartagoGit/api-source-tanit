@@ -43,6 +43,7 @@ Auditoria externa del 2026-12-08 sobre el repo ya released (0.4.0). Trae seis ha
   - "tests/core/postman-api.spec.ts: una peticion que no responde se cancela sola y devuelve un error de plazo, con su propio codigo."
   - "tests/core/postman-api.spec.ts: el error de plazo se distingue del error de red y del de cancelacion."
   - "tests/core/postman-api.spec.ts: la lectura del cuerpo de la respuesta tambien esta acotada."
+- ledger: {"activeMs":477630,"agent":"minimax-m3.1-flash","at":"2026-12-08T07:46:42.630Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3.1-flash/implement/x-6356d52e-S1-g1/postman-timeout","wallMs":8650630}
 
 ### S2 — S2
 - **Status**: pending
