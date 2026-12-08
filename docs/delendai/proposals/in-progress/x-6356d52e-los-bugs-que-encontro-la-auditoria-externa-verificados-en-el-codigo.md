@@ -63,6 +63,7 @@ Auditoria externa del 2026-12-08 sobre el repo ya released (0.4.0). Trae seis ha
   - "tests/core/openapi-exporter.spec.ts: un array cuyos elementos son de tipo conocido se exporta con ese tipo, no con `string`."
   - "tests/core/openapi-exporter.spec.ts: un array sin evidencia sobre el tipo de sus elementos no declara un tipo inventado."
   - "tests/core/openapi-exporter.spec.ts: el camino que ya sabia el tipo real (el grafo de esquemas) sigue declarandolo."
+- ledger: {"activeMs":618466,"agent":"minimax-m3.1-flash","at":"2026-12-08T08:27:20.466Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3.1-flash/implement/x-6356d52e-S3-g1/openapi-array-items","wallMs":8238466}
 
 ### S4 — S4
 - **Status**: pending
