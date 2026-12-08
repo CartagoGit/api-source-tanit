@@ -7,7 +7,6 @@ any change will be detected by `bun run lint:proposals` and rejected.
 
 | id | kind | path |
 | --- | --- | --- |
-| `d-87a1b406` | `docs` | [`ready/docs/d-87a1b406-documentacion-readme-y-changelog-en-ingles.md`](ready/docs/d-87a1b406-documentacion-readme-y-changelog-en-ingles.md) |
 
 ## Bloqueadas
 
