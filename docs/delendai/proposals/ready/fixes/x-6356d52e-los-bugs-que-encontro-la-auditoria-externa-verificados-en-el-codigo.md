@@ -97,4 +97,4 @@ Auditoria externa del 2026-12-08 sobre el repo ya released (0.4.0). Trae seis ha
 ## Ledger
 
 Contributions to the proposal as a whole, one record per line.
-- ledger: {"agent":"minimax-m3.1-flash","at":"2026-12-08T04:41:39.084Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"phase":"create","unit":"wip/minimax-m3.1-flash/create/x-6356d52e-all-g1/audit-bugs"}
+- ledger: {"activeMs":24000,"agent":"minimax-m3.1-flash","at":"2026-12-08T04:41:39.084Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3.1-flash/create/x-6356d52e-all-g1/audit-bugs","wallMs":24000}
