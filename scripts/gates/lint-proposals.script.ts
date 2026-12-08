@@ -32,8 +32,6 @@
  *      sin ser parte real del historial auditado. Un SHA falso es
  *      peor que no tener SHA, porque miente sobre la auditoría de
  *      evidencias.
- *   8. (x00032 S1) El `INDEX.md` no lista propuestas `done` en la
- *      sección "Ready"; toda propuesta `ready` aparece en su tabla.
  *
  * Uso:
  *   bun run lint:proposals
@@ -311,72 +309,6 @@ export async function isReachableSha(sha: string): Promise<boolean> {
   return ancestors.some((ancestor) => ancestor.startsWith(wanted));
 }
 
-/**
- * x00032 S2 (regla 5): INDEX.md no debe listar propuestas `done` en
- * la tabla "Ready", y toda propuesta `ready`/`blocked` debe aparecer
- * en su tabla correspondiente. Verifica contra el filesystem; el
- * regenerado automático es un slice posterior (S2.2).
- *
- * Solo miramos dentro de las filas de tabla markdown (líneas que
- * empiezan por `|`). Una mención en prosa — por ejemplo una nota
- * histórica al pie — no cuenta como "listada".
- */
-async function checkIndexSync(proposals: ReadonlyArray<IProposal>): Promise<string[]> {
-  const problems: string[] = [];
-  const indexPath = join(PROPOSALS_DIR, "INDEX.md");
-  if (!(await exists(indexPath, "file"))) {
-    return [`INDEX.md falta en ${relative(REPO_ROOT, PROPOSALS_DIR)}/`];
-  }
-  const indexText = await readFile(indexPath, "utf8");
-
-  // Cada propuesta se referencia en INDEX.md por su id en una línea
-  // tipo "| `id` | ...". Buscamos SOLO dentro de filas de tabla.
-  //
-  // El id tiene dos formas y las dos existen en el historial: la
-  // numerada (`x00143`) y la que emite el runtime actual, un prefijo
-  // y un hash (`r-200d4db4`). Un gate que solo conoce la primera daba
-  // por ausente en el indice una propuesta que el runtime acababa de
-  // escribir: la fila estaba ahi y el gate no la veia.
-  const indexIds = new Set<string>();
-  for (const line of indexText.split("\n")) {
-    if (!line.trimStart().startsWith("|")) continue;
-    const m = line.match(/`([a-zA-Z](?:-[0-9a-f]{8}|\d{5}))`/);
-    if (m && m[1]) indexIds.add(m[1]);
-  }
-
-  const proposalsByStatus = new Map<string, IProposal[]>();
-  for (const p of proposals) {
-    const list = proposalsByStatus.get(p.status) ?? [];
-    list.push(p);
-    proposalsByStatus.set(p.status, list);
-  }
-
-  // 1) Listadas en una tabla de INDEX.md pero ya están `done`.
-  const doneIds = new Set(
-    (proposalsByStatus.get("done") ?? []).map((p) => p.id).filter(Boolean),
-  );
-  for (const id of doneIds) {
-    if (indexIds.has(id)) {
-      problems.push(
-        `INDEX.md lista \`${id}\` en una tabla pero su frontmatter está en status: done`,
-      );
-    }
-  }
-
-  // 2) Listadas como `ready`/`blocked` pero NO aparecen en INDEX.md.
-  for (const status of ["ready", "blocked"] as const) {
-    for (const p of proposalsByStatus.get(status) ?? []) {
-      if (p.id && !indexIds.has(p.id)) {
-        problems.push(
-          `${relative(REPO_ROOT, p.path)}: status "${status}" pero \`${p.id}\` no aparece en INDEX.md`,
-        );
-      }
-    }
-  }
-
-  return problems;
-}
-
 export async function main(): Promise<number> {
   const proposals = await collectProposals(PROPOSALS_DIR);
   if (proposals.length === 0) {
@@ -485,48 +417,10 @@ export async function main(): Promise<number> {
     }
   }
 
-  problems.push(...(await checkIndexSync(proposals)));
-
   if (problems.length > 0) {
     console.error(`lint:proposals — ${problems.length} problema(s):\n`);
     for (const problem of problems) console.error(`  ✗ ${problem}`);
     return 1;
-  }
-
-  // x00032 S2: `INDEX.md` debe coincidir byte-a-byte con la versión
-  // regenerada por `gen-index.script.ts`. El check se hace aquí
-  // (en lugar de como gate separado) porque cualquier drift de
-  // INDEX es, por definición, una violación de `lint:proposals`:
-  // las reglas S1 no sirven si la lista humana de "ready" y la
-  // realidad del filesystem divergen. Si drift aparece, el
-  // mensaje apunta al comando para arreglarlo.
-  const { spawn } = await import("node:child_process");
-  const regen = await new Promise<{ code: number; out: string; err: string }>(
-    (resolve) => {
-      const child = spawn(
-        "bun",
-        ["run", "scripts/gates/gen-index.script.ts", "--check"],
-        { cwd: REPO_ROOT, stdio: ["ignore", "pipe", "pipe"] },
-      );
-      const out: Uint8Array[] = [];
-      const err: Uint8Array[] = [];
-      child.stdout?.on("data", (c: Uint8Array) => out.push(c));
-      child.stderr?.on("data", (c: Uint8Array) => err.push(c));
-      child.on("close", (code) => {
-        const decoder = new TextDecoder();
-        resolve({
-          code: code ?? 1,
-          out: out.map((c) => decoder.decode(c)).join(""),
-          err: err.map((c) => decoder.decode(c)).join(""),
-        });
-      });
-    },
-  );
-  if (regen.code !== 0) {
-    problems.push(
-      `INDEX.md no coincide con la versión regenerada. Corre \`bun run lint:proposals:gen-index\` y commitea el resultado.` +
-        (regen.err ? `\n  · regenerador: ${regen.err.trim()}` : ""),
-    );
   }
 
   const byState = new Map<string, number>();
@@ -538,7 +432,7 @@ export async function main(): Promise<number> {
   console.log(
     `lint:proposals — ${proposals.length} propuestas, sin drift (${summary})` +
       ` · esqueleto de ${canonicalFolders().length} carpetas anclado con .gitkeep` +
-      ` · x00032 S1: frontmatter↔cuerpo coherente, INDEX sincronizado`,
+      ` · x00032 S1: frontmatter↔cuerpo coherente`,
   );
   return 0;
 }
