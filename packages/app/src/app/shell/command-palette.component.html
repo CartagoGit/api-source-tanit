@@ -1,8 +1,9 @@
 @if (open()) {
-  <div class="scrim motion-fade" (click)="close.emit()"></div>
-  <section #palette class="palette motion-fade" role="dialog" aria-modal="true" [attr.aria-label]="i18n.translate('palette.placeholder')" (keydown)="onKeydown($event)">
+  <div class="palette__scrim motion__fade" (click)="close.emit()"></div>
+  <section #palette class="palette motion__fade" role="dialog" aria-modal="true" [attr.aria-label]="i18n.translate('palette.placeholder')" (keydown)="onKeydown($event)">
     <input
       #search
+      class="palette__search"
       autofocus
       role="combobox"
       aria-expanded="true"
@@ -13,13 +14,13 @@
       (input)="updateQuery(search.value)"
       [placeholder]="i18n.translate('palette.placeholder')"
     />
-    <div id="palette-listbox" role="listbox">
+    <div id="palette-listbox" class="palette__listbox" role="listbox">
       @for (command of filteredCommands(); track command.id; let index = $index) {
-        <button type="button" role="option" [id]="optionId(index)" [attr.aria-selected]="index === selectedIndex()" [class.selected]="index === selectedIndex()" (click)="choose(command)">
+        <button type="button" class="palette__option" role="option" [id]="optionId(index)" [attr.aria-selected]="index === selectedIndex()" [class.palette__option--selected]="index === selectedIndex()" (click)="choose(command)">
           <span>{{ i18n.translate(command.labelKey) }}</span>
         </button>
       } @empty { <p>{{ i18n.translate("palette.empty") }}</p> }
     </div>
-    <button class="close" type="button" (click)="close.emit()">{{ i18n.translate("palette.close") }}</button>
+    <button class="palette__close" type="button" (click)="close.emit()">{{ i18n.translate("palette.close") }}</button>
   </section>
 }

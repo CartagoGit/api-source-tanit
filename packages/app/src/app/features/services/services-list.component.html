@@ -15,7 +15,7 @@
             @for (transport of service.transports; track transport) { <tanit-badge>{{ transport }}</tanit-badge> }
           </div>
         }
-        @if (selected() === service.serviceId) { <tanit-service-detail [serviceId]="service.serviceId" animate.enter="motion-fade" /> }
+        @if (selected() === service.serviceId) { <tanit-service-detail [serviceId]="service.serviceId" animate.enter="motion__fade" /> }
       </article>
     } @empty { <p class="services-list__text">{{ i18n.translate("services.empty") }}</p> }
   }
