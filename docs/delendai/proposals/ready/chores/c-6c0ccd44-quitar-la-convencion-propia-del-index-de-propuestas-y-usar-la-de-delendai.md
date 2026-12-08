@@ -48,4 +48,4 @@ INDEX.md se genera con un script propio del proyecto y cada unidad que cambia un
 ## Ledger
 
 Contributions to the proposal as a whole, one record per line.
-- ledger: {"agent":"claude-opus-5-5","at":"2026-12-08T13:40:04.661Z","generation":1,"models":[{"model":"claude-opus-5-5","role":"primary"}],"phase":"create","unit":"wip/claude-opus-5-5/create/c-6c0ccd44-all-g1/drop-proposals-index"}
+- ledger: {"activeMs":152339,"agent":"claude-opus-5-5","at":"2026-12-08T13:40:04.661Z","generation":1,"models":[{"model":"claude-opus-5-5","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/claude-opus-5-5/create/c-6c0ccd44-all-g1/drop-proposals-index","wallMs":152339}
