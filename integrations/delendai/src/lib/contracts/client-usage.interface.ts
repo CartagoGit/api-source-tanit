@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { ClientHttpMechanismSchema, ClientUnresolvedReasonSchema, ProjectTechnologyInventorySchema } from "../../../../../packages/contracts/constants/core/project-technology.constant.js";
 import { ClientAnalysisInputSchema, ClientProjectCandidatesInputSchema } from "../../../../../packages/contracts/constants/core/client-consumption.constant.js";
-import type { IClientConsumptionResult, IClientProjectLinksReport } from "../../../../../packages/contracts/interfaces/core/client-consumption.interface";
+import { ProjectSourceInputSchema, ProjectSourceProvenanceSchema } from "../../../../../packages/contracts/constants/core/project-source.constant.js";
+import type { IClientAnalysisResult, IClientProjectLinksReport } from "../../../../../packages/contracts/interfaces/core/client-consumption.interface";
 
 export const ClientUsageInputSchema = ClientAnalysisInputSchema.extend({
-  projectRoot: ClientAnalysisInputSchema.shape.projectRoot.optional().describe("Proyecto cliente dentro del workspace. Por defecto se usa el proyecto configurado."),
-  backendRoot: ClientAnalysisInputSchema.shape.backendRoot.describe("Proyecto backend dentro del workspace para correlacionar operaciones."),
+  projectRoot: ProjectSourceInputSchema.optional().describe("Proyecto cliente: una carpeta dentro del workspace o un descriptor de fuente local o remota. Por defecto se usa el proyecto configurado."),
+  backendRoot: ProjectSourceInputSchema.optional().describe("Proyecto backend: una carpeta dentro del workspace o un descriptor de fuente local o remota, para correlacionar operaciones."),
   aliases: ClientAnalysisInputSchema.shape.aliases.describe("Receptores HTTP, wrappers o SDK declarados explícitamente."),
 });
 
@@ -62,7 +63,11 @@ export const ClientUsageOutputSchema = z.strictObject({
     ambiguous: z.int().nonnegative(),
   }),
   operationsWithoutConfirmedConsumer: z.array(BackendOperationSchema).optional(),
-}) satisfies z.ZodType<IClientConsumptionResult>;
+  provenance: z.strictObject({
+    frontend: ProjectSourceProvenanceSchema,
+    backend: ProjectSourceProvenanceSchema.optional(),
+  }),
+}) satisfies z.ZodType<IClientAnalysisResult>;
 
 /**
  * Keep a top-level object for the pinned MCP SDK, which only registers

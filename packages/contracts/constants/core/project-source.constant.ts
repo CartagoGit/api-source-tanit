@@ -12,7 +12,7 @@
  */
 import { z } from "zod";
 
-import type { IProjectSourceDescriptor } from "../interfaces/core/project-source.interface.js";
+import type { IProjectSourceDescriptor } from "../../interfaces/core/project-source.interface.js";
 
 /**
  * How many prepared sources the cache keeps.

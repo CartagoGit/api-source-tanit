@@ -8,7 +8,6 @@ import type {
   IClientAlias,
   IClientAnalysisResult,
   IClientBackendOperation,
-  IClientConsumptionResult,
   IClientLinkedCall,
   IClientResponseExpectation,
   IDeclaredJsonResponseContract,

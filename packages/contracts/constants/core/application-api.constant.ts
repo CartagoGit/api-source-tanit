@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ClientAnalysisInputSchema, ClientProjectCandidatesInputSchema, ClientProjectLinksInputSchema } from "./client-consumption.constant.js";
 import { ContractDocumentationUrlSchema, ContractEvidenceReportSchema } from "./contract-evidence.constant.js";
+import { ProjectSourceInputSchema } from "./project-source.constant.js";
 
 export const ProjectRootSchema = z.string().min(1, "projectRoot must not be empty");
 export const SessionIdSchema = z.string().min(1, "sessionId must not be empty");
@@ -12,7 +13,17 @@ export const OpenProjectInputSchema = z.object({
   watchDebounceMs: z.number().int().positive().optional(),
   collectionName: z.string().min(1).optional(),
 });
-export const ClientUsageInputSchema = ClientAnalysisInputSchema;
+/**
+ * The input of the canonical client analysis.
+ *
+ * The frontend and the backend are named independently, and each one
+ * accepts a local path or a source descriptor: that is what lets a
+ * monorepo, a mixed setup and several projects be compared.
+ */
+export const ClientUsageInputSchema = ClientAnalysisInputSchema.extend({
+  projectRoot: ProjectSourceInputSchema,
+  backendRoot: ProjectSourceInputSchema.optional(),
+});
 export const ClientCandidatesInputSchema = ClientProjectCandidatesInputSchema;
 export const ClientLinksInputSchema = ClientProjectLinksInputSchema;
 export const SnapshotInputSchema = z.object({ projectRoot: ProjectRootSchema });

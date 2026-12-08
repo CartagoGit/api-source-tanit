@@ -87,14 +87,15 @@ let usage = 0;
 /**
  * La firma de la configuración que puede cambiar el resultado.
  *
- * Los límites de la preparación son lo único que separa dos
- * preparaciones del mismo commit: el mismo árbol leído con un
- * presupuesto de tamaño distinto no es el mismo resultado.
+ * Los límites de la preparación y el directorio gestionado son lo
+ * único que separa dos preparaciones del mismo commit: el mismo
+ * árbol leído con un presupuesto distinto, o guardado en otro
+ * sitio, no es el mismo resultado.
  */
-function configurationSignature(options: IProjectSourceOptions): string {
+function configurationSignature(options: IProjectSourceOptions, workspaceRoot: string): string {
   const maxBytes = options.maxBytes ?? DEFAULT_GIT_MAX_BYTES;
   const timeoutMs = options.timeoutMs ?? DEFAULT_GIT_TIMEOUT_MS;
-  return `bytes=${maxBytes};timeout=${timeoutMs}`;
+  return `root=${workspaceRoot};bytes=${maxBytes};timeout=${timeoutMs}`;
 }
 
 /**
@@ -127,7 +128,7 @@ async function evictUntilFits(bytes: number): Promise<void> {
   let total = bytes;
   for (const entry of cache.values()) total += entry.bytes;
 
-  while (cache.size > 0 && (cache.size >= PROJECT_SOURCE_CACHE_MAX_ENTRIES
+  while (cache.size > 0 && (cache.size > PROJECT_SOURCE_CACHE_MAX_ENTRIES
     || total > PROJECT_SOURCE_CACHE_MAX_BYTES)) {
     const oldest = [...cache.values()].reduce((a, b) => (a.usedAt <= b.usedAt ? a : b));
     cache.delete(oldest.key);
@@ -309,7 +310,7 @@ async function resolveRemoteSource(
     descriptor.url,
     revision.revision.sha,
     descriptor.subdirectory,
-    configurationSignature(options),
+    configurationSignature(options, workspaceRoot),
   );
   const cached = cache.get(key);
   if (cached !== undefined) {

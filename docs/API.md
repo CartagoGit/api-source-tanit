@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 503 símbolos en 201 módulos.
+> 505 símbolos en 202 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -146,6 +146,14 @@ export function createClientLinksHandler(): IHandler<ClientLinksInput, ClientLin
 ```ts
 export function createClientUsageHandler(): IHandler<ClientUsageInput, ClientUsageOutput>
 ```
+
+Reports observed frontend calls for the selected roots without opening a session.
+
+The frontend and the backend are chosen independently, and each one
+can be a local folder or a remote repository: the handler only
+checks what it can check —that a local path is absolute— and leaves
+the rest to the source resolver, which is the one that knows about
+branches and commits.
 
 ### `packages/core/application-api/close.handler.ts`
 
@@ -732,6 +740,14 @@ export async function inspectClientProjectCandidates( projectRoot: string, role:
 ```ts
 export async function analyzeClientProjects(
 ```
+
+Reads client call sites and optionally compares them with a backend catalog in memory.
+
+The frontend and the backend are named **independently**, and each
+one can be a local folder or a remote repository: that is what makes
+a monorepo, a mixed setup and several projects comparable. The scan
+itself is the one that has always been here —same detectors, same
+results— and the provenance says where each side was read from.
 
 #### `analyzeClientProjectLinks`
 
@@ -5855,6 +5871,38 @@ El clon es del árbol entero de **una** rama, con una profundidad de
 submódulos, ni filtros del repositorio.
 
 @param options La URL, la rama, el directorio gestionado y los límites.
+
+### `packages/core/sources/project-source.service.ts`
+
+Fuentes de proyecto: una carpeta local o un repositorio remoto.
+
+#### `resolveProjectSource`
+
+```ts
+export async function resolveProjectSource( input: ProjectSourceInput, options: IProjectSourceOptions =
+```
+
+Resuelve un descriptor de fuente en la carpeta que hay que leer.
+
+Una fuente local se resuelve en la carpeta misma; una fuente
+remota, en el árbol preparado de su commit. El resultado dice de
+dónde viene la carpeta, y ese "de dónde" es lo que permite
+comparar un resultado local con uno remoto y saber que se
+analizaron las mismas líneas.
+
+@param input La fuente: una carpeta, o un descriptor local o remoto.
+@param options Los límites, la credencial y el reloj de la preparación.
+
+#### `clearProjectSourceCache`
+
+```ts
+export async function clearProjectSourceCache(): Promise<void>
+```
+
+Vacía la caché de fuentes preparadas y borra sus árboles.
+
+Lo usa quien preparar una fuente y ya no la necesita —el CLI al
+terminar— y lo que deja el disco como estaba.
 
 ### `packages/core/state/canonical-snapshot.serializer.ts`
 
