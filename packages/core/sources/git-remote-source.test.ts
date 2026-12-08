@@ -1,17 +1,17 @@
 /**
  * Pruebas de la fuente remota de Git (propuesta `f00026` S1).
  *
- * Dosalsy de Remote de prueba
+ * Dos cosas
  *
- * El remoto de verdad se monta en el disco: un repositorio vacío con
- * dos ramas, clonado en modo `--bare`, y alcanzado por `file://`. No
- * hay ningún proveedor público en medio, y las pruebas funcionan sin
+ * Un remoto de prueba de verdad: un repositorio con dos ramas,
+ * clonado en modo `--bare`, y alcanzado por `file://`. No hay
+ * ningún proveedor público en medio, y las pruebas funcionan sin
  * red.
  *
- * El otro mitad de las pruebas no usa git en absoluto: un ejecutor
- * falso responde con lo que haga falta. Eso es lo que permite
- * comprobar **toda** la taxonomía de errores —red, acceso denegado,
- * cancelación— sin montar un servidor que rehúse una contraseña.
+ * Y un ejecutor falso, que no usa git en absoluto: responde con lo
+ * que haga falta. Eso es lo que permite comprobar **toda** la
+ * taxonomía de errores —red, acceso denegado, cancelación— sin
+ * montar un servidor que rehúse una contraseña.
  *
  * Lo que se comprueba, en una línea cada cosa:
  *
@@ -285,6 +285,58 @@ describe("resolving a branch", () => {
     expect(error.code).toBe("INVALID_BRANCH");
   });
 
+  /**
+   * Los nombres de rama que git no admite.
+   *
+   * No es una lista de hermanos: es la lista de formas en las que un
+   * nombre puede dejar de ser un nombre —un option, un salto hacia
+   * atrás, un bloqueo—. Cada una tiene su por qué.
+   */
+  test.each([
+    ["", "an empty name"],
+    ["-main", "a name that starts with a dash"],
+    ["/main", "a name that starts with a slash"],
+    ["main/", "a name that ends with a slash"],
+    ["a//b", "an empty segment"],
+    ["a..b", "two dots in a row"],
+    ["a@{b", "the sequence '@{'"],
+    ["main.lock", "a name that ends with '.lock'"],
+    [".hidden/main", "a segment that starts with a dot"],
+    ["main:dev", "a forbidden character"],
+    ["feature branch", "a space"],
+    ["a".repeat(256), "a name that is too long"],
+  ])("refuses %j (%s)", async (branch) => {
+    const error = errorOf(
+      await resolveGitRemoteRevision({ url: fileUrl(remote), branch }),
+    );
+
+    expect(error.code).toBe("INVALID_BRANCH");
+  });
+
+  /**
+   * Las URL que no son un remoto de Git.
+   *
+   * Cada una falla por su cuenta, antes de tocar la red: una URL
+   * vacía, una con espacios, una con un fragmento, una con una
+   * consulta, una sin host, una sin ruta de repositorio, y una con
+   * un transporte que no existe.
+   */
+  test.each([
+    ["", "an empty URL"],
+    ["   ", "a URL with whitespace"],
+    ["https://example.com/org/repo.git#main", "a URL with a fragment"],
+    ["https://example.com/org/repo.git?ref=main", "a URL with a query"],
+    ["https://example.com", "a URL without a repository path"],
+    ["https://", "a URL without a host"],
+    ["ftp://example.com/org/repo.git", "an unsupported transport"],
+    ["file://relative/path.git", "a file URL with a host"],
+    ["not a url at all", "something that is not a URL"],
+  ])("refuses %j (%s)", async (url) => {
+    const error = errorOf(await resolveGitRemoteRevision({ url }));
+
+    expect(error.code).toBe("INVALID_URL");
+  });
+
   test("refuses a URL that carries a password", async () => {
     // El gate `lint:secrets` no deja escribir una URL con
     // credenciales en el código, así que se compone.
@@ -426,6 +478,61 @@ describe("the error taxonomy", () => {
 
     expect(error.code).toBe("TIMEOUT");
   });
+
+  test("returns a plain git failure when git writes too much", async () => {
+    const fake = createFakeGit({ failure: "output" });
+
+    const error = errorOf(
+      await resolveGitRemoteRevision({
+        url: "https://example.com/org/repo.git",
+        runner: fake.runner,
+      }),
+    );
+
+    expect(error.code).toBe("GIT_FAILED");
+  });
+
+  test("returns a plain git failure when the git executable is missing", async () => {
+    const error = errorOf(
+      await resolveGitRemoteRevision({
+        url: "https://example.com/org/repo.git",
+        gitBinary: "tanit-no-existe-el-binario",
+      }),
+    );
+
+    expect(error.code).toBe("GIT_FAILED");
+  });
+
+  test("returns a plain git failure when the credential provider throws", async () => {
+    const fake = createFakeGit();
+
+    const error = errorOf(
+      await resolveGitRemoteRevision({
+        url: "https://example.com/org/repo.git",
+        runner: fake.runner,
+        credentials: {
+          credentialFor: async () => {
+            throw new Error("the keychain is locked");
+          },
+        },
+      }),
+    );
+
+    expect(error.code).toBe("GIT_FAILED");
+  });
+
+  test("fails when the remote does not announce a default branch", async () => {
+    const fake = createFakeGit({ stdout: "b".repeat(40) + "\trefs/heads/main\n" });
+
+    const error = errorOf(
+      await resolveGitRemoteRevision({
+        url: "https://example.com/org/repo.git",
+        runner: fake.runner,
+      }),
+    );
+
+    expect(error.code).toBe("BRANCH_NOT_FOUND");
+  });
 });
 
 describe("preparing the tree", () => {
@@ -559,6 +666,45 @@ describe("preparing the tree", () => {
     });
 
     expect(await exists(managed)).toBe(false);
+  });
+
+  test("returns a plain git failure when the size budget stops the clone", async () => {
+    const fake = createFakeGit({ failure: "limit" });
+
+    const error = errorOf(
+      await prepareGitRemoteTree({
+        url: "https://example.com/org/repo.git",
+        workspaceRoot: workspace,
+        runner: fake.runner,
+      }),
+    );
+
+    expect(error.code).toBe("SIZE_LIMIT");
+  });
+
+  test("refuses an empty workspace root", async () => {
+    const error = errorOf(
+      await prepareGitRemoteTree({
+        url: fileUrl(remote),
+        workspaceRoot: "   ",
+      }),
+    );
+
+    expect(error.code).toBe("INVALID_PATH");
+  });
+
+  test("reads the root of the tree when the subdirectory is empty", async () => {
+    const tree = treeOf(
+      await prepareGitRemoteTree({
+        url: fileUrl(remote),
+        workspaceRoot: workspace,
+        subdirectory: "   ",
+      }),
+    );
+
+    expect(tree.readPath).toBe(tree.path);
+
+    await tree.cleanup();
   });
 });
 

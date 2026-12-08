@@ -303,6 +303,12 @@ function validateRemoteUrl(
   }
 
   if (transport === "file") {
+    // `file://algo/ruta` es una URL con host, y en POSIX el host
+    // no significa nada: el repositorio está en la máquina, en la
+    // ruta. Un file URL con host no dice qué repositorio es.
+    if (parsed.hostname !== "") {
+      return { ok: false, reason: "a file URL cannot have a host" };
+    }
     if (!parsed.pathname.startsWith("/")) {
       return { ok: false, reason: "a file URL needs an absolute path" };
     }
