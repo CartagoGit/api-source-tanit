@@ -326,6 +326,38 @@ export class EndpointDetailComponent {
   }
 
   /**
+   * Whether the endpoint declares a request schema.
+   *
+   * The Application API answers the absence of a schema with the
+   * canonical variant `{ kind: "none" }`: a successful answer that
+   * carries no schema. The panel used to draw that variant as if it
+   * were a schema, and the request tab showed the literal text
+   * `kind: none` — the discriminant, in the middle of the answer, as
+   * if it were part of it.
+   *
+   * So there are two absences and one presence:
+   *
+   *   · **absent** — no schema at all (`undefined`), or the canonical
+   *     `kind: none`. The tab says so, in words, and does not open
+   *     the schema viewer: there is nothing to look at, and a viewer
+   *     with nothing in it reads like an error dressed as data.
+   *   · **declared** — fields, a body, a JSON Schema. It is drawn
+   *     even when its content is empty: an empty schema is still a
+   *     schema somebody declared.
+   *
+   * The parameters do not depend on any of this: an endpoint that
+   * declares no schema may still declare parameters, and they are
+   * shown either way.
+   */
+  hasRequestSchema(item: EndpointRecord): boolean {
+    const schema = item.requestSchema;
+    if (schema === undefined || schema === null) return false;
+    if (typeof schema !== "object") return true;
+    if (!("kind" in schema)) return true;
+    return schema.kind !== "none";
+  }
+
+  /**
    * The transport, in words.
    *
    * The vocabulary is the core's — `ws`, not `websocket`; `kafka`,

@@ -16,7 +16,7 @@
  *   · the filters go **to the backend** instead of being applied to
  *     a page the client happened to have.
  */
-import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { EndpointDetailComponent } from "../../packages/app/src/app/features/endpoints/endpoint-detail.component";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 
@@ -24,6 +24,7 @@ import { EndpointsClient, type EndpointRecord } from "../../packages/app/src/app
 import { EndpointsStore } from "../../packages/app/src/app/core/state/endpoints.store";
 import { ProjectStore } from "../../packages/app/src/app/core/state/project.store";
 import { HostBridgeClient } from "../../packages/app/src/app/core/api/host-bridge.client";
+import { setLocale } from "../../packages/app/src/app/core/i18n/i18n.state";
 
 /** A bridge that answers with two endpoints and counts the calls. */
 function fakeBridge(): {
@@ -206,6 +207,135 @@ describe("EndpointsClient", () => {
     press(tabs[1]!, "End");
     expect(document.activeElement).toBe(tabs[5]);
     expect(root.querySelectorAll('[role="tabpanel"]:not([hidden])')).toHaveLength(1);
+  });
+});
+
+/**
+ * The endpoint detail, when the endpoint has no request schema.
+ *
+ * ## What these tests are for
+ *
+ * The Application API answers the absence of a schema with the
+ * canonical variant `{ kind: "none" }`: a successful answer that
+ * carries no schema. The request tab used to draw that variant as if
+ * it were a schema, and the screen showed the literal text
+ * `kind: none` — the discriminant, in the middle of the answer, as
+ * if it were part of it.
+ *
+ * So these tests pin the two branches the fix asks for:
+ *
+ *   · an **absent** schema — `undefined`, or the canonical
+ *     `kind: none` — is an empty state: a message in words, no
+ *     schema viewer, and no "Copy JSON path" action to press;
+ *   · a **declared** schema — fields, a body, a JSON Schema — is
+ *     drawn even when its content is empty, and the parameters of
+ *     the endpoint are there either way.
+ */
+describe("EndpointDetailComponent", () => {
+  beforeEach(() => {
+    // The language is module state: it outlives the test that set
+    // it, so it is put back the way it was found.
+    localStorage.clear();
+    setLocale("en");
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+  });
+
+  /** One endpoint as the list draws it, with the detail filled in. */
+  function endpointOf(overrides: Partial<EndpointRecord> = {}): EndpointRecord {
+    return {
+      id: "GET /users",
+      operationId: "listUsers",
+      method: "GET",
+      path: "/users",
+      description: "List the users",
+      responseSummary: "200",
+      responses: [],
+      parameters: [],
+      ...overrides,
+    };
+  }
+
+  /** The endpoint detail, drawn, with its request tab open. */
+  function detailOf(record: EndpointRecord): {
+    readonly root: HTMLElement;
+    readonly request: HTMLElement;
+  } {
+    const fixture = TestBed.createComponent(EndpointDetailComponent);
+    fixture.componentRef.setInput("endpoint", record);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    root.querySelector<HTMLButtonElement>("#endpoint-tab-request")?.click();
+    fixture.detectChanges();
+    const request = root.querySelector<HTMLElement>("#endpoint-panel-request");
+    if (!request) throw new Error("Expected the request tab of the detail");
+    return { root, request };
+  }
+
+  /** The button that copies a JSON path, when there is one. */
+  function copyPathButton(root: HTMLElement): HTMLButtonElement | null {
+    return (
+      Array.from(root.querySelectorAll<HTMLButtonElement>("button")).find(
+        (button) => button.textContent?.trim() === "Copy JSON path",
+      ) ?? null
+    );
+  }
+
+  it("says the endpoint declares no request schema instead of drawing one", () => {
+    const { root, request } = detailOf(endpointOf({ requestSchema: undefined }));
+
+    expect(request.querySelector("p.empty")?.textContent?.trim()).toBe(
+      "This endpoint declares no request schema.",
+    );
+    // No viewer, and so no "Copy JSON path" to press.
+    expect(request.querySelector("tanit-schema-viewer")).toBeNull();
+    expect(copyPathButton(root)).toBeNull();
+  });
+
+  it("reads the canonical variant of an absent schema as an empty state", () => {
+    const { root, request } = detailOf(endpointOf({ requestSchema: { kind: "none" } }));
+
+    expect(request.querySelector("p.empty")?.textContent?.trim()).toBe(
+      "This endpoint declares no request schema.",
+    );
+    expect(request.querySelector("tanit-schema-viewer")).toBeNull();
+    expect(copyPathButton(root)).toBeNull();
+    // The discriminant is not shown as if it were part of the answer.
+    expect(request.textContent).not.toContain("kind: none");
+  });
+
+  it("keeps the parameters of an endpoint without a request schema", () => {
+    const { request } = detailOf(
+      endpointOf({
+        parameters: [{ name: "email", location: "query", required: true, type: "string" }],
+        requestSchema: undefined,
+      }),
+    );
+
+    const chips = Array.from(request.querySelectorAll(".chip")).map((chip) =>
+      chip.textContent?.trim(),
+    );
+    expect(chips).toEqual(["email · query"]);
+    // The schema is missing; the parameters are not.
+    expect(request.querySelector("p.empty")).not.toBeNull();
+  });
+
+  it("draws a declared schema of fields even when its content is empty", () => {
+    const { root, request } = detailOf(endpointOf({ requestSchema: { kind: "fields", fields: [] } }));
+
+    expect(request.querySelector("tanit-schema-viewer")).not.toBeNull();
+    expect(request.querySelector("p.empty")).toBeNull();
+    expect(copyPathButton(root)).not.toBeNull();
+  });
+
+  it("draws a declared JSON Schema even when its content is empty", () => {
+    const { root, request } = detailOf(
+      endpointOf({ requestSchema: { type: "object", properties: {} } }),
+    );
+
+    expect(request.querySelector("tanit-schema-viewer")).not.toBeNull();
+    expect(request.querySelector("p.empty")).toBeNull();
+    expect(copyPathButton(root)).not.toBeNull();
   });
 });
 
