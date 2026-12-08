@@ -58,4 +58,4 @@ Medido el 2026-12-08: la documentacion del repo esta en Castellano. Hay 2873 mar
 ## Ledger
 
 Contributions to the proposal as a whole, one record per line.
-- ledger: {"agent":"minimax-m3","at":"2026-12-08T02:02:05.058Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"phase":"create","unit":"wip/minimax-m3/create/d-87a1b406-all-g1/docs-english"}
+- ledger: {"activeMs":33000,"agent":"minimax-m3","at":"2026-12-08T02:02:05.058Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3/create/d-87a1b406-all-g1/docs-english","wallMs":33000}
