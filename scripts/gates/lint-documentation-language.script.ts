@@ -114,7 +114,6 @@ function sinZonasNoProsa(source: string): string {
 /** Las lineas de prosa de un documento, con su numero. */
 function lineasDeProsa(source: string): Array<{ line: number; texto: string }> {
   const limpio = sinZonasNoProsa(source);
-  const lineas = limpio.split("\n");
   const encontradas = new Map<number, string>();
   for (const patron of PROSA) {
     patron.lastIndex = 0;
