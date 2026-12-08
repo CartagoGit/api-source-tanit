@@ -2,12 +2,16 @@
 id: r-88e88ddf
 title: "La limpieza que pidio el ciclo: codigo muerto, dependencias, duplicados y bugs"
 kind: refactor
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-08
 delendai-version: 0.4.7
 createdAt: 2026-12-08T01:54:19.377Z
+last-transition-id: d7285d8a-ba91-4708-bf56-95310f7048de
+last-correlation-id: d7285d8a-ba91-4708-bf56-95310f7048de
+last-transition-from: ready
+last-transition-at: 2026-12-08T08:55:29.288Z
 ---
 
 # r-88e88ddf — La limpieza que pidio el ciclo: codigo muerto, dependencias, duplicados y bugs
