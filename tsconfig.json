@@ -24,5 +24,12 @@
     "tests/**/*.ts",
     "vitest.config.ts",
     "examples/example-app/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "packages/**/dist",
+    "examples/example-app/dist",
+    ".cache"
   ]
 }
