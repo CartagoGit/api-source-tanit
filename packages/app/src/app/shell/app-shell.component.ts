@@ -107,16 +107,17 @@ export class AppComponent {
     this.activeSection.set(this.requestedSection);
     // The notification can contain the external hash URL on desktop.
     const stop = this.location.onUrlChange(() => this.navigate(this.sectionOf(this.location.path()), this.fromApp));
-    inject(DestroyRef).onDestroy(() => {
-      stop();
-      this.navigationRevision++;
-      this.transition?.skipTransition();
-    });
     // A project that the person opens is a project they asked for:
     // the shell takes them to the endpoints, which is what they want
     // to see. A project restored after a reload is not an opening,
     // and the store does not announce it.
-    this.project.opened.subscribe(() => this.projectOpened());
+    const opened = this.project.opened.subscribe(() => this.projectOpened());
+    inject(DestroyRef).onDestroy(() => {
+      stop();
+      opened.unsubscribe();
+      this.navigationRevision++;
+      this.transition?.skipTransition();
+    });
     void this.project.restore();
   }
 
@@ -138,7 +139,7 @@ export class AppComponent {
       this.activeSection.set(section);
       this.changeDetector?.detectChanges();
       if (scrollToStart && window?.scrollY) window.scrollTo({ top: 0, behavior: "instant" });
-      if (this.focusPickerOnArrival && section === "overview") this.focusPicker();
+      if (this.focusPickerOnArrival && section === defaultSection.id) this.focusPicker();
       this.focusPickerOnArrival = false;
     };
 

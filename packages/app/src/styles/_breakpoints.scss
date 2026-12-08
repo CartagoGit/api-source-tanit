@@ -1,0 +1,50 @@
+// The widths at which the app's layouts change.
+//
+// ## Why they are here
+//
+// Every one of them used to be a magic number written in the
+// stylesheet that needed it: the same width was written twice, in two
+// files, with two spellings, and nobody could tell whether they were
+// the same breakpoint or a coincidence. Then a layout changed and
+// only one of the two places changed with it.
+//
+// They live here now, once, with the name of the layout they belong
+// to. The values are the ones that were there: this is a change of
+// where they live, not of what they are.
+//
+// The ones written in `rem` stay in `rem` on purpose: they follow the
+// reader's font size, and turning them into pixels would take that
+// away from them.
+
+/** The endpoints table stacks into one column. */
+$bp-stacked: 420px;
+
+/** The narrowest windows: the toolbar stacks and the picker folds. */
+$bp-narrow: 540px;
+
+/** The home screen folds its secondary column. */
+$bp-home-compact: 560px;
+
+/** The technology inventory stops showing its extra column. */
+$bp-inventory: 600px;
+
+/** The export panel folds its columns. */
+$bp-export: 640px;
+
+/** The format cards fold into one column. */
+$bp-cards: 700px;
+
+/** The sidebar stops being a column and becomes a menu. */
+$bp-menu: 760px;
+
+/** The home screen becomes one column. */
+$bp-home: 920px;
+
+/** The endpoints table shows its extra columns. */
+$bp-wide: 1100px;
+
+/** The client links fold into one column. */
+$bp-links: 36rem;
+
+/** The client usage splits in two columns. */
+$bp-split: 60rem;

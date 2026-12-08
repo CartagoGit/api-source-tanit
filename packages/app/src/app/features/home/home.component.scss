@@ -1,3 +1,5 @@
+@use "../../../styles/breakpoints" as bp;
+
 .home {
   &__title {
     overflow-wrap: anywhere;
@@ -36,13 +38,13 @@
     overflow-wrap: anywhere;
   }
 
-  @media (max-width: 920px) {
+  @media (max-width: bp.$bp-home) {
     &__grid--has-recents {
       grid-template-columns: 1fr;
     }
   }
 
-  @media (max-width: 560px) {
+  @media (max-width: bp.$bp-home-compact) {
     &__metrics {
       grid-template-columns: 1fr;
     }

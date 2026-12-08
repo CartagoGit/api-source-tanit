@@ -4,7 +4,7 @@ import { appMetadata } from "../core/app-metadata";
 import { ExternalLinkService } from "../core/host/external-link.service";
 import { GitHubMarkComponent } from "../shared/github-mark.component";
 import { I18nService } from "../core/i18n/i18n.service";
-import { isProjectIndependentSection, navigationGroups, navigationSections } from "./navigation-sections.constant";
+import { defaultSection, isProjectIndependentSection, navigationGroups, navigationSections } from "./navigation-sections.constant";
 
 /** One destination in the sidebar. */
 interface NavigationItem {
@@ -76,7 +76,13 @@ export class SidebarComponent {
     items: navigationSections.filter((section) => section.group === group.id),
   }));
 
-  readonly activeId = input("overview");
+  /**
+   * The section that is open.
+   *
+   * It starts on the section the app starts on, and that section is
+   * written in the navigation: the sidebar does not name it.
+   */
+  readonly activeId = input(defaultSection.id);
   readonly projectOpen = input(false);
   readonly menuOpen = signal(false);
 

@@ -1,4 +1,5 @@
-import { Injectable, computed, inject, output, signal } from "@angular/core";
+import { Injectable, computed, inject, signal } from "@angular/core";
+import { Subject } from "rxjs";
 
 import { HostBridgeClient } from "../api/host-bridge.client";
 import type {
@@ -54,8 +55,12 @@ export class ProjectStore {
    * The restore path does **not** emit: a project reopened after a
    * reload is not something the person just did, and the shell does
    * not move when it happens.
+   *
+   * It is a subject and not an `output()` because an output belongs
+   * to a component or to a directive, and this is a service: the
+   * Angular compiler refuses it (NG8110).
    */
-  readonly opened = output<void>();
+  readonly opened = new Subject<void>();
 
   /** Reopen the last project in this tab after a page reload. */
   async restore(): Promise<void> {
@@ -70,7 +75,7 @@ export class ProjectStore {
   /** Opens a session and keeps any previously open project if the request fails. */
   async open(path: string): Promise<boolean> {
     const opened = await this.openSession(path);
-    if (opened) this.opened.emit();
+    if (opened) this.opened.next();
     return opened;
   }
 

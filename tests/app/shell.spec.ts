@@ -198,7 +198,12 @@ describe("the shell", () => {
         ...provideLocationMocks(),
         { provide: DOCUMENT, useValue: document },
         { provide: HostBridgeClient, useValue: { request: vi.fn() } },
-        { provide: ProjectStore, useValue: { restore: vi.fn() } },
+        // The shell listens to the store to know that the person
+        // opened a project, so the double announces openings too.
+        {
+          provide: ProjectStore,
+          useValue: { restore: vi.fn(), opened: { subscribe: vi.fn(() => ({ unsubscribe: vi.fn() })) } },
+        },
       ],
     });
 

@@ -1,3 +1,5 @@
+@use "../../../styles/breakpoints" as bp;
+
 .export-center {
   max-inline-size: 64rem;
 
@@ -44,7 +46,7 @@
     color: var(--color-danger);
   }
 
-  @media (max-width: 640px) {
+  @media (max-width: bp.$bp-export) {
     &__header,
     &__destination {
       display: grid;

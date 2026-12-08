@@ -1,3 +1,5 @@
+@use "../../../styles/breakpoints" as bp;
+
 .format-capabilities {
   display: grid;
   gap: 12px;
@@ -35,7 +37,7 @@
     font-size: 12px;
   }
 
-  @media (max-width: 700px) {
+  @media (max-width: bp.$bp-cards) {
     &__grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

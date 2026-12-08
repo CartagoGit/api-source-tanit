@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit, output } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit } from "@angular/core";
 
 import { ProjectTechnologiesComponent } from "../../shared/technology-inventory/project-technologies.component";
 import { ProjectStore } from "../../core/state/project.store";
@@ -21,7 +21,6 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly project = inject(ProjectStore);
   readonly recents = inject(RecentProjectsStore);
   private readonly dragDrop = inject(DragDropService);
-  readonly opened = output<void>();
   private unsubscribeDrop?: () => void;
 
   ngOnInit(): void {
@@ -35,7 +34,6 @@ export class HomeComponent implements OnInit, OnDestroy {
   async open(path: string): Promise<void> {
     if (await this.project.open(path)) {
       this.recents.add(this.project.projectRoot() ?? path);
-      this.opened.emit();
     }
   }
 }
