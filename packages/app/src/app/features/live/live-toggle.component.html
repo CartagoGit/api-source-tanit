@@ -3,21 +3,21 @@
     <h2 class="tanit-page-title" id="live-title">{{ i18n.translate("live.title") }}</h2>
     <p>{{ i18n.translate("live.intro") }}</p>
   </header>
-  <div class="tanit-panel workflow-panel">
-    <label class="workflow-check">
+  <div class="tanit-panel workflow__panel">
+    <label class="workflow__check">
       <input type="checkbox" [checked]="store.enabled()" (change)="toggle($event)" />
       <span>{{ i18n.translate("live.watch") }}</span>
     </label>
-    <label class="workflow-check">
+    <label class="workflow__check">
       <input type="checkbox" [checked]="store.autoExport()" (change)="store.setAutoExport(checked($event))" />
       <span>{{ i18n.translate("live.autoExport") }}</span>
     </label>
     @if (store.enabled()) {
-      <p class="workflow-status" role="status">{{ i18n.translate("live.watching") }} {{ store.sourceFileCount() }} {{ i18n.translate("live.sourceFiles") }}</p>
+      <p class="workflow__status" role="status">{{ i18n.translate("live.watching") }} {{ store.sourceFileCount() }} {{ i18n.translate("live.sourceFiles") }}</p>
     }
-    @if (store.error(); as message) { <p class="workflow-error" role="alert">{{ message }}</p> }
+    @if (store.error(); as message) { <p class="workflow__error" role="alert">{{ message }}</p> }
     @if (store.changes().length) {
-      <ul class="workflow-list" role="list">
+      <ul class="workflow__list" role="list">
         @for (change of store.changes(); track change.path + change.kind) {
           <li><code>{{ change.path }}</code> <em>{{ change.kind }}</em></li>
         }

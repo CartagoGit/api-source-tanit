@@ -7,23 +7,23 @@
   overflow-wrap: anywhere;
   padding: 0.75rem 1rem;
 
-  summary {
+  &__summary {
     cursor: pointer;
     font-weight: 600;
     line-height: 1.55;
     padding-block: 0.25rem;
   }
 
-  p {
+  &__text {
     margin-block: 0.5rem;
   }
-}
 
-.technology-details--call {
-  border-block-start: 1px solid var(--color-border);
-  padding: 0.35rem 0;
+  &--call {
+    border-block-start: 1px solid var(--color-border);
+    padding: 0.35rem 0;
+  }
 
-  summary {
+  &--call &__summary {
     font-size: 0.875rem;
   }
 }
