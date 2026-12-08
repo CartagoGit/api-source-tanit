@@ -2,12 +2,16 @@
 id: x-6356d52e
 title: "Los bugs que encontro la auditoria externa, verificados en el codigo"
 kind: fix
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-08
 delendai-version: 0.4.7
 createdAt: 2026-12-08T04:41:32.628Z
+last-transition-id: cdd26263-7ea6-4581-99b6-0534e7e3d513
+last-correlation-id: cdd26263-7ea6-4581-99b6-0534e7e3d513
+last-transition-from: ready
+last-transition-at: 2026-12-08T06:49:10.138Z
 ---
 
 # x-6356d52e — Los bugs que encontro la auditoria externa, verificados en el codigo
