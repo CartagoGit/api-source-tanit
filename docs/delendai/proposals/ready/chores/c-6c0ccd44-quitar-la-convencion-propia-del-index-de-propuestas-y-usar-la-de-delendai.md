@@ -31,7 +31,7 @@ INDEX.md se genera con un script propio del proyecto y cada unidad que cambia un
 
 ### S1 — INDEX estático y fuera gen-index
 - **Status**: pending
-- **Files**: `docs/delendai/proposals/INDEX.md`, `scripts/gates/lint-proposals.script.ts`, `tests/cli/lint-proposals.spec.ts`, `package.json`, `CONTRIBUTING.md`
+- **Files**: `docs/delendai/proposals/INDEX.md`, `scripts/gates/lint-proposals.script.ts`, `tests/cli/lint-proposals.spec.ts`, `tests/scripts-gates/proposal-frontmatter.spec.ts`, `package.json`, `CONTRIBUTING.md`
 - **Gate**: none
 - **Decisions**: none
 - acceptance:

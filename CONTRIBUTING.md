@@ -588,20 +588,18 @@ La fuente de verdad local de las propuestas es:
 
 1. El filesystem: el `status:` del frontmatter y la carpeta
    deben coincidir.
-2. [`docs/delendai/proposals/INDEX.md`](docs/delendai/proposals/INDEX.md):
-   regenerado a mano con `bun run lint:proposals:gen-index` (alias
-   `bun run lint:proposals:fix`). Cualquier propuesta que falte
-   del INDEX o apunte a un path que no existe es drift detectable
-   por `bun run lint:proposals` (regla x00032 S1).
+2. delendai, que las sirve por estado: `delendai proposals status`
+   (o `delendai_overview` por MCP). No hay índice generado que
+   mantener: [`docs/delendai/proposals/INDEX.md`](docs/delendai/proposals/INDEX.md)
+   es una página estática que remite aquí.
 
 Si un agente (humano o IA) crea o renombra una propuesta, el flujo
 esperado es:
 
 1. `create_proposal` (crea con frontmatter canónico) o `edit` del
-   archivo a mano.
+   archivo a mano, dentro de la unidad de `delendai work enter`.
 2. `sync_proposals` (reubica y normaliza el filename).
-3. `bun run lint:proposals:gen-index` (regenera INDEX).
-4. `git add docs/delendai/proposals/` + commit.
+3. Commit en la unidad y `delendai work deliver`.
 
 ---
 
