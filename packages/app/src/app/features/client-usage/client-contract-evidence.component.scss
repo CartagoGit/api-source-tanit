@@ -1,77 +1,105 @@
 :host { display: block; min-inline-size: 0; }
 
-.contract-evidence {
+.contract {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   overflow-wrap: anywhere;
-}
 
-summary {
-  padding: var(--space-2) var(--space-3);
-  cursor: pointer;
-}
+  &__summary {
+    padding: var(--space-2) var(--space-3);
+    cursor: pointer;
+  }
 
-summary:hover { background: var(--color-nav-hover); }
+  &__summary:hover {
+    background: var(--color-nav-hover);
+  }
 
-summary:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: -2px;
-  border-radius: var(--radius-md);
-}
+  &__summary:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+    border-radius: var(--radius-md);
+  }
 
-.contract-statuses {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  margin-inline-start: var(--space-2);
-}
+  &__statuses {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: var(--space-2);
+  }
 
-tanit-badge[data-verdict="incompatible"] { --badge-ink: var(--color-danger); }
-tanit-badge[data-verdict="compatible"] { --badge-ink: var(--color-focus); }
+  &__badge[data-verdict="incompatible"] {
+    --badge-ink: var(--color-danger);
+  }
 
-.contract-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3) var(--space-3);
-}
+  &__badge[data-verdict="compatible"] {
+    --badge-ink: var(--color-focus);
+  }
 
-section {
-  display: grid;
-  align-content: start;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-panel);
-}
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3) var(--space-3);
+  }
 
-h4, p, dl, dd { margin: 0; }
-h4 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-dt, .contract-advice { color: var(--color-muted); }
-dd code { display: block; }
+  &__panel {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-panel);
+  }
 
-.contract-field {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-2);
-}
+  &__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+  }
 
-.contract-field code {
-  display: inline-block;
-  padding-inline: var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-}
+  &__text,
+  &__list,
+  &__definition {
+    margin: 0;
+  }
 
-.contract-advice {
-  padding-inline-start: var(--space-2);
-  border-inline-start: 2px solid var(--color-border);
-}
+  &__term,
+  &__advice {
+    color: var(--color-muted);
+  }
 
-@media (prefers-reduced-motion: no-preference) {
-  summary { transition: background-color 140ms var(--motion-standard); }
+  &__definition &__code {
+    display: block;
+  }
+
+  &__field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  &__field &__code {
+    display: inline-block;
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+  }
+
+  &__advice {
+    margin: 0;
+    padding-inline-start: var(--space-2);
+    border-inline-start: 2px solid var(--color-border);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &__summary {
+      transition: background-color 140ms var(--motion-standard);
+    }
+  }
 }

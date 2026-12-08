@@ -284,7 +284,7 @@ describe("EndpointDetailComponent", () => {
   it("says the endpoint declares no request schema instead of drawing one", () => {
     const { root, request } = detailOf(endpointOf({ requestSchema: undefined }));
 
-    expect(request.querySelector("p.empty")?.textContent?.trim()).toBe(
+    expect(request.querySelector("p.endpoint-detail__empty")?.textContent?.trim()).toBe(
       "This endpoint declares no request schema.",
     );
     // No viewer, and so no "Copy JSON path" to press.
@@ -295,7 +295,7 @@ describe("EndpointDetailComponent", () => {
   it("reads the canonical variant of an absent schema as an empty state", () => {
     const { root, request } = detailOf(endpointOf({ requestSchema: { kind: "none" } }));
 
-    expect(request.querySelector("p.empty")?.textContent?.trim()).toBe(
+    expect(request.querySelector("p.endpoint-detail__empty")?.textContent?.trim()).toBe(
       "This endpoint declares no request schema.",
     );
     expect(request.querySelector("tanit-schema-viewer")).toBeNull();
@@ -312,19 +312,19 @@ describe("EndpointDetailComponent", () => {
       }),
     );
 
-    const chips = Array.from(request.querySelectorAll(".chip")).map((chip) =>
+    const chips = Array.from(request.querySelectorAll(".endpoint-detail__chip")).map((chip) =>
       chip.textContent?.trim(),
     );
     expect(chips).toEqual(["email · query"]);
     // The schema is missing; the parameters are not.
-    expect(request.querySelector("p.empty")).not.toBeNull();
+    expect(request.querySelector("p.endpoint-detail__empty")).not.toBeNull();
   });
 
   it("draws a declared schema of fields even when its content is empty", () => {
     const { root, request } = detailOf(endpointOf({ requestSchema: { kind: "fields", fields: [] } }));
 
     expect(request.querySelector("tanit-schema-viewer")).not.toBeNull();
-    expect(request.querySelector("p.empty")).toBeNull();
+    expect(request.querySelector("p.endpoint-detail__empty")).toBeNull();
     expect(copyPathButton(root)).not.toBeNull();
   });
 
@@ -334,7 +334,7 @@ describe("EndpointDetailComponent", () => {
     );
 
     expect(request.querySelector("tanit-schema-viewer")).not.toBeNull();
-    expect(request.querySelector("p.empty")).toBeNull();
+    expect(request.querySelector("p.endpoint-detail__empty")).toBeNull();
     expect(copyPathButton(root)).not.toBeNull();
   });
 });
@@ -552,7 +552,7 @@ function openInspector(): { fixture: ComponentFixture<EndpointDetailComponent>; 
 
 /** The separator of an inspector that has one. */
 function separatorOf(root: HTMLElement): HTMLElement {
-  const handle = root.querySelector<HTMLElement>(".resize-handle");
+  const handle = root.querySelector<HTMLElement>(".endpoint-detail__resize-handle");
   if (!handle) throw new Error("Expected the inspector separator");
   return handle;
 }
@@ -711,9 +711,9 @@ describe("EndpointDetailComponent separator", () => {
     stubViewport(true);
     const { root } = openInspector();
 
-    expect(root.querySelector(".resize-handle")).toBeNull();
+    expect(root.querySelector(".endpoint-detail__resize-handle")).toBeNull();
     // The details are still there, and they take the whole row.
-    expect(root.querySelector<HTMLElement>(".detail")?.style.width).toBe("");
+    expect(root.querySelector<HTMLElement>(".endpoint-detail")?.style.width).toBe("");
     expect(root.querySelector("tanit-badge")?.textContent?.trim()).toBe("GET");
     expect(root.querySelector<HTMLElement>("#endpoint-panel-overview")?.hidden).toBe(false);
   });
@@ -721,14 +721,14 @@ describe("EndpointDetailComponent separator", () => {
   it("follows the viewport when the panes stop being stacked", () => {
     const viewport = stubViewport(false);
     const { fixture, root } = openInspector();
-    expect(root.querySelector(".resize-handle")).not.toBeNull();
+    expect(root.querySelector(".endpoint-detail__resize-handle")).not.toBeNull();
 
     viewport.set(true);
     fixture.detectChanges();
-    expect(root.querySelector(".resize-handle")).toBeNull();
+    expect(root.querySelector(".endpoint-detail__resize-handle")).toBeNull();
 
     viewport.set(false);
     fixture.detectChanges();
-    expect(root.querySelector(".resize-handle")).not.toBeNull();
+    expect(root.querySelector(".endpoint-detail__resize-handle")).not.toBeNull();
   });
 });

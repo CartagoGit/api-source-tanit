@@ -1,52 +1,52 @@
-<section class="tanit-panel picker" aria-labelledby="folder-picker-title" [attr.aria-busy]="busy() || browsing()">
+<section class="tanit-panel folder-picker" aria-labelledby="folder-picker-title" [attr.aria-busy]="busy() || browsing()">
   <header class="tanit-page-header">
-    <h2 id="folder-picker-title">{{ purpose() === "project" ? i18n.translate("home.open") : purpose() === "export" ? i18n.translate("export.choose") : i18n.translate("clientUsage.chooseFolder") }}</h2>
+    <h2 class="folder-picker__title" id="folder-picker-title">{{ purpose() === "project" ? i18n.translate("home.open") : purpose() === "export" ? i18n.translate("export.choose") : i18n.translate("clientUsage.chooseFolder") }}</h2>
     @if (purpose() === "project") { <p>{{ i18n.translate("home.pickerHelp") }}</p> }
   </header>
-  <form class="path-form" (submit)="submitPath($event)">
-    <label for="project-path">{{ purpose() === "export" ? i18n.translate("export.output") : i18n.translate("home.path") }}</label>
-    <div class="path-row">
-      <input class="tanit-field" id="project-path" #path type="text" [value]="typedPath()" (input)="typedPath.set(path.value)"
+  <form class="folder-picker__path-form" (submit)="submitPath($event)">
+    <label class="folder-picker__label" for="project-path">{{ purpose() === "export" ? i18n.translate("export.output") : i18n.translate("home.path") }}</label>
+    <div class="folder-picker__path-row">
+      <input class="tanit-field folder-picker__path" id="project-path" #path type="text" [value]="typedPath()" (input)="typedPath.set(path.value)"
         [placeholder]="i18n.translate('home.pathPlaceholder')" autocomplete="off" spellcheck="false" />
       <button class="tanit-button tanit-button--primary" type="submit" [disabled]="!typedPath().trim() || busy()">
         {{ purpose() === "project" ? i18n.translate("home.pickerOpen") : i18n.translate("export.useDirectory") }}
       </button>
     </div>
   </form>
-  <div class="picker-actions">
-    <button type="button" class="tanit-button picker-toggle" (click)="toggleBrowse()" [disabled]="busy() || browsing()"
+  <div class="folder-picker__actions">
+    <button type="button" class="tanit-button folder-picker__toggle" (click)="toggleBrowse()" [disabled]="busy() || browsing()"
       [attr.aria-expanded]="expanded()" aria-controls="project-directories">{{ i18n.translate("home.pickerBrowse") }}</button>
     @if (canPickNatively) {
-      <button type="button" class="tanit-button secondary" (click)="openNative()" [disabled]="busy()">{{ i18n.translate("home.pickerNative") }}</button>
+      <button type="button" class="tanit-button folder-picker__secondary" (click)="openNative()" [disabled]="busy()">{{ i18n.translate("home.pickerNative") }}</button>
     }
   </div>
-  @if (busy()) { <p class="status" role="status">{{ i18n.translate("home.opening") }}</p> }
-  @if (error(); as message) { <p class="error" role="alert">{{ message }}</p> }
+  @if (busy()) { <p class="folder-picker__status" role="status">{{ i18n.translate("home.opening") }}</p> }
+  @if (error(); as message) { <p class="folder-picker__error" role="alert">{{ message }}</p> }
   @if (expanded()) {
-    <section id="project-directories" class="directories" animate.enter="reveal">
-      @if (browsing()) { <p class="status" role="status">{{ i18n.translate("home.pickerLoading") }}</p> }
+    <section id="project-directories" class="folder-picker__directories" animate.enter="reveal">
+      @if (browsing()) { <p class="folder-picker__status" role="status">{{ i18n.translate("home.pickerLoading") }}</p> }
       @if (canRetry() && !browsing()) {
         <button type="button" class="tanit-button" (click)="retryBrowse()" [disabled]="busy()">
           {{ i18n.translate("home.pickerRetry") }}
         </button>
       }
       @if (listing(); as current) {
-        <div class="directory-toolbar">
-          <button type="button" class="tanit-button secondary" [disabled]="!current.parent || browsing() || busy()"
+        <div class="folder-picker__toolbar">
+          <button type="button" class="tanit-button folder-picker__secondary" [disabled]="!current.parent || browsing() || busy()"
             (click)="open(current.parent)">{{ i18n.translate("home.pickerUp") }}</button>
-          <code class="directory-path">{{ current.path }}</code>
+          <code class="folder-picker__directory-path">{{ current.path }}</code>
         </div>
         @if (!current.ok) {
-          <p class="error" role="alert">{{ current.reason }}</p>
+          <p class="folder-picker__error" role="alert">{{ current.reason }}</p>
         } @else {
-          <ul class="directory-list">
+          <ul class="folder-picker__directory-list">
             @for (entry of current.entries; track entry.path) {
-              <li><button type="button" class="tanit-button directory-entry" [disabled]="!entry.readable || browsing() || busy()"
+              <li class="folder-picker__directory-item"><button type="button" class="tanit-button folder-picker__directory-entry" [disabled]="!entry.readable || browsing() || busy()"
                   (click)="open(entry.path)"><span>{{ entry.name }}</span><span aria-hidden="true">›</span></button></li>
-            } @empty { <li class="status">{{ i18n.translate("home.pickerEmpty") }}</li> }
+            } @empty { <li class="folder-picker__status">{{ i18n.translate("home.pickerEmpty") }}</li> }
           </ul>
-          @if (current.truncated) { <p class="status">{{ current.reason }}</p> }
-          <div class="directory-open">
+          @if (current.truncated) { <p class="folder-picker__status">{{ current.reason }}</p> }
+          <div class="folder-picker__directory-open">
             <button type="button" class="tanit-button tanit-button--primary" [disabled]="browsing() || busy()" (click)="useCurrent()">
               {{ purpose() === "project" ? i18n.translate("home.pickerUse") : i18n.translate("export.useDirectory") }}
             </button>

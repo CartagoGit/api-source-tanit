@@ -1,4 +1,4 @@
-<section class="tanit-section workflow" aria-labelledby="stats-title">
+<section class="tanit-section workflow stats" aria-labelledby="stats-title">
   <header class="tanit-page-header">
     <h2 class="tanit-page-title" id="stats-title">{{ i18n.translate("stats.title") }}</h2>
     <p>{{ i18n.translate("stats.intro") }}</p>
@@ -14,15 +14,15 @@
       </dl>
       <div>
         <h3>{{ i18n.translate("stats.byMethod") }}</h3>
-        <ul class="workflow-list breakdown" role="list">
-          @for (entry of answer.byMethod; track entry.method) { <li><code>{{ entry.method }}</code><span>{{ entry.count }}</span></li> }
+        <ul class="workflow-list stats__breakdown" role="list">
+          @for (entry of answer.byMethod; track entry.method) { <li class="stats__item"><code>{{ entry.method }}</code><span>{{ entry.count }}</span></li> }
         </ul>
       </div>
       @for (zone of answer.zones; track zone.zone) {
         <div>
           <h3>{{ zone.zone }} ({{ zone.total }})</h3>
-          <ul class="workflow-list breakdown" role="list">
-            @for (entry of zone.byFolder; track entry.folder) { <li><span>{{ entry.folder }}</span><span>{{ entry.count }}</span></li> }
+          <ul class="workflow-list stats__breakdown" role="list">
+            @for (entry of zone.byFolder; track entry.folder) { <li class="stats__item"><span>{{ entry.folder }}</span><span>{{ entry.count }}</span></li> }
           </ul>
         </div>
       }
