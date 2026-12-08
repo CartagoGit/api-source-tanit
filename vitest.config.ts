@@ -132,6 +132,7 @@ export default defineConfig({
                   //   alcance de vitest.
                   exclude: [
                     "**/*.d.ts",
+                    "**/*.test.ts",
                     "packages/core/state/sqlite/**",
                     "packages/core/state/snapshot-activation.service.ts",
                     "packages/core/state/snapshot-transaction.service.ts",
@@ -185,6 +186,10 @@ export default defineConfig({
         "**/dist/**",
         "**/*.d.ts",
         "tests/**",
+        // Las pruebas que viven dentro de `packages/` (f00026 S1)
+        // no son código del producto: se miden como cobertura y
+        // subirían la medida sin probar nada del producto.
+        "**/*.test.ts",
         "scripts/**",
         // Subárboles Bun-nativos / no-vitest del núcleo:
         // justificación completa en el `coverage` de la sección
