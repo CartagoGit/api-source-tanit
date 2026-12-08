@@ -44,7 +44,7 @@ system shows in "Installed Programs"; the one in `CLI_VERSION` is what
 
 `bun run lint:release-channel` checks it, and also says which channel the
 version belongs to. The channel ladder —alpha, beta, rc and stable— is in
-[RELEASE.md](RELEASE.md#the-alpha-beta-rc-and-stable-channels).
+[RELEASE.md](RELEASE.md#publication-channels).
 
 ### 2. Check that the gate passes whole
 

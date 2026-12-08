@@ -1,20 +1,20 @@
-# Issues scaffoldeadas
+# Scaffolded issues
 
-Aquí escribe el plugin `issues` de delendai cuando se le pide preparar
-una incidencia para GitHub.
+Here the delendai `issues` plugin writes when it is asked to prepare an
+issue for GitHub.
 
-## Por qué no está dentro de `proposals/`
+## Why it is not inside `proposals/`
 
-Porque estaba, y era un error con consecuencia. `scaffoldDir` apuntaba a
-`docs/delendai/proposals/retired/issues`, o sea **dentro del árbol de
-propuestas**, donde `lint:proposals` exige que todo fichero se llame
-`<kind><NNNNN>-<slug>.md`. La primera issue que el plugin hubiera escrito
-ahí habría roto el gate del repositorio sin que nadie entendiera por qué.
+Because it was, and it was a mistake with consequences. `scaffoldDir`
+pointed at `docs/delendai/proposals/retired/issues`, that is **inside the
+proposal tree**, where `lint:proposals` demands that every file be named
+`<kind><NNNNN>-<slug>.md`. The first issue the plugin had written there
+would have broken the repository gate without anybody understanding
+why.
 
-Y conceptualmente tampoco encaja: una issue scaffoldeada no es una
-propuesta retirada. Son dos cosas distintas con dos ciclos de vida
-distintos.
+Conceptually it does not fit either: a scaffolded issue is not a retired
+proposal. They are two different things with two different lifecycles.
 
-`tests/cli/mcp-config.spec.ts` comprueba ahora que **todos** los
-directorios que declara la configuración existan, no solo los `roots`.
-Ese era el hueco por el que este pasó.
+`tests/cli/mcp-config.spec.ts` now checks that **all** the directories
+the configuration declares exist, not only the `roots`. That was the
+hole through which this happened.
