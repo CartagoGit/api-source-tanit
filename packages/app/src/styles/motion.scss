@@ -1,12 +1,14 @@
 @media (prefers-reduced-motion: no-preference) {
-  .reveal {
-    animation: reveal 160ms var(--motion-standard) both;
-  }
-  .motion-view {
-    animation: view-enter 210ms var(--motion-standard) both;
-  }
-  .motion-fade {
-    animation: fade-in 160ms var(--motion-standard) both;
+  .motion {
+    &__reveal {
+      animation: reveal 160ms var(--motion-standard) both;
+    }
+    &__view {
+      animation: view-enter 210ms var(--motion-standard) both;
+    }
+    &__fade {
+      animation: fade-in 160ms var(--motion-standard) both;
+    }
   }
 }
 

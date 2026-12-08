@@ -23,7 +23,7 @@
   @if (busy()) { <p class="folder-picker__status" role="status">{{ i18n.translate("home.opening") }}</p> }
   @if (error(); as message) { <p class="folder-picker__error" role="alert">{{ message }}</p> }
   @if (expanded()) {
-    <section id="project-directories" class="folder-picker__directories" animate.enter="reveal">
+    <section id="project-directories" class="folder-picker__directories" animate.enter="motion__reveal">
       @if (browsing()) { <p class="folder-picker__status" role="status">{{ i18n.translate("home.pickerLoading") }}</p> }
       @if (canRetry() && !browsing()) {
         <button type="button" class="tanit-button" (click)="retryBrowse()" [disabled]="busy()">

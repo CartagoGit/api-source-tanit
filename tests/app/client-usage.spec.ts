@@ -134,7 +134,7 @@ describe("client usage report", () => {
     fixture.detectChanges();
     expect(root.querySelector('.client-usage[data-state="empty"]')).not.toBeNull();
     expect(root.querySelector(".client-usage__results")?.textContent).toContain(label("empty"));
-    expect(root.querySelectorAll(".workflow-metrics dt")).toHaveLength(2);
+    expect(root.querySelectorAll(".workflow__metrics dt")).toHaveLength(2);
   });
 
   test("compares only the explicitly selected backend and displays each kind of evidence", async () => {
@@ -168,7 +168,7 @@ describe("client usage report", () => {
     const unconfirmed = root.querySelector('[aria-labelledby="client-usage-unconfirmed"]');
     expect(unconfirmed?.querySelector('tanit-badge[data-method="DELETE"]')?.textContent?.trim()).toBe("DELETE");
     expect(unconfirmed?.querySelector("code")?.textContent?.trim()).toBe("/items");
-    expect(Array.from(root.querySelectorAll(".workflow-metrics dd"), node => node.textContent))
+    expect(Array.from(root.querySelectorAll(".workflow__metrics dd"), node => node.textContent))
       .toEqual(["3", "1", "1", "1", "1"]);
 
     click("clearBackend");

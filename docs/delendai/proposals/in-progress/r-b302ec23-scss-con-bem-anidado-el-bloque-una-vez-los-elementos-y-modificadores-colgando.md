@@ -42,6 +42,7 @@ Auditoria del 2026-12-08: de las 38 hojas de estilo de componente, **ninguna** u
 - acceptance:
   - "tests/app/component-styles.spec.ts: el nombre de bloque aparece una sola vez en la hoja y los elementos y modificadores cuelgan de el."
   - "tests/app/component-styles.spec.ts: ninguna hoja de estilo repite el nombre del bloque de forma literal."
+- ledger: {"activeMs":0,"agent":"minimax-m3","at":"2026-12-08T17:15:05.693Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3/implement/r-b302ec23-S1-g1/scss-con-bem-anidado-el-bloque-una-vez-los","wallMs":27802693}
 
 ### S2 — S2
 - **Status**: pending
