@@ -129,10 +129,10 @@ interface ICalleeShape {
 }
 
 /**
- * Descompone el `callee` de una `CallExpression` en las 6 formas que
- * soporta `IRouteCallExpression.receiverKind`.
+ * Decomposes the `callee` of a `CallExpression` into the 6 forms that
+ * `IRouteCallExpression.receiverKind` supports.
  *
- * Estructura del callee en cada caso:
+ * Callee structure in each case:
  *
  *   - `app.get(...)`              → `MemberExpression { object: Identifier("app"), property: Identifier("get") }`.
  *   - `this.router.get(...)`      → `MemberExpression { object: MemberExpression { object: ThisExpression, property: Identifier("router") }, property: Identifier("get") }`.
@@ -141,8 +141,8 @@ interface ICalleeShape {
  *   - `server["get"](...)`        → `MemberExpression { object: Identifier("server"), property: StringLiteral("get"), computed: true }`.
  *   - `router?.get(...)`          → `OptionalMemberExpression { object: Identifier("router"), property: Identifier("get") }`.
  *
- * Devuelve `null` cuando el callee no encaja en ninguna de las 6
-* bare `CallExpression`, `NewExpression`,
+ * Returns `null` when the callee fits none of the 6
+ * forms (a bare `CallExpression`, a `NewExpression`, an
  * `OptionalCallExpression`). Adapters that only care about routes
  * can ignore the `null` and move on.
  */
@@ -523,12 +523,12 @@ function walkBody(
 // ---------------------------------------------------------------------------
 
 /**
- * Parsea un archivo TS/JS y devuelve sus `IRouteCallExpression`.
+ * Parses a TS/JS file and returns its `IRouteCallExpression`.
  *
- * Si Babel no puede parsear el archivo, registra el motivo en
- * `diagnostics` (si vino) y devuelve `[]`. Mismo contrato que
- * `collectTaggedTemplatesFromSource` y `parseModule`: degradar sin
- * ruido en vez de abortar el scan.
+ * If Babel cannot parse the file, it records the reason in
+ * `diagnostics` (if it came in) and returns `[]`. Same contract as
+ * `collectTaggedTemplatesFromSource` and `parseModule`: degrade without
+ * noise instead of aborting the scan.
  */
 export function collectMethodCallsFromSource(
   source: string,
@@ -554,14 +554,14 @@ export function collectMethodCallsFromSource(
 }
 
 /**
- * Versión AST-level del collector (x00048 S3). Toma un `Program`
- * de Babel ya parseado — el que produce `buildLanguageIR` con su
- * parse único — y devuelve las mismas `IRouteCallExpression[]` que
- * `collectMethodCallsFromSource`.
+ * AST-level version of the collector (x00048 S3). It takes an already
+ * parsed Babel `Program` — the one that `buildLanguageIR` produces with
+ * its single parse — and returns the same `IRouteCallExpression[]`
+ * as `collectMethodCallsFromSource`.
  *
- * La regla de emisión vive sólo en `walkBody`; esta función es el
- * mismo walker alimentado desde fuera. Los scanners que ya tienen
- * el AST en la mano (vía `buildLanguageIR`) no pagan el re-parse.
+ * The emission rule lives only in `walkBody`; this function is the
+ * same walker fed from outside. The scanners that already have
+ * the AST at hand (through `buildLanguageIR`) do not pay for the re-parse.
  */
 export function collectMethodCallsFromProgram(
   program: unknown,

@@ -362,7 +362,7 @@ function parseForSymbols(
 // ---------------------------------------------------------------------------
 
 /**
- * Recorre los TS/JS fuente de `projectRoot` y devuelve todos los
+ * Walks the TS/JS source under `projectRoot` and returns all the
  * `IImportBinding`.
  */
 export async function collectAliases(
@@ -386,7 +386,7 @@ export async function collectAliases(
 }
 
 /**
- * Recorre los TS/JS fuente de `projectRoot` y devuelve todos los
+ * Walks the TS/JS source under `projectRoot` and returns all the
  * `IReexport`.
  */
 export async function collectReexports(

@@ -179,13 +179,14 @@ async function ensureOutputDir(
 }
 
 /**
- * Ruta absoluta al JSON principal. Crea el directorio si no existe.
+ * Absolute path to the main JSON. It creates the directory if it does not exist.
  *
- * Acepta `argv` igual que `resolveOutputDir` para que tests y procesos de
- * vida larga puedan inyectar el contexto sin mutar el proceso. Por defecto
- * es `process.argv`. El parámetro `basenameOverride` (c00010 S1) sustituye
- * la variable de entorno `POSTMAN_OUTPUT_BASENAME` — los callers que antes
- * monkey-patcheaban `process.env` pasan el valor directamente aquí.
+ * It accepts `argv` just like `resolveOutputDir` so that tests and
+ * long-lived processes can inject the context without mutating the
+ * process. By default it is `process.argv`. The `basenameOverride`
+ * parameter (c00010 S1) replaces the `POSTMAN_OUTPUT_BASENAME`
+ * environment variable — the callers that used to monkey-patch
+ * `process.env` pass the value directly here.
  */
 export async function outputCollectionPath(
   context: IProjectContext | undefined,

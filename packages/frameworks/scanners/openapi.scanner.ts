@@ -189,9 +189,9 @@ export function parseYamlLite(src: string): unknown {
   }
 
   /**
-   * Quita quotes simples o dobles alrededor de una key YAML.
+   * Removes single or double quotes around a YAML key.
    * `'200'` → `200`, `"200"` → `200`, `200` → `200`.
-   * Necesario para OpenAPI responses (`'200': description`) y otros casos.
+   * Needed for OpenAPI responses (`'200': description`) and other cases.
    */
   function unquoteYamlKey(s: string): string {
     if (
@@ -393,7 +393,7 @@ export function parseYamlLite(src: string): unknown {
   }
 
   /**
-   * Split por `,` al nivel top (no rompe quotes ni `[]`/`{}`).
+   * Split on `,` at the top level (it does not break quotes nor `[]`/`{}`).
    */
   function splitTopLevelCsv(s: string): string[] {
     const out: string[] = [];

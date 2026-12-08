@@ -1,27 +1,27 @@
 /**
- * Capa de frameworks — todo lo que sabe de un framework concreto.
+ * Frameworks layer — everything that knows about a concrete framework.
  *
- * El reparto del repo es este:
+ * The split of the repo is this one:
  *
- *   `contracts/`, `helpers/`, `services/`  →  núcleo agnóstico. Vale igual
- *       para una API de Laravel que para una de Gin. No conoce ni un
- *       solo framework por su nombre.
- *   `frameworks/`                       →  lo concreto. Los 12 scanners,
- *       los parsers de cada librería de validación, y el registro que
- *       los cataloga.
- *   `scripts/`                          →  la raíz de composición. Es
- *       quien une las dos capas.
+ *   `contracts/`, `helpers/`, `services/`  →  agnostic core. It is worth the
+ *       same for a Laravel API as for a Gin one. It does not know a
+ *       single framework by name.
+ *   `frameworks/`                       →  the concrete part. The 12 scanners,
+ *       the parsers of each validation library, and the registry that
+ *       catalogs them.
+ *   `scripts/`                          →  the composition root. It is
+ *       the one that joins the two layers.
  *
- * La flecha va en un solo sentido: `frameworks/` importa del núcleo, y
- * el núcleo **nunca** importa de aquí. Antes no era así —
- * `generation.pipeline.ts` importaba `defaultOrchestrator()` del
- * registro, y con él entraban los 12 scanners— y el resultado es que el
- * núcleo no se podía compilar, ni testear, ni razonar sin arrastrar
- * Laravel, Spring Boot y Gin detrás. Un núcleo agnóstico con una arista
- * hacia lo concreto es agnóstico solo en la documentación.
+ * The arrow points in one direction only: `frameworks/` imports from the
+ * core, and the core **never** imports from here. It used not to be so —
+ * `generation.pipeline.ts` imported `defaultOrchestrator()` from the
+ * registry, and with it the 12 scanners came in— and the result was that
+ * the core could not be compiled, nor tested, nor reasoned about without
+ * dragging Laravel, Spring Boot and Gin behind. An agnostic core with an
+ * edge towards the concrete part is only agnostic in the documentation.
  *
- * Este fichero es la puerta: quien quiera "el producto entero" importa
- * de aquí y se lleva el catálogo completo cableado.
+ * This file is the door: whoever wants "the whole product" imports
+ * from here and takes the complete catalog wired up.
  */
 import {
   generateCollection,
@@ -72,13 +72,13 @@ import type { IProjectSummary } from "../contracts/interfaces/core/domain.interf
 import type { IGenerateOptions } from "../contracts/interfaces/frameworks/scanners.interface.js";
 
 /**
- * Genera la colección con **todos** los frameworks soportados.
+ * Generates the collection with **all** the supported frameworks.
  *
- * Es el atajo para el 99% de los casos: el CLI, el plugin y el gate no
- * quieren elegir catálogo, quieren el completo. Quien sí necesite un
- * subconjunto (un test que solo debe ver un framework, un consumidor
- * que embebe la librería) llama a `generateCollection()` directamente y
- * le pasa el suyo.
+ * It is the shortcut for 99% of the cases: the CLI, the plugin and the
+ * gate do not want to pick a catalogue, they want the whole one.
+ * Whoever does need a subset (a test that must only see one framework,
+ * a consumer that embeds the library) calls `generateCollection()`
+ * directly and passes its own.
  *
  * Multi-service contract (audit 2026-09-06 second pass §3.3):
  *   - one service                       → `IGenerationResult` of that service
@@ -131,10 +131,10 @@ export async function generateCollectionsWithAllFrameworks(
 }
 
 /**
- * Inspecciona un proyecto con todos los frameworks soportados.
+ * Inspects a project with all the supported frameworks.
  *
- * El equivalente de `generateWithAllFrameworks()` para el camino de
- * solo lectura: `summary`, el modo `--inspect` y el tool del plugin.
+ * The equivalent of `generateWithAllFrameworks()` for the read-only
+ * path: `summary`, the `--inspect` mode and the plugin's tool.
  */
 export function summarizeWithAllFrameworks(
   projectRoot: string,

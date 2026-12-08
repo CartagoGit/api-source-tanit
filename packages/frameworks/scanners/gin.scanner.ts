@@ -200,8 +200,8 @@ async function parseGoFile(
   }
 
   /**
-   * Prefijo completo de un grupo, subiendo por la cadena de padres.
-   * Un guard de profundidad evita el ciclo imposible (`a := a.Group`)
+   * Full prefix of a group, climbing the parent chain.
+   * A depth guard avoids the impossible cycle (`a := a.Group`)
    * that a broken source could declare.
    */
   const resolveGroupPrefix = (ident: string): string => {

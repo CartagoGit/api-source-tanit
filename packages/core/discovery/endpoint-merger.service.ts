@@ -215,13 +215,13 @@ export class EndpointMerger implements IEndpointMerger {
 }
 
 /**
- * Punto de entrada de pipeline: recibe la lista plana de candidatos
- * y devuelve los endpoints fusionados + provenance + warnings.
+ * Pipeline entry point: it receives the flat list of candidates
+ * and returns the merged endpoints + provenance + warnings.
  *
- * Los candidatos ya vienen ordenados por `scannerScore` descendente
- * (es lo que hace `discoverSpecs`); el merger los re-ordena dentro
- * de cada grupo por `frameworkConfidence` y desempata por el orden
- * de llegada, que coincide con el del orquestador.
+ * The candidates already come sorted by `scannerScore` descending
+ * (that is what `discoverSpecs` does); the merger re-sorts them inside
+ * each group by `frameworkConfidence` and breaks ties by the arrival
+ * order, which is the same as the orchestrator's.
  */
 export function mergeEndpoints(
   candidates: ReadonlyArray<IEndpointMergeCandidate>,

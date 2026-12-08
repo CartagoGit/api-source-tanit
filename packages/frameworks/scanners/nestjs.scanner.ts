@@ -296,21 +296,21 @@ export class NestJsRouteScanner implements IRouteScanner {
 }
 
 /**
- * Convierte los decoradores del frontend TS en `ParsedRoute[]`
- * (x00048 S4). Cubre:
+ * Converts the decorators of the TS frontend into `ParsedRoute[]`
+ * (x00048 S4). It covers:
  *
- *   - `@Controller('users')` y `@Controller({ path: 'users' })` en la
- *     clase → prefijo del controller.
- *   - `@Get()`, `@Get(':id')`, `@Post('items')`… en los métodos →
- *     una ruta por decorador, con el prefijo del controller aplicado.
+ *   - `@Controller('users')` and `@Controller({ path: 'users' })` on the
+ *     class → the controller prefix.
+ *   - `@Get()`, `@Get(':id')`, `@Post('items')`… on the methods →
+ *     one route per decorator, with the controller prefix applied.
  *
- * `target` es el nombre del símbolo decorado: la clase para
- * `@Controller`, el método para los verbos. `line` viene del
- * decorador en el fuente (mejor que la heurística de "3 líneas
- * después" del fallback regex).
+ * `target` is the name of the decorated symbol: the class for
+ * `@Controller`, the method for the verbs. `line` comes from the
+ * decorator in the source (better than the "3 lines later" heuristic of
+ * the regex fallback).
  *
- * Un archivo SIN `@Controller` no es un controller: devuelve []
- * (igual que la ruta legacy).
+ * A file WITHOUT `@Controller` is not a controller: it returns []
+ * (same as the legacy path).
  */
 function routesFromDecorators(
   decorators: ReadonlyArray<TSDecorator>,
@@ -349,10 +349,10 @@ function routesFromDecorators(
 }
 
 /**
- * Path del `@Controller`: primer argumento string, o el campo `path`
- * del objeto (`@Controller({ path: 'users', version: '1' })`). La
- * forma objeto la cubre el frontend como `TSLiteral` con
- * `objectShape` (literalFromNode desciende a propiedades).
+ * Path of the `@Controller`: first string argument, or the `path`
+ * field of the object (`@Controller({ path: 'users', version: '1' })`).
+ * The object form is covered by the frontend as a `TSLiteral` with
+ * `objectShape` (literalFromNode descends into the properties).
  */
 function controllerPathFromArgs(dec: TSDecorator): string {
   const first = dec.args[0];

@@ -254,13 +254,13 @@ interface FolderGroup {
 }
 
 /**
- * Toma el array plano de endpoints y devuelve las carpetas, en el orden
- * en que aparecen los specs (la primera vez que se ve una clave es la
- * que manda).
+ * Takes the flat array of endpoints and returns the folders, in the order
+ * in which the specs appear (the first time a key is seen is the one
+ * that wins).
  *
- * Los items se agrupan por `(folderKey, topGroupFor(uri))` para que
- * un endpoint con `folder:"Productos"` y uri `/erp/productos` no se
- * mezcle con otro de `folder:"Productos"` y uri `/equivalencias`
+ * The items are grouped by `(folderKey, topGroupFor(uri))` so that
+ * an endpoint with `folder:"Products"` and uri `/erp/products` does not
+ * mix with another one of `folder:"Products"` and uri `/equivalences`
  * (each one belongs to a different "Erp" and "Products" root).
  */
 function groupByFolder(

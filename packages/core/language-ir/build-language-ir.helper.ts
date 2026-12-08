@@ -3,44 +3,43 @@
  *
  * Aggregate the LanguageIR with a **single Babel parse per file**.
  *
- * Contexto
+ * Context
  * ────────
- * Los scanners TS-flavored consumen cuatro primitivas del
- * LanguageIR:
+ * The TS-flavored scanners consume four LanguageIR primitives:
  *
  *   - `IRouteCallExpression[]`  — `collectMethodCallsFromSource`
  *   - `IConstantBinding[]`      — `collectConstantsFromSource`
- *   - `IImportBinding[]`        — `collectAliases` (walker interno)
- *   - `IReexport[]`             — `collectReexports` (walker interno)
+ *   - `IImportBinding[]`        — `collectAliases` (internal walker)
+ *   - `IReexport[]`             — `collectReexports` (internal walker)
  *
- * Cada una abría su propio `babelParse()` sobre el mismo fichero:
- * 4 parses por archivo. Con cientos de archivos por proyecto y 6
- * scanners TS, eso son miles de parses redundantes por scan.
+ * Each one opened its own `babelParse()` over the same file:
+ * 4 parses per file. With hundreds of files per project and 6
+ * TS scanners, that is thousands of redundant parses per scan.
  *
- * Este helper parsea una vez y alimenta los walkers AST-level de
- * cada collector (`collectMethodCallsFromProgram`,
+ * This helper parses once and feeds the AST-level walkers of
+ * every collector (`collectMethodCallsFromProgram`,
  * `collectConstantsFromProgram`, `collectAliasesFromBody`,
- * `collectReexportsFromBody`). La regla de emisión de cada
- * collector sigue viviendo en su módulo — aquí sólo se comparte
- * el AST.
+ * `collectReexportsFromBody`). The emission rule of each
+ * collector still lives in its own module — only the AST is
+ * shared here.
  *
- * Por qué un wrapper fino, no un walker unificado
+ * Why a thin wrapper, not a unified walker
  * ────────────────────────────────────────────────
- * Cada walker está parametrizado sobre su propio acumulador y
- * sus tests (28+ specs) lo ejercitan en aislamiento con fuentes
- * sintéticas. Fusionarlos perdería esa cobertura sin ganar nada:
- * el beneficio del single-parse es el **AST compartido**, no el
- * walker compartido.
+ * Every walker is parameterized over its own accumulator and
+ * its tests (28+ specs) exercise it in isolation with synthetic
+ * sources. Merging them would lose that coverage without gaining
+ * anything: the benefit of the single parse is the **shared AST**,
+ * not the shared walker.
  *
- * Diagnósticos
+ * Diagnostics
  * ────────────
- * Si Babel no puede parsear el archivo, el motivo entra en
- * `diagnostics` (si se pasa) y el resultado es un `ILanguageIR`
- * vacío. Mismo contrato de degradación que
- * `collectMethodCallsFromSource` y `parseModule`: sin ruido, sin
- * abortar el scan.
+ * If Babel cannot parse the file, the reason goes into
+ * `diagnostics` (if it is passed) and the result is an empty
+ * `ILanguageIR`. Same degradation contract as
+ * `collectMethodCallsFromSource` and `parseModule`: no noise, no
+ * aborting the scan.
  *
- * Uso
+ * Usage
  * ───
  * ```ts
  * const ir = buildLanguageIR(raw, file, diagnostics);
@@ -69,15 +68,15 @@ function isJsxFile(filename: string): boolean {
 }
 
 /**
- * Nodo Babel mínimamente tipado. Estructuralmente compatible con el
- * `BabelNode` interno de los collectors (`type: string` + índice
- * permissivo): se puede pasar a `collectAliasesFromBody` /
- * `collectReexportsFromBody` sin ningún cast.
+ * Minimally typed Babel node. Structurally compatible with the
+ * collectors' internal `BabelNode` (`type: string` + permissive
+ * index): it can be passed to `collectAliasesFromBody` /
+ * `collectReexportsFromBody` without any cast.
  *
- * Es el mismo patrón documentado de `symbol-resolver.helper.ts` y
- * `collect-method-calls.helper.ts`: no arrastramos `@babel/types`
- * (~2500 tipos de dependencia); los walkers leen sólo los campos que
- * inspeccionan y el índice permissivo deja el resto en `unknown`.
+ * It is the same documented pattern as in `symbol-resolver.helper.ts`
+ * and `collect-method-calls.helper.ts`: we do not drag `@babel/types`
+ * (~2500 dependency types) in; the walkers read only the fields they
+ * inspect and the permissive index leaves the rest as `unknown`.
  */
 interface BabelNodeLite {
   readonly type: string;
@@ -85,11 +84,11 @@ interface BabelNodeLite {
 }
 
 /**
- * Cast permisivo de nodo Babel — el mismo patrón documentado de
- * `symbol-resolver.helper.ts` y `collect-method-calls.helper.ts`:
- * no arrastramos `@babel/types` (~2500 tipos de dependencia); los
- * walkers leen sólo los campos que inspeccionan y el índice
- * permissivo deja el resto en `unknown`.
+ * Permissive Babel node cast — the same documented pattern as in
+ * `symbol-resolver.helper.ts` and `collect-method-calls.helper.ts`:
+ * we do not drag `@babel/types` (~2500 dependency types) in; the
+ * walkers read only the fields they inspect and the permissive
+ * index leaves the rest as `unknown`.
  */
 function asNode(value: unknown): BabelNodeLite {
   return value as BabelNodeLite;
@@ -100,15 +99,15 @@ function asNodeArray(value: unknown): ReadonlyArray<BabelNodeLite> {
 }
 
 /**
- * Parsea `source` una vez y corre los cuatro collectors AST-level
- * sobre el mismo `Program`.
+ * It parses `source` once and runs the four AST-level collectors
+ * over the same `Program`.
  *
- * La configuración de Babel (plugins `typescript` + `decorators`,
- * `jsx` condicional, `errorRecovery`, `sourceType: module`) es la
- * MISMA que usa `collectMethodCallsFromSource` — el único de los
- * cuatro que históricamente añadía `jsx` por extensión. Los otros
- * three aceptan el mismo superset sin problema: plugins extra no
- * cambian el AST de un fichero que no los usa.
+ * The Babel configuration (plugins `typescript` + `decorators`,
+ * conditional `jsx`, `errorRecovery`, `sourceType: module`) is the
+ * SAME one that `collectMethodCallsFromSource` uses — the only one of
+ * the four that historically added `jsx` by extension. The other
+ * three accept the same superset without a problem: extra plugins do
+ * not change the AST of a file that does not use them.
  */
 export function buildLanguageIR(
   source: string,
@@ -137,15 +136,15 @@ export function buildLanguageIR(
 }
 
 /**
- * Variante AST-level (x00048 S3): toma un `Program` de Babel ya
- * parseado — el que devuelve `parseModuleWithProgram` del frontend —
- * y corre los cuatro collectors sin volver a parsear.
+ * AST-level variant (x00048 S3): it takes an already parsed Babel
+ * `Program` — the one that the frontend's `parseModuleWithProgram`
+ * returns — and runs the four collectors without parsing again.
  *
- * Este es el camino del single-parse REAL en los scanners: el
- * frontend parsea una vez (`parseModuleWithProgram`), consume su
- * cuerpo para el `TSFile` (assignments, decorators, classes…) y
- * entrega el mismo `Program` a este helper, que alimenta los
- * walkers del LanguageIR. Un archivo = un parse, punto.
+ * This is the REAL single-parse path in the scanners: the frontend
+ * parses once (`parseModuleWithProgram`), consumes its body for the
+ * `TSFile` (assignments, decorators, classes…) and hands the same
+ * `Program` to this helper, which feeds the LanguageIR walkers.
+ * One file = one parse, period.
  */
 export function buildLanguageIRFromProgram(
   program: unknown,
@@ -163,10 +162,10 @@ export function buildLanguageIRFromProgram(
 }
 
 /**
- * `collectAliasesFromBody` recibe `(body, sourceFile, out)` y muta
- * `out`. Este wrapper le da la forma funcional que consume
- * `buildLanguageIR` sin cambiar la firma del collector (sus tests
- * siguen ejercitándolo directamente).
+ * `collectAliasesFromBody` receives `(body, sourceFile, out)` and mutates
+ * `out`. This wrapper gives it the functional shape that
+ * `buildLanguageIR` consumes without changing the collector's signature
+ * (its tests still exercise it directly).
  */
 function runAliasesCollector(
   body: ReadonlyArray<BabelNodeLite>,
