@@ -205,21 +205,21 @@ export function parse(source: string, filename: string): TSFile {
 }
 
 /**
- * Variante de `parse` que devuelve ADEMÁS el `Program` crudo de
- * Babel (x00048 S3 / a00016 S6.d).
+ * Variant of `parse` that ALSO returns the raw Babel `Program`
+ * (x00048 S3 / a00016 S6.d).
  *
- * El caso de uso: un scanner que necesita tanto el `TSFile` del
- * frontend (assignments, decorators, classes…) como las primitivas
- * del LanguageIR (`IRouteCallExpression[]`, `IConstantBinding[]`,
- * `IImportBinding[]`, `IReexport[]`). Sin este helper, eso son 2+
- * parses Babel del mismo fichero; con él, el scanner pasa
- * `program` a `buildLanguageIRFromProgram` y el coste es 1 parse.
+ * The use case: a scanner that needs both the `TSFile` of the
+ * frontend (assignments, decorators, classes…) and the LanguageIR
+ * primitives (`IRouteCallExpression[]`, `IConstantBinding[]`,
+ * `IImportBinding[]`, `IReexport[]`). Without this helper, that is 2+
+ * Babel parses of the same file; with it, the scanner passes
+ * `program` to `buildLanguageIRFromProgram` and the cost is 1 parse.
  *
- * `program` se tipa como `unknown` a propósito: el frontend no
- * expone los tipos de `@babel/types` en su superficie pública
- * (serían ~2500 tipos de dependencia), y los consumidores del IR
- * ya castean de forma permissiva a su propio `BabelNode`, igual
- * que hace este módulo internamente.
+ * `program` is typed as `unknown` on purpose: the frontend does not
+ * expose the types of `@babel/types` in its public surface
+ * (they would be ~2500 dependency types), and the consumers of the IR
+ * already cast permissively to their own `BabelNode`, just like
+ * this module does internally.
  */
 export function parseWithProgram(
   source: string,
@@ -771,11 +771,11 @@ export function parseModule(
 }
 
 /**
- * Variante safe de `parseWithProgram` (x00048 S3): devuelve `null` y
- * registra el diagnóstico si Babel rechaza el archivo, en vez de
- * lanzar. Es la entrada que usa `parseModuleSafe` del scanner de
- * Express: un solo parse por archivo alimenta el `TSFile` del
- * frontend Y las primitivas del LanguageIR.
+ * Safe variant of `parseWithProgram` (x00048 S3): it returns `null` and
+ * records the diagnostic if Babel rejects the file, instead of
+ * throwing. It is the entry that the Express scanner's `parseModuleSafe`
+ * uses: a single parse per file feeds the `TSFile` of the frontend
+ * AND the LanguageIR primitives.
  */
 export function parseModuleWithProgram(
   source: string,

@@ -23,11 +23,11 @@ import { getSession } from "../session/project-session.service.js";
 import { summarizeSnapshot } from "./snapshot-summary.helper.js";
 import { apiError } from "./error.js";
 
-/** Resultado de resumir el snapshot actual de una sesión. */
+/** The result of summarising the current snapshot of a session. */
 import type { SnapshotOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 export type { SnapshotOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 
-/** Crea los handlers para consultar el snapshot actual. */
+/** Creates the handlers to query the current snapshot. */
 export function createSnapshotHandlers(): {
   current: IHandler<SnapshotInput, SnapshotOutput>;
 } {

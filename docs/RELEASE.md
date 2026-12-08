@@ -1,149 +1,150 @@
-# RELEASE — firmar, notarizar y verificar los instaladores
+# RELEASE — signing, notarizing and verifying the installers
 
-Cómo se publica Tanit de escritorio con **identidad**: cada instalador
-que sale de una release dice quién lo firmó, con qué clave y con qué
-digest, y hay un comando que lo vuelve a comprobar desde el fichero.
+How the Tanit desktop app is published with **identity**: every installer
+that comes out of a release says who signed it, with which key and with
+which digest, and there is a command that checks it again from the file.
 
-Esto no sustituye a [DESKTOP-PUBLISH.md](DESKTOP-PUBLISH.md), que explica
-cómo se saca una versión. Aquí va lo que pasa **después** de compilar:
-la firma, la notarización, la verificación y las credenciales que
-hacen falta.
+This does not replace [DESKTOP-PUBLISH.md](DESKTOP-PUBLISH.md), which
+explains how a version is shipped. What goes here is what happens
+**after** compiling: the signature, the notarization, the verification
+and the credentials that are needed.
 
 ---
 
-## Canales de publicación
+## Publication channels
 
-| Canal | Versión | Release de GitHub |
+| Channel | Version | GitHub release |
 |---|---|---|
-| Alfa | `0.1.0-alpha.1` | prerelease |
+| Alpha | `0.1.0-alpha.1` | prerelease |
 | Beta | `0.2.0` | prerelease |
 | RC | `0.9.0-rc.1` | prerelease |
-| Estable | `1.0.0` | normal |
+| Stable | `1.0.0` | normal |
 
-El sufijo explícito conserva el canal de las versiones que lo usan.
-Una versión 0.x sin sufijo usa el canal beta. Desde 1.0.0, una versión
-sin sufijo usa el canal estable. El gate de release informa de ese canal
-tanto al workflow que crea la release como al que construye el escritorio.
+The explicit suffix keeps the channel of the versions that use it.
+A 0.x version without a suffix uses the beta channel. From 1.0.0, a
+version without a suffix uses the stable channel. The release gate
+reports that channel both to the workflow that creates the release and to
+the one that builds the desktop.
 
-Los ejecutables autocontenidos se adjuntan a la prerelease. La publicación
-de los instaladores de escritorio sigue sujeta al canal estable y a las
-validaciones de firma. [Estado de la certificación](BETA.md).
+The self-contained executables are attached to the prerelease. The
+publishing of the desktop installers stays subject to the stable channel
+and to the signature validations. [Certification status](BETA.md).
 
-### `main` es donde se corta una versión
+### `main` is where a version is cut
 
-- `develop` es donde se trabaja.
-- `main` es donde **sale** una versión. Cada PR de `develop` a `main`
-  es una versión que se corta.
+- `develop` is where the work happens.
+- `main` is where a version **ships**. Every PR from `develop` to `main`
+  is a version that gets cut.
 
-Por eso el tag se pone sobre `main`, y por eso el workflow que corta
-la release se dispara con el tag.
+That is why the tag goes on `main`, and that is why the workflow that
+cuts the release is triggered with the tag.
 
-### La versión vive en cuatro ficheros
+### The version lives in four files
 
-| Fichero | Para qué |
+| File | What it is for |
 |---|---|
-| `package.json` | Lo que describe el producto. |
-| `packages/contracts/constants/cli/cli-version.constant.ts` | Lo que imprime `apisrc --version`. |
-| `packages/desktop/tauri.conf.json` | Lo que ponen los instaladores. |
-| `packages/desktop/Cargo.toml` | Lo que lleva el sidecar dentro de la app. |
+| `package.json` | What describes the product. |
+| `packages/contracts/constants/cli/cli-version.constant.ts` | What `apisrc --version` prints. |
+| `packages/desktop/tauri.conf.json` | What the installers put. |
+| `packages/desktop/Cargo.toml` | What the sidecar carries inside the app. |
 
-`bun run lint:release-channel` dice si las tres primeras coinciden, si
-la versión es semver y a qué canal pertenece. `bun run
-lint:product-metadata` añade la cuarta, y `tests/scripts-gates/release-version.spec.ts`
-comprueba las cuatro junto con el canal y la existencia de las notas
-del CHANGELOG. Todo vive en la cadena de `lint`, así que un PR que
-suba una y olvide otra no pasa.
+`bun run lint:release-channel` says whether the first three match,
+whether the version is semver and which channel it belongs to. `bun run
+lint:product-metadata` adds the fourth, and
+`tests/scripts-gates/release-version.spec.ts` checks the four together
+with the channel and the existence of the CHANGELOG notes. It all lives
+in the `lint` chain, so a PR that bumps one and forgets another does not
+pass.
 
-## El ciclo de una release
+## The cycle of a release
 
-Es el mismo que en `yampdf`, y por las mismas razones: son las reglas
-que hacen que una release sea repetible.
+It is the same one as in `yampdf`, and for the same reasons: they are the
+rules that make a release repeatable.
 
-1. `develop` es donde se trabaja. `main` es donde **sale** una
-   versión, y **solo** ahí.
-2. Cuando `develop` está listo para una release, se abre un **PR de
-   `develop` a `main`**.
-3. El PR tiene que pasar **todas** las validaciones antes de
-   fusionarse.
-4. La fusión en `main` ocurre por ese PR. **`main` nunca recibe
-   commits directos.**
-5. El tag de versión se crea **solo en `main`**, sobre el commit de la
-   fusión.
-6. Después de etiquetar, `develop` se **rehidrata** desde `main`
-   (fusionando `main` en `develop`, nunca con un reset).
-7. **Sin autorización explícita del dueño no se publica nada**: ni en
-   npm, ni los binarios, ni los instaladores.
+1. `develop` is where the work happens. `main` is where a version
+   **ships**, and **only** there.
+2. When `develop` is ready for a release, a **PR from `develop` to
+   `main`** is opened.
+3. The PR has to pass **all** the validations before being merged.
+4. The merge into `main` happens through that PR. **`main` never
+   receives direct commits.**
+5. The version tag is created **only on `main`**, on top of the merge
+   commit.
+6. After tagging, `develop` is **rehydrated** from `main` (merging
+   `main` into `develop`, never with a reset).
+7. **Without explicit authorization from the owner nothing is
+   published**: neither on npm, nor the binaries, nor the installers.
 
-El punto 4 tiene una razón que no es de estilo: el gate
-`lint:proposals` audita la historia y exige que cada `shippedIn` de una
-propuesta cerrada sea **ancestro de HEAD**. Un squash aplana la
-historia y esos commits dejan de ser ancestros: el gate falla con
-referencias inalcanzables y la rama se queda en rojo. Por eso la
-fusión es **merge commit**, y por eso el tag va sobre ese commit.
+Point 4 has a reason that is not about style: the `lint:proposals` gate
+audits the history and demands that every `shippedIn` of a closed
+proposal be an **ancestor of HEAD**. A squash flattens the history and
+those commits stop being ancestors: the gate fails with unreachable
+references and the branch stays red. That is why the merge is a **merge
+commit**, and that is why the tag goes on top of that commit.
 
-El punto 6 lo cierra sola la máquina: `rehydrate-develop.yml` se
-dispara en cada `push` a `main` y abre el PR que devuelve `main` a
-`develop`.
+Point 6 is closed by the machine on its own: `rehydrate-develop.yml` is
+triggered on every `push` to `main` and opens the PR that brings `main`
+back to `develop`.
 
-### Una versión, un paquete
+### One version, one package
 
-Tanit publica **un** paquete npm y **una** release de GitHub. No hay
-versiones por componente porque no hay componentes que se publiquen por
-separado: `packages/` son carpetas internas del mismo paquete, la
-aplicación de escritorio es privada, y el plugin de DelendAI lleva la
-versión del runtime con el que habla, no la del producto.
+Tanit publishes **one** npm package and **one** GitHub release. There
+are no per-component versions because there are no components that are
+published separately: `packages/` are internal folders of the same
+package, the desktop application is private, and the DelendAI plugin
+carries the version of the runtime it talks to, not the one of the
+product.
 
-El modelo de `yampdf` —una versión por componente, con su matriz de
-compatibilidad— existe porque allí cuatro artefactos independientes
-van a cuatro registros distintos y cada uno se certifica contra el
-núcleo. Copiarlo aquí sin esa estructura sería escribir bookkeeping
-que no describe nada.
+The `yampdf` model — one version per component, with its compatibility
+matrix — exists because there four independent artifacts go to four
+different registries and each one is certified against the core.
+Copying it here without that structure would be writing bookkeeping
+that describes nothing.
 
-Lo que sí se copia es el **criterio**: la versión no se escribe a
-mano por intuición, la decide una regla que se puede leer. Hoy esa
-regla es una persona; el trabajo pendiente es dejarla en un motor
-determinista, como el de `yampdf`, con su política escrita y sus
-pruebas.
+What is copied is the **criterion**: the version is not written by
+intuition, a rule that can be read decides it. Today that rule is a
+person; the pending work is to leave it in a deterministic engine, like
+the one of `yampdf`, with its written policy and its tests.
 
-### Lo que no hay: npm
+### What there is not: npm
 
-Tanit **no se publica en npm**. La distribución es la release de
-GitHub: el ejecutable autocontenido, que no necesita Bun ni Node en
-la máquina destino, y los instaladores de escritorio.
+Tanit is **not published on npm**. The distribution is the GitHub
+release: the self-contained executable, which needs neither Bun nor Node
+on the target machine, and the desktop installers.
 
-No es una decisión de ahora: es que publicar en npm es irreversible
-—una versión publicada no se puede volver a sacar— y un repositorio
-que aún no ha salido una vez no tiene nada que ganar con un
-`dist-tag` `latest` que cualquiera que instale sin `--tag` se come.
+It is not a decision of today: publishing on npm is irreversible — a
+published version cannot be taken back — and a repository that has not
+shipped once has nothing to gain from a `latest` `dist-tag` that
+everybody installing without `--tag` gets.
 
-### Las notas de la release salen del CHANGELOG
+### The release notes come from the CHANGELOG
 
-La sección del CHANGELOG de esa versión **es** las notas de la
-release. `scripts/release/release-notes.mjs` la extrae, y el workflow
-que corta la release **para** si no la encuentra: una release sin
-notas es una release que dice "no hay nada".
-
----
-
-## La política, en dos frases
-
-1. **Una release es reproducible en identidad, no bit a bit.** Dos
-   compilaciones del mismo commit no dan el mismo instalador —cambian
-   las fechas, el orden de enlazado, los identificadores comprimidos—,
-   pero la **firma** y el **digest** que se publican describen
-   exactamente los bytes que se adjuntaron. La identidad es lo que se
-   reproduce; los bytes no.
-2. **Ningún target sin firmar se publica.** Si falta una credencial,
-   si un verificador no acepta el artefacto o si queda un fichero en el
-   staging que el manifest no describe, la release no sale. Un
-   artefacto sin firmar pegado a una release firmada es peor que no
-   publicar.
+The CHANGELOG section of that version **is** the release notes.
+`scripts/release/release-notes.mjs` extracts it, and the workflow that
+cuts the release **stops** if it does not find it: a release without
+notes is a release that says "there is nothing".
 
 ---
 
-## `release.sign`: la palanca que decide
+## The policy, in two sentences
 
-La política vive en [delendai.config.json](../delendai.config.json), en
+1. **A release is reproducible in identity, not bit for bit.** Two
+   builds of the same commit do not give the same installer — the dates,
+   the link order and the compressed identifiers change — but the
+   **signature** and the **digest** that are published describe exactly
+   the bytes that were attached. The identity is what is reproduced; the
+   bytes are not.
+2. **No unsigned target is published.** If a credential is missing, if a
+   verifier does not accept the artifact or if there is a file left in
+   the staging that the manifest does not describe, the release does not
+   ship. An unsigned artifact attached to a signed release is worse than
+   not publishing.
+
+---
+
+## `release.sign`: the lever that decides
+
+The policy lives in [delendai.config.json](../delendai.config.json), in
 `plugins.tanit.options.release.sign`:
 
 ```json
@@ -158,62 +159,63 @@ La política vive en [delendai.config.json](../delendai.config.json), en
 }
 ```
 
-No está en la raíz del fichero porque la raíz la valida el host delendai
-con su propio esquema: una clave que el host no conoce se reporta como
-una incidencia en **cada** arranque. Las opciones del plugin `tanit` —que
-es de este repositorio— son su sitio natural, y el host las valida contra
-el esquema del propio plugin.
+It is not at the root of the file because the root is validated by the
+delendai host with its own schema: a key the host does not know is
+reported as an incident on **every** boot. The options of the `tanit`
+plugin — which belongs to this repository — are their natural place, and
+the host validates them against the schema of the plugin itself.
 
-| `release.sign` | Qué pasa |
+| `release.sign` | What happens |
 |---|---|
-| `false` (por defecto) | Los instaladores se construyen y **no** se firman. El workflow sube los artefactos como artefactos de CI y **no publica nada**. Es el modo de desarrollo: no hace falta un certificado de Apple ni de Microsoft para compilar. |
-| `true` | Los instaladores se firman, se notarizan y se verifican con la herramienta nativa de su plataforma. La publicación **falla cerrada** si falta una credencial, si un target no está firmado o si un verificador no acepta el artefacto. |
+| `false` (the default) | The installers are built and **not** signed. The workflow uploads the artifacts as CI artifacts and **publishes nothing**. It is the development mode: you do not need an Apple or a Microsoft certificate to compile. |
+| `true` | The installers are signed, notarized and verified with the native tool of their platform. The publishing **fails closed** if a credential is missing, if a target is not signed or if a verifier does not accept the artifact. |
 
-Con `release.sign=true`, el workflow **audita las credenciales antes de
-construir**. Si falta una, el job muere ahí: no llega a existir un
-artefacto sin firmar que alguien pueda subir por error.
+With `release.sign=true`, the workflow **audits the credentials before
+building**. If one is missing, the job dies there: an unsigned artifact
+never comes into existence for somebody to upload by mistake.
 
 ```bash
-# ¿Qué falta, si es que falta algo?
+# What is missing, if anything is missing?
 bun scripts/release/prepare-artifacts.mjs --check-credentials --os linux
 ```
 
-La auditoría dice **qué variable falta**, nunca qué vale. Un log de CI es
-un sitio público.
+The audit says **which variable is missing**, never what its value is. A
+CI log is a public place.
 
 ---
 
-## La matriz
+## The matrix
 
-| Plataforma | Arquitectura | Formato | Cómo se firma |
+| Platform | Architecture | Format | How it is signed |
 |---|---|---|---|
-| macOS | x64 | `.app` (comprimido) y `.dmg` | `codesign` con hardened runtime + `notarytool` + `stapler`; el `.dmg` se construye **después** de grapar |
-| macOS | arm64 | `.app` (comprimido) y `.dmg` | ídem |
-| Windows | x64 | `.msi` y `.exe` (NSIS) | Authenticode SHA-256 con timestamp RFC 3161 |
-| Linux | x64 | `.deb` y `.AppImage` | `SHA256SUMS` + firmas detached GPG |
+| macOS | x64 | `.app` (compressed) and `.dmg` | `codesign` with hardened runtime + `notarytool` + `stapler`; the `.dmg` is built **after** stapling |
+| macOS | arm64 | `.app` (compressed) and `.dmg` | same |
+| Windows | x64 | `.msi` and `.exe` (NSIS) | Authenticode SHA-256 with RFC 3161 timestamp |
+| Linux | x64 | `.deb` and `.AppImage` | `SHA256SUMS` + detached GPG signatures |
 
-Cada instalador se construye **en su propia plataforma**: un `.dmg` no
-sale de Linux, y un `.msi` no sale de macOS. No hay cross-build.
+Every installer is built **on its own platform**: a `.dmg` does not come
+out of Linux, and a `.msi` does not come out of macOS. There is no
+cross-build.
 
 ---
 
-## Los secretos, por proveedor
+## The secrets, by provider
 
-Ninguno de estos valores está en el repositorio, y ninguno se imprime
-en un log. Lo que el repositorio guarda es el **nombre** de cada
-variable, que es lo que hay que auditar.
+None of these values is in the repository, and none of them is printed
+in a log. What the repository keeps is the **name** of each variable,
+which is what has to be audited.
 
 ### Apple (macOS)
 
-| Variable | Para qué |
+| Variable | What it is for |
 |---|---|
-| `TANIT_SIGN_APPLE_IDENTITY` | El Developer ID Application con el que se firma. |
-| `TANIT_SIGN_APPLE_TEAM_ID` | El team id; va en el recibo de la firma. |
-| `TANIT_SIGN_NOTARY_PROFILE` | El perfil del keychain con las credenciales de `notarytool`. |
-| `TANIT_SIGN_ENTITLEMENTS` | Opcional: ruta al fichero de entitlements. Por defecto, `packages/desktop/entitlements/Tanit.entitlements.plist`. |
-| `TANIT_SIGN_KEYCHAIN` | Opcional: el keychain donde está el certificado. |
+| `TANIT_SIGN_APPLE_IDENTITY` | The Developer ID Application used to sign. |
+| `TANIT_SIGN_APPLE_TEAM_ID` | The team id; it goes into the signature receipt. |
+| `TANIT_SIGN_NOTARY_PROFILE` | The keychain profile with the `notarytool` credentials. |
+| `TANIT_SIGN_ENTITLEMENTS` | Optional: path to the entitlements file. By default, `packages/desktop/entitlements/Tanit.entitlements.plist`. |
+| `TANIT_SIGN_KEYCHAIN` | Optional: the keychain where the certificate is. |
 
-El perfil de `notarytool` se guarda **una vez** al principio del job:
+The `notarytool` profile is stored **once** at the beginning of the job:
 
 ```bash
 xcrun notarytool store-credentials "tanit-notary" \
@@ -222,126 +224,127 @@ xcrun notarytool store-credentials "tanit-notary" \
 
 ### Microsoft (Windows)
 
-| Variable | Para qué |
+| Variable | What it is for |
 |---|---|
-| `TANIT_SIGN_WINDOWS_THUMBPRINT` | El thumbprint del certificado EV de Code Signing. |
-| `TANIT_SIGN_WINDOWS_TIMESTAMP_URL` | La URL del TSA RFC 3161. |
-| `TANIT_SIGN_WINDOWS_TRUSTED_SIGNING_ACCOUNT` | Opcional: la cuenta de Azure Trusted Signing, si se usa en vez de un certificado en el almacén. |
-| `TANIT_SIGN_WINDOWS_CERTIFICATE` | Opcional: un `.pfx` para importar en el almacén del runner. |
-| `TANIT_SIGN_WINDOWS_CERTIFICATE_PASSWORD` | La contraseña de ese `.pfx`. |
+| `TANIT_SIGN_WINDOWS_THUMBPRINT` | The thumbprint of the Code Signing EV certificate. |
+| `TANIT_SIGN_WINDOWS_TIMESTAMP_URL` | The URL of the RFC 3161 TSA. |
+| `TANIT_SIGN_WINDOWS_TRUSTED_SIGNING_ACCOUNT` | Optional: the Azure Trusted Signing account, if it is used instead of a certificate in the store. |
+| `TANIT_SIGN_WINDOWS_CERTIFICATE` | Optional: a `.pfx` to import into the runner's store. |
+| `TANIT_SIGN_WINDOWS_CERTIFICATE_PASSWORD` | The password of that `.pfx`. |
 
 ### GnuPG (Linux)
 
-| Variable | Para qué |
+| Variable | What it is for |
 |---|---|
-| `TANIT_SIGN_GPG_KEY_ID` | El identificador (o la huella) de la clave que firma. |
-| `TANIT_SIGN_GPG_KEYRING` | La **ruta del fichero del keyring que se importa** para firmar: el keyring exportado de la release (la clave con su parte secreta). |
-| `TANIT_SIGN_GPG_PASSPHRASE` | Opcional: la contraseña de la clave, si la tiene. |
+| `TANIT_SIGN_GPG_KEY_ID` | The identifier (or the fingerprint) of the signing key. |
+| `TANIT_SIGN_GPG_KEYRING` | The **path of the keyring file that is imported** for signing: the exported keyring of the release (the key with its secret part). |
+| `TANIT_SIGN_GPG_PASSPHRASE` | Optional: the password of the key, if it has one. |
 
-`TANIT_SIGN_GPG_KEYRING` **es una ruta, no un nombre**: el script
-importa ese fichero en un keyring propio y efímero, y **nunca** usa el
-keyring por defecto del runner. Depender del keyring por defecto es
-depender de que el runner venga preparado, y un runner hospedado no
-viene preparado: la clave no está, el script muere y no se firma
-ningún `.deb` — sin que nada falle de forma visible.
+`TANIT_SIGN_GPG_KEYRING` **is a path, not a name**: the script imports
+that file into its own ephemeral keyring, and **never** uses the
+runner's default keyring. Depending on the default keyring means
+depending on the runner coming prepared, and a hosted runner does not
+come prepared: the key is not there, the script dies and no `.deb` is
+signed — without anything failing visibly.
 
-En el CI, el secreto `TANIT_SIGN_GPG_KEYRING` lleva el keyring
-exportado en base64 (o en claro, si es una clave blindada en ASCII).
-El workflow lo escribe en un fichero de `${RUNNER_TEMP}` y pasa **la
-ruta** en la variable; el secreto nunca llega a la línea de órdenes, y
-la passphrase viaja por un descriptor (`--passphrase-fd`), no como
-argumento: en `ps` la vería cualquiera.
+In CI, the secret `TANIT_SIGN_GPG_KEYRING` carries the exported keyring
+in base64 (or in plain text, if it is an ASCII-armored key). The
+workflow writes it to a file in `${RUNNER_TEMP}` and passes **the path**
+in the variable; the secret never reaches the command line, and the
+passphrase travels through a descriptor (`--passphrase-fd`), not as an
+argument: in `ps` anybody would see it.
 
-El keyring **publicado** con la release contiene **sólo claves
-públicas**, y es lo que verifica el que descarga. Sin él, una firma no
-se puede distinguir de la de un atacante: por eso la verificación nunca
-usa el keyring de quien verifica.
+The keyring **published** with the release contains **only public
+keys**, and it is the one that verifies for whoever downloads. Without
+it, a signature cannot be told apart from an attacker's: that is why the
+verification never uses the keyring of the person verifying.
 
 ---
 
-## Los comandos
+## The commands
 
-### Medir
+### Measuring
 
-Escribe el manifest efímero a partir de lo que hay en el staging:
+It writes the ephemeral manifest from what is in the staging:
 
 ```bash
 bun scripts/release/prepare-artifacts.mjs --stage <staging>
 ```
 
-El manifest dice, por artefacto: versión semver, `os`, `arch`, bundle,
-ruta relativa, SHA-256, firma, signer, key id y las referencias de SBOM
-y provenance. Es efímero a propósito: se regenera en cada release y lo
-verifica un script que **recalcula todo** desde los ficheros.
+The manifest says, per artifact: semver version, `os`, `arch`, bundle,
+relative path, SHA-256, signature, signer, key id and the SBOM and
+provenance references. It is ephemeral on purpose: it is regenerated on
+every release and a script that **recalculates everything** from the
+files verifies it.
 
-El dry-run materializa los ocho artefactos de la matriz con contenido de
-fixture, y **firma de verdad** los de Linux con una clave GPG efímera
-generada en el momento, en un directorio temporal y sin red:
+The dry-run materializes the eight artifacts of the matrix with fixture
+content, and **really signs** the Linux ones with an ephemeral GPG key
+generated at that moment, in a temporary directory and without network:
 
 ```bash
 bun scripts/release/prepare-artifacts.mjs --dry-run --stage <staging>
 ```
 
-Los de macOS y Windows no se pueden firmar en una máquina Linux: el
-manifest lo dice con `signature: null` en vez de fingir una firma, y sus
-verificadores fallan cerrados —que es lo correcto—. El de Linux
-verifica de verdad, contra el keyring publicado.
+The macOS and Windows ones cannot be signed on a Linux machine: the
+manifest says it with `signature: null` instead of faking a signature,
+and their verifiers fail closed — which is the right thing. The Linux
+one really verifies, against the published keyring.
 
-`--production` es lo que usa el job de publicación: falla cerrado si
-`release.sign` no está activada, si falta algún target de la matriz o
-si algún artefacto va sin firmar.
+`--production` is what the publishing job uses: it fails closed if
+`release.sign` is not enabled, if some target of the matrix is missing
+or if some artifact goes unsigned.
 
-### Firmar
+### Signing
 
 ```bash
-# macOS: primero la firma, después la notarización
-bash scripts/release/sign-macos.sh <artefacto>...
-bash scripts/release/notarize-macos.sh <artefacto>...
+# macOS: first the signature, then the notarization
+bash scripts/release/sign-macos.sh <artifact>...
+bash scripts/release/notarize-macos.sh <artifact>...
 
 # Windows
-pwsh scripts/release/sign-windows.ps1 <artefacto>...
+pwsh scripts/release/sign-windows.ps1 <artifact>...
 
-# Linux: checksums, firmas detached y keyring publicado
+# Linux: checksums, detached signatures and published keyring
 bash scripts/release/sign-linux.sh --stage <staging> --os linux --arch x64
 ```
 
-### El orden de macOS no es libre
+### The macOS order is not free
 
-El `.dmg` de macOS se construye **después** de grapar el bundle, y no
-es un detalle de estilo:
+The macOS `.dmg` is built **after** stapling the bundle, and it is not
+a matter of style:
 
-1. `sign-macos.sh` firma el `.app` —hardened runtime, entitlements
-   mínimos, timestamp seguro—.
-2. `notarize-macos.sh` lo envía a `notarytool` con `--wait`, comprueba
-   que Apple lo acepta, lo grapa y **comprime** el bundle ya grapado.
-   Lo que se publica es ese `.app.zip`.
-3. `package-dmg.sh` construye la imagen `.dmg` **con el bundle ya
-   grapado dentro**.
-4. `sign-macos.sh` firma la imagen.
-5. `notarize-macos.sh` notariza y grapa la imagen.
+1. `sign-macos.sh` signs the `.app` — hardened runtime, minimal
+   entitlements, secure timestamp.
+2. `notarize-macos.sh` sends it to `notarytool` with `--wait`, checks
+   that Apple accepts it, staples it and **compresses** the already
+   stapled bundle. What is published is that `.app.zip`.
+3. `package-dmg.sh` builds the `.dmg` image **with the bundle already
+   stapled inside**.
+4. `sign-macos.sh` signs the image.
+5. `notarize-macos.sh` notarizes and staples the image.
 
-El orden inverso no funciona: Tauri construye el `.app` y el `.dmg` en
-el mismo paso, así que su `.dmg` lleva dentro un bundle **sin firmar**,
-y Apple rechaza esa imagen —la notarización mira dentro del `.dmg`, y un
-bundle sin firma dentro es código sin firma.
+The reverse order does not work: Tauri builds the `.app` and the `.dmg`
+in the same step, so its `.dmg` carries an **unsigned** bundle inside,
+and Apple rejects that image — the notarization looks inside the
+`.dmg`, and an unsigned bundle inside is unsigned code.
 
 ```bash
-# 3. el `.dmg`, con el bundle grapado dentro
+# 3. the `.dmg`, with the stapled bundle inside
 bash scripts/release/package-dmg.sh \
   --app <bundle.app> \
-  --output <imagen.dmg>
+  --output <image.dmg>
 ```
 
-> **Lo que este script no reproduce:** el `.dmg` que produce Tauri
-> lleva un fondo y un icono propios. `package-dmg.sh` usa `hdiutil` y
-> monta una imagen UDZO con el bundle y un enlace a `/Applications`, que
-> es lo que el usuario hace al arrastrar, pero sin el fondo. Es una
-> diferencia **estética**, no de confianza: el contenido y la firma son
-> los mismos. Si el `.dmg` de Tauri hace falta, hay que construirlo
-> con el bundle grapado dentro, no con el que sale de `cargo tauri
-> build`.
+> **What this script does not reproduce:** the `.dmg` that Tauri produces
+> has its own background and icon. `package-dmg.sh` uses `hdiutil` and
+> mounts a UDZO image with the bundle and a link to `/Applications`,
+> which is what the user does when dragging, but without the background.
+> It is an **aesthetic** difference, not one of trust: the content and
+> the signature are the same. If Tauri's `.dmg` is needed, it has to be
+> built with the stapled bundle inside, not with the one that comes out
+> of `cargo tauri build`.
 
-### Verificar
+### Verifying
 
 ```bash
 bash scripts/release/verify-signature.sh \
@@ -350,52 +353,53 @@ bash scripts/release/verify-signature.sh \
   --mode full
 ```
 
-`--mode full` ejecuta además la comprobación **nativa** de cada
-plataforma: Gatekeeper y `codesign` en macOS, Authenticode en Windows,
-`gpg --verify` contra el keyring publicado en Linux. Si la herramienta
-nativa no está, **falla**: una verificación que se salta su comprobación
-por no tener la herramienta no es una verificación.
+`--mode full` also runs the **native** check of each platform: Gatekeeper
+and `codesign` on macOS, Authenticode on Windows, `gpg --verify` against
+the published keyring on Linux. If the native tool is not there, it
+**fails**: a verification that skips its check because it does not have
+the tool is not a verification.
 
-`--mode portable` recalcula digests, recibos y cobertura, y dice que la
-comprobación nativa se ha saltado. Sirve para inspeccionar un staging
-desde otra máquina; **no** para publicar.
+`--mode portable` recalculates digests, receipts and coverage, and says
+that the native check was skipped. It is for inspecting a staging from
+another machine; **not** for publishing.
 
-El verificador **no escribe nada** en el staging que verifica: el
-recibo de la firma lo escribe quien firma, con el digest de los bytes
-ya firmados. Un verificador que reescribe el recibo que está
-verificando deja de estar verificando.
+The verifier **writes nothing** in the staging it verifies: the
+signature receipt is written by whoever signs, with the digest of the
+already signed bytes. A verifier that rewrites the receipt it is
+verifying stops verifying.
 
-### Qué se adjunta a la release
+### What gets attached to the release
 
-La lista de lo que se publica **no** está en el workflow: está en un
-script, y el workflow pide la lista en vez de tener la suya:
+The list of what is published is **not** in the workflow: it is in a
+script, and the workflow asks for the list instead of having its own:
 
 ```bash
 bun scripts/release/publish-gate.mjs --stage <staging> --list
 ```
 
-El gate falla cerrado si falta un target de la matriz, si un artefacto
-va sin firmar, si un artefacto que el manifest describe no se adjunta,
-si se adjunta algo que el manifest no describe, si dos assets tienen
-el mismo nombre —la acción que los sube los nombra por su `basename`
-y pisa el que ya estaba— o si el manifest adjunto no es el mergeado.
+The gate fails closed if a target of the matrix is missing, if an
+artifact goes unsigned, if an artifact the manifest describes is not
+attached, if something the manifest does not describe is attached, if
+two assets have the same name — the action that uploads them names them
+by their `basename` and overwrites the one that was already there — or
+if the attached manifest is not the merged one.
 
-Y también si falta la **transparencia**: el SBOM, la provenance y la
-attestation firmada. Una release que se publica y no se puede auditar
-no se publica. Los tres los construye
-`scripts/release/build-sbom.mjs` y los comprueba
-`scripts/release/verify-sbom.mjs` antes de que el workflow adjunte
-nada; [`docs/SBOM.md`](SBOM.md) explica qué son y cómo los revalida un
-auditor.
+And also if the **transparency** is missing: the SBOM, the provenance
+and the signed attestation. A release that is published and cannot be
+audited is not published. The three are built by
+`scripts/release/build-sbom.mjs` and checked by
+`scripts/release/verify-sbom.mjs` before the workflow attaches
+anything; [`docs/SBOM.md`](SBOM.md) explains what they are and how an
+auditor revalidates them.
 
-Quién quiera comprobar un artefacto ya publicado, en su máquina:
+Whoever wants to check an already published artifact, on their machine:
 
 ```bash
-# Linux: la firma va contra el keyring publicado
+# Linux: the signature is verified against the published keyring
 gpg --no-default-keyring --keyring tanit-release-keyring.gpg \
   --verify Tanit_0.2.0_x64.deb.sig Tanit_0.2.0_x64.deb
 
-# Y los checksums
+# And the checksums
 cd checksums && sha256sum -c SHA256SUMS
 
 # macOS
@@ -409,81 +413,82 @@ signtool verify /pa /all /v Tanit_0.2.0_x64_en-US.msi
 
 ---
 
-## Rotación de claves
+## Key rotation
 
-La rotación **no** se hace sobre la marcha, y no se sobrescribe la clave
-activa: una clave que cambia sin dejar rastro deja de poder verificar
-las releases antiguas.
+The rotation is **not** done on the fly, and the active key is not
+overwritten: a key that changes without leaving a trace stops being
+able to verify the old releases.
 
-| Qué rota | Cuándo | Quién | Qué hay que rehacer |
+| What rotates | When | Who | What has to be redone |
 |---|---|---|---|
-| Certificado de Apple | Antes de que caduque, o si se sospecha que está comprometido | Quien administre la cuenta de Apple Developer | Re-notarizar y volver a firmar los instaladores que se sigan distribuyendo, y publicar el keyring nuevo. |
-| Certificado de Microsoft (EV) | Antes de que caduque, o ante cualquier sospecha de exposición | Quien administre la cuenta de Azure | Volver a firmar el `.msi` y el `.exe` con el thumbprint nuevo. |
-| Clave GPG de la release | Anualmente, o ante cualquier sospecha de exposición | Quien administre el keyring | Exportar la clave pública **nueva** al keyring publicado, volver a firmar los artefactos y publicar el keyring con **las dos** claves durante la ventana de soporte. |
+| Apple certificate | Before it expires, or if it is suspected to be compromised | Whoever administers the Apple Developer account | Re-notarize and re-sign the installers that are still being distributed, and publish the new keyring. |
+| Microsoft certificate (EV) | Before it expires, or on any suspicion of exposure | Whoever administers the Azure account | Re-sign the `.msi` and the `.exe` with the new thumbprint. |
+| GPG key of the release | Yearly, or on any suspicion of exposure | Whoever administers the keyring | Export the **new** public key to the published keyring, re-sign the artifacts and publish the keyring with **both** keys during the support window. |
 
-Durante la ventana de rotación, el keyring publicado contiene **las dos**
-claves: las releases antiguas siguen verificándose y las nuevas se
-verifican con la nueva. La clave vieja se retira cuando ya nadie la
-necesita.
+During the rotation window, the published keyring contains **both**
+keys: the old releases keep verifying and the new ones verify with the
+new key. The old key is removed when nobody needs it anymore.
 
-Un certificado o una clave **expuestos** se revocan, no se rotan: y las
-release firmadas con ellos dejan de ser de fiar. Eso hay que decirlo
-en las notas de la release, no esconderlo.
+An **exposed** certificate or key is revoked, not rotated: and the
+releases signed with them stop being trustworthy. That has to be said in
+the release notes, not hidden.
 
 ---
 
 ## Troubleshooting
 
-**«the credentials are incomplete»**
-Falta una variable de las que el proveedor declara obligatorias. El
-mensaje dice **cuál**. Se mira en los secretos del repositorio, no en
-la máquina: los secretos llegan al job por `secrets.*`, no por el
-entorno de quien lo lanza.
+**"the credentials are incomplete"**
+A variable that the provider declares mandatory is missing. The message
+says **which one**. You look in the repository secrets, not on the
+machine: the secrets reach the job through `secrets.*`, not through the
+environment of whoever launched it.
 
-**«codesign could not verify what it just signed»**
-La firma se ha aplicado y no se verifica. Suele ser el certificado
-—vence, o no es el Developer ID—, o un binario de dentro del `.app`
-que lleva otra firma. `codesign --verify --deep --strict --verbose=4`
-dice cuál de los dos.
+**"codesign could not verify what it just signed"**
+The signature was applied and does not verify. It is usually the
+certificate — it expires, or it is not the Developer ID — or a binary
+inside the `.app` that carries another signature. `codesign --verify
+--deep --strict --verbose=4` says which of the two it is.
 
-**«notarytool did not accept»**
-Apple ha rechazado el artefacto. El estado viene en la salida de
-`notarytool`: `Invalid` suele ser un binario de dentro sin firmar o sin
-el hardened runtime; `Rejected` es un problema de la cuenta.
+**"notarytool did not accept"**
+Apple rejected the artifact. The status comes in the output of
+`notarytool`: `Invalid` is usually an unsigned binary inside or one
+without the hardened runtime; `Rejected` is an account problem.
 
-**«stapler could not staple»**
-El ticket no llegó a graparse dentro del artefacto. Se comprueba con
-`xcrun stapler validate`. Si el artefacto es un `.app`, hay que
-**volver a comprimirlo** después de graparlo: el `.app.zip` que se
-publica tiene que ser el que lleva el ticket dentro.
+**"stapler could not staple"**
+The ticket did not get stapled inside the artifact. It is checked with
+`xcrun stapler validate`. If the artifact is an `.app`, it has to be
+**compressed again** after being stapled: the published `.app.zip` has
+to be the one that carries the ticket inside.
 
-**«the detached signature does not verify against the published keyring»**
-La firma no verifica contra el keyring publicado. O el keyring no
-contiene la clave que firmó —se publicó el keyring equivocado—, o el
-artefacto cambió después de firmarse. En los dos casos, **no** se
-publica: se vuelve a firmar y se vuelve a medir.
+**"the detached signature does not verify against the published keyring"**
+The signature does not verify against the published keyring. Either the
+keyring does not contain the key that signed — the wrong keyring was
+published — or the artifact changed after being signed. In both cases,
+**nothing** is published: it is signed again and measured again.
 
-**«hdiutil could not build the image»**
-La imagen de macOS no se pudo construir. Suele ser un `.app` a medio
-copiar: `package-dmg.sh` necesita el bundle **completo** y con los
-permisos de ejecución intactos, porque `hdiutil -srcfolder` copia los
-ficheros tal cual.
+**"hdiutil could not build the image"**
+The macOS image could not be built. It is usually an `.app` that was
+half copied: `package-dmg.sh` needs the **complete** bundle and with
+its execution permissions intact, because `hdiutil -srcfolder` copies
+the files as they are.
 
-**«the staging holds a file the manifest does not describe»**
-Sobró un fichero. Casi siempre es un artefacto de una corrida
-anterior. Se borra del staging y se vuelve a medir: un fichero que no
-está en el manifest no se puede publicar, porque nadie sabe si está
-firmado.
+**"the staging holds a file the manifest does not describe"**
+A file was left over. Almost always it is an artifact from an earlier
+run. It is deleted from the staging and measured again: a file that is
+not in the manifest cannot be published, because nobody knows whether it
+is signed.
 
-**«the digest does not match the manifest»**
-El artefacto cambió después de medirse. O se ha tocado a mano, o el
-firmado no es el que se va a publicar. Se vuelve a firmar y a medir.
+**"the digest does not match the manifest"**
+The artifact changed after being measured. Either it was touched by
+hand, or the signed one is not the one that is going to be published. It
+is signed again and measured again.
 
 ---
 
-## Lo que este documento **no** cubre
+## What this document does **not** cover
 
-- El **updater** firmado: es otra slice ([i00003 S3](delendai/proposals/done/infras/i00003-release-industrial-desktop-ci-por-plataforma-signing-notarization-secure-updater-firmado-sbom-cyclonedx-checksums-firmados.md)), y aquí no se toca.
-- El **SBOM** CycloneDX y el *attestation* de provenance: otra slice también.
-- Los **canales** (alpha, beta, estable), el *staged rollout* y el
-  *downgrade*: el primer contrato es estable semver.
+- The signed **updater**: it is another slice ([i00003 S3](delendai/proposals/done/infras/i00003-release-industrial-desktop-ci-por-plataforma-signing-notarization-secure-updater-firmado-sbom-cyclonedx-checksums-firmados.md)), and it is not touched here.
+- The CycloneDX **SBOM** and the provenance *attestation*: another slice
+  too.
+- The **channels** (alpha, beta, stable), the *staged rollout* and the
+  *downgrade*: the first contract is stable semver.

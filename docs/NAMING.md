@@ -1,115 +1,115 @@
-# Nombres
+# Names
 
-Un sitio con todos los nombres del proyecto y qué manda sobre cuál.
-Existía porque había tres a la vez —`postman-from-routes`,
-`postman-exporter`, `export-to-postman`— y ninguno decía cuál era el
-bueno. La decisión de marca actual (Tanit / `api-source-tanit`) cierra
-esa puerta: el nombre ya describe la categoría completa del producto
-(API Source Discovery) y no una sola función.
+One place with every name in the project and what rules over which.
+It existed because there were three at once — `postman-from-routes`,
+`postman-exporter`, `export-to-postman` — and none of them said which was
+the right one. The current brand decision (Tanit / `api-source-tanit`)
+closes that door: the name already describes the full product category
+(API Source Discovery) and not a single function.
 
-## Lo decidido
+## What was decided
 
-| Qué | Nombre | Dónde vive |
+| What | Name | Where it lives |
 | --- | --- | --- |
-| Producto / repositorio | `api-source-tanit` | nombre del repo, `package.json` |
-| Bin canónico | **`apisrc`** | `package.json` → `bin` |
-| Plugin de delendai | `tanit` | `src/index.ts` → `plugin.name` |
-| Paquete del plugin (interno) | `tanit-delendai-integration` | `integrations/delendai/package.json` — `"private": true`, NO se publica |
-| Tools MCP | `delendai_tanit_<tool>` | los construye el host |
-| Carpeta de salida | `tanit/` | `OUTPUT_DIR_NAME` |
-| Prefijo de env vars | `TANIT_` | `TANIT_PROJECT_ROOT`, `TANIT_OUTPUT_DIR`… |
+| Product / repository | `api-source-tanit` | repo name, `package.json` |
+| Canonical binary | **`apisrc`** | `package.json` → `bin` |
+| DelendAI plugin | `tanit` | `src/index.ts` → `plugin.name` |
+| Plugin package (internal) | `tanit-delendai-integration` | `integrations/delendai/package.json` — `"private": true`, NOT published |
+| MCP tools | `delendai_tanit_<tool>` | the host builds them |
+| Output folder | `tanit/` | `OUTPUT_DIR_NAME` |
+| Env var prefix | `TANIT_` | `TANIT_PROJECT_ROOT`, `TANIT_OUTPUT_DIR`… |
 
-## Por qué `apisrc` para el bin
+## Why `apisrc` for the binary
 
-`export-to-postman` son 17 caracteres. Un bin así fricciona en scripts,
-Makefiles, CI y sobre todo al decirlo en voz alta. La transición pasó
-por `expostman` (9 ch) — ver [p00025](delendai/proposals/done/feats/p00025-nombre-corto-producto-y-bin.md) —
-y llegó a `apisrc` (6 ch), que describe la categoría (API source) sin
-anclar el producto a un solo exportador.
+`export-to-postman` is 17 characters long. A binary like that adds
+friction in scripts, Makefiles, CI and above all when you say it out
+loud. The transition went through `expostman` (9 chars) — see
+[p00025](delendai/proposals/done/feats/p00025-nombre-corto-producto-y-bin.md) —
+and landed on `apisrc` (6 chars), which describes the category (API
+source) without anchoring the product to a single exporter.
 
-## Por qué el plugin se llama `tanit` y no `api-source-tanit`
+## Why the plugin is called `tanit` and not `api-source-tanit`
 
-Los tools MCP se registran como `<host>_<plugin>_<tool>`. Con el nombre
-largo salían así:
+MCP tools are registered as `<host>_<plugin>_<tool>`. With the long name
+they came out like this:
 
 ```
 delendai_api-source-tanit_generate
 ```
 
-30 caracteres para invocar una herramienta desde un agente. Con el
-corto:
+30 characters to invoke a tool from an agent. With the short one:
 
 ```
 delendai_tanit_generate
 ```
 
-El prefijo `delendai_` ya dice de qué host es; el nombre del plugin no
-necesita repetir la frase entera. El cambio desde `expostman` a `tanit`
-se hizo porque **Tanit ya no describe un exportador a Postman**: la
-categoría incluye Insomnia, OpenAPI, HAR y otros, así que el nombre del
-plugin debe ser la marca del producto, no la del bin histórico.
+The `delendai_` prefix already says which host it is; the plugin name
+does not need to repeat the whole phrase. The change from `expostman` to
+`tanit` happened because **Tanit no longer describes a Postman exporter**:
+the category includes Insomnia, OpenAPI, HAR and others, so the plugin
+name must be the product brand, not the historical binary name.
 
-## Por qué el plugin vive en `integrations/delendai/`
+## Why the plugin lives in `integrations/delendai/`
 
-Desde x00041 el plugin es una **integración externa** con el host
-MCP Delendai, no parte del producto Tanit. La CLI, el binario y la
-UI funcionan sin él. La carpeta bajo `integrations/` dice
-**para qué host** es la integración, y queda fuera de `workspaces`,
-de `files` y de la CI principal del producto (x00045).
+Since x00041 the plugin is an **external integration** with the DelendAI
+MCP host, not part of the Tanit product. The CLI, the binary and the UI
+work without it. The folder under `integrations/` says **which host** the
+integration is for, and it stays out of `workspaces`, of `files` and of
+the product's main CI (x00045).
 
-## Sufijos por carpeta
+## Suffixes per folder
 
-La lista la impone `lint:naming`, y **esta tabla se deriva de ella**: si
-las dos dejan de coincidir, manda el gate y esto está mal.
+`lint:naming` imposes the list, and **this table is derived from it**: if
+the two stop matching, the gate wins and this is wrong.
 
-| Carpeta | Sufijos | Qué vive ahí |
+| Folder | Suffixes | What lives there |
 | --- | --- | --- |
-| `packages/contracts/interfaces/` | `.interface.ts`, `.d.ts` | Interfaces y tipos compartidos |
-| `packages/contracts/constants/` | `.constant.ts` | Constantes compartidas |
-| `packages/core/helpers/` | `.helper.ts` | Funciones puras, sin estado ni I/O |
-| `packages/core/exporters/` | `.exporter.ts`, `.service.ts` | Un formato de salida por fichero |
-| `packages/core/` (resto) | `.service.ts`, `.pipeline.ts`, `.orchestrator.ts`, `.adapter.ts` | El núcleo agnóstico |
-| `packages/frameworks/` | `.scanner.ts`, `.service.ts`, `.helper.ts`, `.registry.ts` | Lo concreto de cada framework |
-| `packages/cli/` | `.script.ts`, `.constant.ts` | El dispatcher y un fichero por comando |
-| `packages/ui/` | `.script.ts`, `.helper.ts`, `.constant.ts` | El asistente y lo que dibuja en la terminal |
-| `packages/plugins/*/src/lib/tools/` | `.tool.ts` | Un tool MCP por fichero |
-| `scripts/` | `.script.ts`, `.constant.ts` | Tooling del repo: gates y build |
-| `scripts/helpers/` | `.helper.ts` | Utilidades compartidas por el tooling |
-| `tests/**` | `.spec.ts`, `.test.ts` | `.spec` para unidad, `.test` para lo que arranca procesos |
+| `packages/contracts/interfaces/` | `.interface.ts`, `.d.ts` | Shared interfaces and types |
+| `packages/contracts/constants/` | `.constant.ts` | Shared constants |
+| `packages/core/helpers/` | `.helper.ts` | Pure functions, no state and no I/O |
+| `packages/core/exporters/` | `.exporter.ts`, `.service.ts` | One output format per file |
+| `packages/core/` (the rest) | `.service.ts`, `.pipeline.ts`, `.orchestrator.ts`, `.adapter.ts` | The agnostic core |
+| `packages/frameworks/` | `.scanner.ts`, `.service.ts`, `.helper.ts`, `.registry.ts` | The specifics of each framework |
+| `packages/cli/` | `.script.ts`, `.constant.ts` | The dispatcher and one file per command |
+| `packages/ui/` | `.script.ts`, `.helper.ts`, `.constant.ts` | The assistant and what it draws in the terminal |
+| `packages/plugins/*/src/lib/tools/` | `.tool.ts` | One MCP tool per file |
+| `scripts/` | `.script.ts`, `.constant.ts` | Repo tooling: gates and build |
+| `scripts/helpers/` | `.helper.ts` | Utilities shared by the tooling |
+| `tests/**` | `.spec.ts`, `.test.ts` | `.spec` for unit tests, `.test` for what starts processes |
 
-### Por qué `.pipeline`, `.orchestrator`, `.adapter` y `.exporter`
+### Why `.pipeline`, `.orchestrator`, `.adapter` and `.exporter`
 
-Podrían ser todos `.service.ts` y el gate pasaría igual. No lo son
-porque **el sufijo es lo primero que se lee de un fichero**, y en
-`packages/core/` hay quince servicios: llamar `.service` a la tubería de
-generación la escondería entre ellos.
+They could all be `.service.ts` and the gate would pass just the same.
+They are not, because **the suffix is the first thing you read in a
+file**, and in `packages/core/` there are fifteen services: calling the
+generation pipeline a `.service` would hide it among them.
 
-Cada uno nombra un tipo de módulo con significado propio:
+Each one names a kind of module with a meaning of its own:
 
-- `.pipeline` — orquesta una secuencia de fases de principio a fin.
-- `.orchestrator` — elige entre colaboradores y se queda con uno.
-- `.adapter` — traduce entre dos contratos, sin lógica de negocio.
-- `.exporter` — implementa `IExportTarget`: el catálogo a **un** formato.
+- `.pipeline` — orchestrates a sequence of phases from start to finish.
+- `.orchestrator` — chooses between collaborators and keeps one.
+- `.adapter` — translates between two contracts, without business logic.
+- `.exporter` — implements `IExportTarget`: the catalog to **one** format.
 
-Estos cuatro no estaban documentados en ninguna parte hasta la auditoría
-de 2026-08-08: `lint:naming` los conocía y la documentación no, así que
-quien añadiera un exportador nuevo no tenía dónde mirar.
+These four were not documented anywhere until the 2026-08-08 audit:
+`lint:naming` knew them and the documentation did not, so anybody adding
+a new exporter had nowhere to look.
 
-## Lo que NO se renombra
+## What is NOT renamed
 
-La prosa de las propuestas cerradas (`done/`, `retired/`, `blocked/`) se
-conserva como registro histórico. Las auditorías canónicas viven en
-`docs/delendai/proposals/done/audits/`, con `id`, `kind: audit`, `status:
-done` y ruta indexada. `docs/delendai/audits/` queda reservado para
-informes crudos todavía no convertidos en propuesta.
+The prose of closed proposals (`done/`, `retired/`, `blocked/`) is kept
+as a historical record. The canonical audits live in
+`docs/delendai/proposals/done/audits/`, with `id`, `kind: audit`, `status:
+done` and an indexed path. `docs/delendai/audits/` stays reserved for raw
+reports not yet turned into a proposal.
 
-## Si hay que cambiar alguno
+## If one has to be changed
 
-Empieza por aquí, cambia la tabla, y luego busca el nombre viejo en todo
-el repo excluyendo las propuestas cerradas:
+Start here, change the table, and then look for the old name across the
+whole repo excluding the closed proposals:
 
 ```sh
-grep -rn "<nombre-viejo>" --include="*.ts" --include="*.json" --include="*.md" . \
+grep -rn "<old-name>" --include="*.ts" --include="*.json" --include="*.md" . \
   --exclude-dir=node_modules --exclude-dir=dist \
   | grep -v "proposals/\(done\|retired\|blocked\)/"
 ```

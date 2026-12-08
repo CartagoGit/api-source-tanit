@@ -110,7 +110,7 @@ lying around. They are listed in [`.docker/README.md`](.docker/README.md).
 ## File conventions
 
 This repo follows the same TypeScript profile as `@delendai/core`.
-Full table in [`docs/NAMING.md`](docs/NAMING.md#sufijos-por-carpeta),
+Full table in [`docs/NAMING.md`](docs/NAMING.md#suffixes-per-folder),
 which is derived from what `lint:naming` actually enforces. The
 executive summary:
 

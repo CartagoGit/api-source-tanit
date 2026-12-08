@@ -23,11 +23,11 @@ import { describeFormats } from "../exporters/export-registry.service.js";
 import { collectExportConsumerCounts } from "./export-consumers.helper.js";
 import { apiError } from "./error.js";
 
-/** Resultado de ejecutar la generación sin escribir una colección. */
+/** The result of running the generation without writing a collection. */
 import type { DryRunOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 export type { DryRunOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 
-/** Crea el handler que ejecuta la generación sin escribir una colección. */
+/** Creates the handler that runs the generation without writing a collection. */
 export function createDryRunHandler(): IHandler<DryRunInput, DryRunOutput> {
   return {
     name: "dry-run",

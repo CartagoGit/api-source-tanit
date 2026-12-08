@@ -39,7 +39,7 @@ export async function readBoundedText(
  * The budget has to be applied **when the file is read**, not only
  * when it is found: a file can grow between the walk and the read,
  * and the incremental paths do not always go through the walk at all
- * (auditoria 2026-12-06, §3.2).
+ * (audit 2026-12-06, §3.2).
  *
  * A file over the budget does **not** throw, the way `readBoundedText`
  * does: the file is skipped, the empty text is returned, and a

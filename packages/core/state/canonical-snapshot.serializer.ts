@@ -41,17 +41,17 @@ interface ICanonicalSnapshot {
   readonly digest: string;
 }
 
-/** Serializa un snapshot de estado con orden determinista de claves. */
+/** Serialises a state snapshot with a deterministic key order. */
 export function canonicalSnapshotJson(snapshot: IProjectSnapshot): string {
   return JSON.stringify(canonicalize(snapshot));
 }
 
-/** Calcula el digest SHA-256 de un snapshot canónicamente serializado. */
+/** Computes the SHA-256 digest of a canonically serialised snapshot. */
 export function canonicalSnapshotDigest(snapshot: IProjectSnapshot): string {
   return createHash("sha256").update(canonicalSnapshotJson(snapshot)).digest("hex");
 }
 
-/** Devuelve el snapshot, JSON y digest en una representación consistente. */
+/** Returns the snapshot, JSON and digest in a consistent representation. */
 export function serializeCanonicalSnapshot(snapshot: IProjectSnapshot): ICanonicalSnapshot {
   const json = canonicalSnapshotJson(snapshot);
   return Object.freeze({
@@ -61,7 +61,7 @@ export function serializeCanonicalSnapshot(snapshot: IProjectSnapshot): ICanonic
   });
 }
 
-/** Analiza y valida mínimamente un snapshot serializado de forma canónica. */
+/** Parses and minimally validates a canonically serialised snapshot. */
 export function parseCanonicalSnapshot(json: string): IProjectSnapshot {
   const parsed: unknown = JSON.parse(json);
   if (!isProjectSnapshot(parsed)) {

@@ -9,7 +9,7 @@ import type { IStateMigration, IStateMigrationDatabase } from "../../../contract
 
 export type { IStateMigration, IStateMigrationDatabase } from "../../../contracts/interfaces/core/state-persistence.interface.js";
 
-/** Error producido al detectar una base incompatible o corrupta. */
+/** Error raised when an incompatible or corrupt database is detected. */
 export class StateDatabaseMigrationError extends Error {
   public constructor(message: string, options?: { cause?: unknown }) {
     super(message, options);
@@ -39,7 +39,7 @@ const REQUIRED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   source_files: ["source_file_id", "snapshot_id", "path", "content_digest", "metadata_json"],
 };
 
-/** Migraciones ordenadas que llevan la base al esquema vigente. */
+/** Ordered migrations that bring the database to the current schema. */
 const STATE_DATABASE_MIGRATIONS: readonly IStateMigration[] = [
   {
     version: 1,
@@ -89,7 +89,7 @@ function validateSchema(database: IStateMigrationDatabase): void {
   }
 }
 
-/** Migra y valida una base de estado dentro de una transacción SQLite. */
+/** Migrates and validates a state database inside a SQLite transaction. */
 export function migrateStateDatabase(database: IStateMigrationDatabase): number {
   const currentVersion = readVersion(database);
   if (currentVersion > STATE_DB_SCHEMA_VERSION) {

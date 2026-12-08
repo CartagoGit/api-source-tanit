@@ -78,7 +78,7 @@ const MAX_DEPTH = 40;
  *
  *   1. **It stays inside the root.** A link that points outside is not
  *      followed. Before, it was: the walk resolved the link with
- *      `realpath` and returned the *link's* path — `proyecto/escape/
+ *      `realpath` and returned the *link's* path — `project/escape/
  *      secret.ts` — a path that looks inside the project and whose
  *      content is not. `ensureInside` is the check the rest of the
  *      codebase already uses: it resolves the links and compares by

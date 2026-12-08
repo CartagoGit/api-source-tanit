@@ -1,13 +1,13 @@
 /**
- * Registry compartido de scanners para `DiscoveryOrchestrator`.
+ * Shared scanner registry for `DiscoveryOrchestrator`.
  *
- * Antes cada script (`diff.script.ts`, `generate.script.ts`,
- * `scan.scanner.script.ts`) declaraba su propio `DEFAULT_REGISTRY`.
- * Ahora todos importan de aquí. Es la única fuente de verdad sobre
- * qué frameworks soporta el paquete y en qué orden de prioridad.
+ * Before, each script (`diff.script.ts`, `generate.script.ts`,
+ * `scan.scanner.script.ts`) declared its own `DEFAULT_REGISTRY`.
+ * Now all of them import it from here. It is the single source of truth
+ * about which frameworks the package supports and in what priority order.
  *
- * Orden de los detectores = orden de prioridad. Si dos `detect()`
- * empatan en score, gana el que aparezca primero en esta lista.
+ * Detector order = priority order. If two `detect()` calls tie on
+ * score, the one that appears first in this list wins.
  */
 import { prepareFrameworkGeneration } from "./generation-preparation.service.js";
 import { DiscoveryOrchestrator } from "../core/discovery/discovery.orchestrator";
@@ -114,15 +114,15 @@ import type {
   FrameworkId,
 } from "../contracts/interfaces/core/scanner.interface";
 
-/** Registry canónico con los 12 frameworks soportados. */
+/** Canonical registry with the 12 supported frameworks. */
 /**
- * El scanner de rutas de Fastify y su provider comparten instancia a
- * propósito: el provider lee el mapa de esquemas que el scanner rellena
- * al recorrer los ficheros. Dos instancias distintas dejarían al
- * provider sin nada que resolver.
+ * The Fastify route scanner and its provider share an instance on
+ * purpose: the provider reads the map of schemas that the scanner fills
+ * while walking the files. Two different instances would leave the
+ * provider with nothing to resolve.
  */
 const fastifyRouteScanner = new FastifyRouteScanner();
-/** Igual que Fastify: el provider lee lo que el scanner recogió. */
+/** Like Fastify: the provider reads what the scanner collected. */
 const honoRouteScanner = new HonoRouteScanner();
 const fiberRouteScanner = new FiberRouteScanner();
 const rustRouteScanner = new RustRouteScanner();
@@ -185,12 +185,12 @@ export const DEFAULT_REGISTRY: DiscoveryRegistry = {
   ],
   validationProviders: [
     /**
-     * Las cuatro que migran a `IScanResult` (a00010 S2) ya no
-     * reciben el scanner: leen sus datos auxiliares (esquemas /
-     * validators / structs) del `scanResult` que el adapter les pasa.
-     * Antes compartían el scanner con un `Map` de instancia y dos
-     * escaneos consecutivos se contaminaban — eso es lo que cerró este
-     * slice.
+     * The four that migrated to `IScanResult` (a00010 S2) no longer
+     * receive the scanner: they read their auxiliary data (schemas /
+     * validators / structs) from the `scanResult` that the adapter
+     * passes them. Before they shared the scanner through an instance
+     * `Map` and two consecutive scans contaminated each other — that is
+     * what this slice closed.
      */
     new RustValidatorProvider(),
     new FiberValidateTagProvider(),
@@ -211,37 +211,37 @@ export const DEFAULT_REGISTRY: DiscoveryRegistry = {
   ],
 };
 
-/** Helper que devuelve un `DiscoveryOrchestrator` con el registry canónico. */
+/** Helper that returns a `DiscoveryOrchestrator` with the canonical registry. */
 export function defaultOrchestrator(): DiscoveryOrchestrator {
   return new DiscoveryOrchestrator(DEFAULT_REGISTRY);
 }
 
 /**
- * Los IDs que este registro reconoce de verdad.
+ * The IDs this registry really recognizes.
  *
- * No es el catálogo — el catálogo es `FRAMEWORK_IDS`, en contratos, y
- * esto es **lo que el registro cumple**. La dirección importa: derivar
- * la lista de nombres del registro obligaba a arrastrar los veintiún
- * scanners para leer veintiún strings, que es justo lo que hacía el
- * plugin MCP para declarar un `z.enum`.
+ * It is not the catalogue — the catalogue is `FRAMEWORK_IDS`, in the
+ * contracts, and this is **what the registry fulfills**. The direction
+ * matters: deriving the list of names from the registry meant dragging
+ * the twenty-one scanners along just to read twenty-one strings, which
+ * is exactly what the MCP plugin did to declare a `z.enum`.
  *
- * Se conserva porque hay un test que compara las dos y falla si sobra o
- * falta una. Una lista paralela no es peligrosa; una lista paralela que
- * nadie compara sí — este repositorio ya lo pagó con
- * `NON_LARAVEL_FRAMEWORKS`, que enumeraba once de doce frameworks y
- * mandaba a Laravel por un camino distinto sin decirlo.
+ * It is kept because there is a test that compares the two and fails if
+ * one is extra or missing. A parallel list is not dangerous; a parallel
+ * list that nobody compares is — this repository already paid for that
+ * with `NON_LARAVEL_FRAMEWORKS`, which listed eleven of the twelve
+ * frameworks and sent Laravel down a different path without saying so.
  */
 export function registeredFrameworkIds(): ReadonlyArray<FrameworkId> {
   return DEFAULT_REGISTRY.detectors.map((d) => d.framework);
 }
 
 /**
- * Devuelve los colaboradores registrados para un framework.
+ * Returns the collaborators registered for a framework.
  *
- * Sustituye a la carga por reflexión sobre nombres de clase: adivinar
- * `FastapiProjectScanner` a partir del id `fastapi` fallaba en la mitad
- * de los frameworks (`FastApi`, `NestJs`, `NextJs`, `SpringBoot`,
- * `AspNet`, `OpenApi`) sin que nada lo detectase en compilación.
+ * It replaces the reflective loading by class name: guessing
+ * `FastapiProjectScanner` from the id `fastapi` failed for half of
+ * the frameworks (`FastApi`, `NestJs`, `NextJs`, `SpringBoot`,
+ * `AspNet`, `OpenApi`) without anything detecting it at compile time.
  */
 export function scannerBundleFor(framework: FrameworkId): IScannerBundle | null {
   const projectScanner = DEFAULT_REGISTRY.detectors.find((d) => d.framework === framework);

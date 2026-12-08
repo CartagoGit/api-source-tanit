@@ -98,7 +98,7 @@ async function requireRecord(
   return record;
 }
 
-/** Crea los handlers del historial persistido. */
+/** Creates the handlers of the persisted history. */
 export function createPersistedHistoryHandlers(): {
   list: IHandler<HistoryListInput, HistoryListOutput>;
   diff: IHandler<HistoryDiffInput, HistoryDiffOutput>;

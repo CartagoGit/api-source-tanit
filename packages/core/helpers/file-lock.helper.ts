@@ -8,7 +8,7 @@
  *
  * That is not hypothetical: a `push` from the CLI and a `push` from
  * the web application, on the same project, at the same time, lose one
- * of the two bindings (auditoria 2026-12-06, §3.4).
+ * of the two bindings (audit 2026-12-06, §3.4).
  *
  * The lock is a file created with `O_EXCL`, which the kernel makes
  * atomic: exactly one process creates it, the others wait. It works

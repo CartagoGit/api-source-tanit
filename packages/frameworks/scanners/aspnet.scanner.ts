@@ -252,9 +252,9 @@ async function parseCsFile(
  *
  * Captures: 1 = variable (`app`, `users`…), 2 = verb, 3 = path.
  *
- * x00036 S1: incluye también `MapHead` y `MapOptions` (HEAD para
- * health-checks, OPTIONS para preflight CORS). Ambos verbos ya están
- * aceptados por `HTTP_METHODS` para el camino de controllers
+ * x00036 S1: it also includes `MapHead` and `MapOptions` (HEAD for
+ * health-checks, OPTIONS for CORS preflight). Both verbs are already
+ * accepted by `HTTP_METHODS` for the controllers path
  * (`[HttpHead]` / `[HttpOptions]`).
  */
 const MINIMAL_API_RE =

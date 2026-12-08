@@ -38,7 +38,7 @@ origin** — the page asks for `POST /api` with a relative path, and a
 relative path means "the origin that served me". The token travels in
 the served HTML (`data-tanit-token` on the `<html>` element). Angular's
 development server and the local Apache proxy obtain the token through
-a same-origin bootstrap request. See [Apache deployment](UI.md#servir-el-build-con-apache).
+a same-origin bootstrap request. See [Apache deployment](UI.md#serving-the-build-with-apache).
 
 ## The map, and the gate that checks it
 
@@ -67,8 +67,8 @@ The table below is the map, as `bun run lint:cli-app-parity` reads it.
 The gate prints the same counts on every build:
 
 ```text
-lint:cli-app-parity — 15 comando(s) del CLI, 31 handler(s) en la API, 29 operación(es) pedidas por la app.
-  Paridad: 12 completa(s), 2 parcial(es), 0 con hueco(s).
+lint:cli-app-parity — 15 CLI command(s), 31 handler(s) in the API, 29 operation(s) requested by the app.
+  Parity: 12 complete, 2 partial, 0 with gaps.
 ```
 
 | Capability | CLI | Application API | Status |

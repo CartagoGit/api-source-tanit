@@ -25,7 +25,7 @@ import { apiError } from "./error.js";
 import type { GetEndpointOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 export type { GetEndpointOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 
-/** Crea el handler que obtiene un endpoint por método y URI. */
+/** Creates the handler that gets an endpoint by method and URI. */
 export function createGetEndpointHandler(): IHandler<GetEndpointInput, GetEndpointOutput> {
   return {
     name: "get-endpoint",

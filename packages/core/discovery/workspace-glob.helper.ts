@@ -161,7 +161,7 @@ function hasMeta(glob: string): boolean {
   return /[*?{]/.test(glob);
 }
 
-/** Hijos directos del directorio que sean directorios. */
+/** The direct children of the directory that are directories. */
 function enumerateOneLevel(dir: string): string[] {
   let entries;
   try {
@@ -176,7 +176,7 @@ function enumerateOneLevel(dir: string): string[] {
   return out;
 }
 
-/** Descendientes recursivos del directorio (excluye el propio directorio). */
+/** The recursive descendants of the directory (excluding the directory itself). */
 function enumerateRecursive(rootDir: string): string[] {
   const out: string[] = [];
   const stack = [rootDir];

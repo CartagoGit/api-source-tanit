@@ -178,11 +178,11 @@ export function collectConstantsFromSource(
 }
 
 /**
- * Versión AST-level del collector (x00048 S3). Toma un `Program`
- * de Babel ya parseado y devuelve las mismas `IConstantBinding[]`
- * que `collectConstantsFromSource`. La regla de emisión vive sólo
- * en `walkBindings`; el parse lo pone quien llama (normalmente
- * `buildLanguageIR`, que parsea una vez por archivo).
+ * AST-level version of the collector (x00048 S3). It takes an already
+ * parsed Babel `Program` and returns the same `IConstantBinding[]`
+ * as `collectConstantsFromSource`. The emission rule lives only
+ * in `walkBindings`; the parse is put in by the caller (normally
+ * `buildLanguageIR`, which parses once per file).
  */
 export function collectConstantsFromProgram(
   program: unknown,

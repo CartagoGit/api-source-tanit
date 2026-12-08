@@ -37,7 +37,7 @@ import type {
 } from "../../contracts/interfaces/core/application-api.interface.js";
 export type { CheckOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 
-/** Crea el handler que compara el código con la colección. */
+/** Creates the handler that compares the code with the collection. */
 export function createCheckHandler(): IHandler<CheckInput, CheckOutput> {
   return {
     name: "check",

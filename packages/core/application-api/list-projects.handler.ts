@@ -18,7 +18,7 @@ import {
 } from "../session/project-session.service.js";
 import { apiError } from "./error.js";
 
-/** Resultado de listar las sesiones de proyecto abiertas en el proceso. */
+/** The result of listing the project sessions open in the process. */
 import type { ListProjectsOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 export type { ListProjectsOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 
@@ -31,7 +31,7 @@ export type { ListProjectsOutput } from "../../contracts/interfaces/core/applica
  * session is open — the future event-sourcing slice will replace
  * this with a richer registry accessor.
  */
-/** Crea el handler que devuelve los proyectos actualmente abiertos. */
+/** Creates the handler that returns the currently open projects. */
 export function createListProjectsHandler(): IHandler<ListProjectsInput, ListProjectsOutput> {
   return {
     name: "list-projects",

@@ -50,17 +50,17 @@ const _openings = new Map<string, {
   readonly promise: Promise<IProjectSession>;
   readonly signals: Array<IProjectSessionOptions["signal"]>;
   /**
-   * Abortar el escaneo en curso, se llame como se llame.
+   * Abort the scan in progress, whoever calls it.
    *
-   * La senal compartida solo se aborta cuando todos los llamantes se
-   * han ido. Eso protege al escaneo compartido, pero dejaba un hueco:
-   * `cancelSessionOpening()` —cancelar explicitamente— solo borraba
-   * la entrada del registro, y el escaneo seguia trabajando hasta el
-   * final (auditoria 2026-12-06, §3.1).
+   * The shared signal is only aborted when every caller has gone. That
+   * protects the shared scan, but it left a hole:
+   * `cancelSessionOpening()` — cancelling explicitly — only removed
+   * the registry entry, and the scan kept working until the
+   * end (audit 2026-12-06, §3.1).
    *
-   * Este abortador es del **escaneo**, no de sus consumidores: que
-   * el usuario cancele lo detiene, sin tocar las senales de quien
-   * todavia lo espera.
+   * This abort belongs to the **scan**, not to its consumers: the user
+   * cancelling it stops it, without touching the signals of whoever is
+   * still waiting for it.
    */
   readonly abort: () => void;
 }>();

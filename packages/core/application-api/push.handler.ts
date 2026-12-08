@@ -56,7 +56,7 @@ function countRequests(items: ReadonlyArray<PostmanItem>): number {
   );
 }
 
-/** Crea el handler que sube la colección a Postman. */
+/** Creates the handler that uploads the collection to Postman. */
 export function createPushHandler(): IHandler<PushInput, PushOutput> {
   return {
     name: "push",

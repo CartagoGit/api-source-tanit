@@ -1,75 +1,76 @@
-# La interfaz (`apisrc ui`)
+# The interface (`apisrc ui`)
 
-La herramienta sin terminal. Apuntas a la carpeta de tu API, ves lo que
-se detecta antes de escribir nada, y generas la colección. Aquí está
-todo lo que ofrece la pantalla.
+The tool without a terminal. You point it at the folder of your API, you
+see what is detected before anything is written, and you generate the
+collection. Everything the screen offers is here.
 
-Si aún no has instalado la herramienta: [INSTALL.md](INSTALL.md).
-
----
-
-Los binarios distribuidos incluyen Angular y lo sirven con `apisrc ui`.
-Es la misma app que usa el escritorio. Para trabajar sobre el frontend
-desde el repositorio, usa `bun run ui:dev`. El checkout también conserva
-una interfaz integrada de respaldo si aún no existe un build de Angular.
+If you have not installed the tool yet: [INSTALL.md](INSTALL.md).
 
 ---
 
-## La app de escritorio
+The distributed binaries include Angular and serve it with `apisrc ui`.
+It is the same app the desktop uses. To work on the frontend from the
+repository, use `bun run ui:dev`. The checkout also keeps a fallback
+built-in interface if there is no Angular build yet.
 
-La app es un cliente **real** de la Application API: lo que ves en
-pantalla es lo que el backend responde, no un maqueta. Para verla en el
-navegador, contra el backend de verdad:
+---
+
+## The desktop app
+
+The app is a **real** client of the Application API: what you see on
+screen is what the backend answers, not a mock. To see it in the
+browser, against the real backend:
 
 ```bash
-bun run ui:dev                # Angular y Application API con recarga en desarrollo
-bun run build:app             # compila el frontend que usa Tauri
-bun run ui:web                # sirve ese build y la API en el mismo origen
+bun run ui:dev                # Angular and Application API with development reload
+bun run build:app             # compiles the frontend that Tauri uses
+bun run ui:web                # serves that build and the API on the same origin
 ```
 
-### Analizar el consumo de API
+### Analyzing API consumption
 
-Abre **Consumo de API**, elige la carpeta del frontend y, si quieres comparar
-rutas, elige también un backend. El informe muestra las llamadas observadas,
-su ubicación en el código y los casos que Tanit no pudo resolver. Con un backend
-seleccionado, muestra las coincidencias, las llamadas sin operación y las que
-tienen varias candidatas.
+Open **API consumption**, choose the frontend folder and, if you want to
+compare routes, choose a backend too. The report shows the observed
+calls, their location in the code and the cases Tanit could not resolve.
+With a backend selected, it shows the matches, the calls with no
+operation and the ones with several candidates.
 
-En **Varios proyectos**, busca las carpetas de frontend y los servicios de
-backend que quieras usar. Selecciona los candidatos y añade cada vínculo de
-forma explícita. Si una misma ruta encaja con varios servicios seleccionados,
-el informe mantiene visibles las candidaturas y marca la llamada como ambigua.
+In **Several projects**, look for the frontend folders and the backend
+services you want to use. Select the candidates and add each link
+explicitly. If the same route fits several selected services, the
+report keeps the candidates visible and marks the call as ambiguous.
 
-En escritorio puedes usar el selector del sistema. En el navegador, usa la URL
-de `apisrc ui` y elige una ruta que pueda leer el proceso de Tanit. Una web
-estática no puede leer las carpetas de tu equipo.
+On the desktop you can use the system picker. In the browser, use the
+URL of `apisrc ui` and choose a path the Tanit process can read. A
+static website cannot read the folders of your machine.
 
-### Servir el build con Apache
+### Serving the build with Apache
 
-Construye la web y arranca la Application API en otra terminal.
+Build the web app and start the Application API in another terminal.
 
 ```bash
 bun run build:web
 bun run ui:web --port 5200 --proxy-origin http://127.0.0.1:8080 --no-open
 ```
 
-Usa `dist/web/browser/` como directorio raíz. El build incluye
-`.htaccess`, que recupera la app al recargar una ruta como `/endpoints`
-y conserva las respuestas de los recursos y de la API.
+Use `dist/web/browser/` as the document root. The build includes
+`.htaccess`, which brings the app back when a route like `/endpoints` is
+reloaded and keeps the responses of the resources and of the API.
 
-Configura Apache 2.4 con `mod_rewrite`, `mod_proxy` y `mod_proxy_http`.
-Ajusta la ruta al build y usa el puerto que imprimió la Application API.
+Configure Apache 2.4 with `mod_rewrite`, `mod_proxy` and `mod_proxy_http`.
+Adjust the path to the build and use the port the Application API
+printed.
 
 ```apache
 Listen 127.0.0.1:8080
 <VirtualHost 127.0.0.1:8080>
     ServerName 127.0.0.1
-    DocumentRoot "/ruta/absoluta/dist/web/browser"
+    DocumentRoot "/absolute/path/dist/web/browser"
     DirectoryIndex index.html
     ProxyPreserveHost On
     ProxyPassMatch "^(/api(?:/.*)?)$" "http://127.0.0.1:5200$1"
 
-    <Directory "/ruta/absoluta/dist/web/browser">
+    <Directory "/absolute/path/dist/web/browser">
         Options FollowSymLinks
         AllowOverride FileInfo
         Require local
@@ -80,264 +81,267 @@ Listen 127.0.0.1:8080
 </VirtualHost>
 ```
 
-Abre `http://127.0.0.1:8080`. El proxy conserva ese origen y el
-navegador autentica sus solicitudes con un token por arranque. El
-backend opera sobre los proyectos accesibles para el usuario que lo
-ejecuta. La selección activa se recupera al recargar la misma pestaña.
+Open `http://127.0.0.1:8080`. The proxy preserves that origin and the
+browser authenticates its requests with a per-run token. The backend
+operates on the projects accessible to the user who runs it. The active
+selection is recovered when the same tab is reloaded.
 
-Lo que hay en el menú lateral, en **cuatro grupos**. Los grupos dicen
-qué es la app para lo que estás haciendo; las secciones son lo que hay
-dentro.
+What is in the sidebar, in **four groups**. The groups say what the app
+is for what you are doing; the sections are what is inside.
 
-### Inspeccionar — qué hay en el proyecto
+### Inspect — what is in the project
 
-| Sección | Qué hace |
+| Section | What it does |
 |---|---|
-| **Resumen** | Los frameworks reconocidos, los endpoints y los servicios del proyecto abierto. |
-| **Endpoints** | La lista real, con los filtros en el backend: servicio, transporte, autenticación, validación, framework, respuestas, confianza y fichero de origen. Al elegir uno se pide su detalle: transporte, auth detectada, reglas de validación, estados de respuesta y fichero y línea. |
-| **Servicios** | Los servicios detectados y sus transportes. |
+| **Overview** | The recognized frameworks, the endpoints and the services of the open project. |
+| **Endpoints** | The real list, with the filters in the backend: service, transport, authentication, validation, framework, responses, confidence and source file. Choosing one asks for its detail: transport, detected auth, validation rules, response statuses and file and line. |
+| **Services** | The detected services and their transports. |
 
-### Producir — lo que sale del proyecto
+### Produce — what comes out of the project
 
-| Sección | Qué hace |
+| Section | What it does |
 |---|---|
-| **Exportar** | El centro de exportación: Vista previa con los ficheros que se escribirían, su tamaño y si alguno pisaría lo que ya está ahí; y **Generar**, que los escribe de verdad, en la misma carpeta que miró la vista previa. |
-| **Estadísticas** | Cuántas peticiones hay, por método y por zona. |
-| **Comprobar** | Compara la colección con el código: dice qué rutas le faltan y qué peticiones no están en el código. |
-| **Validar** | Los invariantes de una colección Postman v2.1.0, con los errores separados de los avisos. |
-| **Sincronizar** | Genera y escribe, o solo enseña lo que escribiría. |
-| **Subir** | Sube la colección a Postman. La clave sale del almacén de la app y **no vuelve**: la respuesta dice qué pasó, no qué se usó. |
+| **Export** | The export center: Preview with the files that would be written, their size and whether any of them would overwrite what is already there; and **Generate**, which really writes them, in the same folder the preview looked at. |
+| **Stats** | How many requests there are, by method and by zone. |
+| **Check** | Compares the collection with the code: it says which routes are missing and which requests are not in the code. |
+| **Validate** | The invariants of a Postman v2.1.0 collection, with the errors separated from the warnings. |
+| **Sync** | Generates and writes, or only shows what it would write. |
+| **Push** | Uploads the collection to Postman. The key comes from the app's store and **does not come back**: the response says what happened, not what was used. |
 
-### Observar — lo que está pasando
+### Observe — what is happening
 
-| Sección | Qué hace |
+| Section | What it does |
 |---|---|
-| **En vivo** | La suscripción a cambios de las fuentes. |
-| **Historial** | Los eventos de la sesión —la instantánea tomada y los ficheros que cambiaron debajo— y las **revisiones** del proyecto: cada exportación deja una en disco, y dos de ellas se pueden comparar. |
-| **Diagnóstico** | Lo que el escaneo notó del proyecto: los avisos de la generación y los detectores que no pudieron leer un fichero. |
+| **Live** | The subscription to source changes. |
+| **History** | The session events —the snapshot taken and the files that changed underneath— and the **revisions** of the project: every export leaves one on disk, and two of them can be compared. |
+| **Diagnostics** | What the scan noticed about the project: the warnings of the generation and the detectors that could not read a file. |
 
-### El historial que sobrevive a la sesión
+### The history that outlives the session
 
-Cada exportación deja una **revisión** en disco
-(`~/.tanit/history/<proyecto>/`, un fichero por revisión), con su hash
-y con la configuración con la que se hizo. La carpeta se puede mover
-con `TANIT_HISTORY_DIR`.
+Every export leaves a **revision** on disk
+(`~/.tanit/history/<project>/`, one file per revision), with its hash
+and with the configuration it was made with. The folder can be moved
+with `TANIT_HISTORY_DIR`.
 
-Eso permite tres cosas que antes no eran posibles:
+That allows three things that were not possible before:
 
-- **Comparar** dos revisiones: qué operaciones aparecieron, cuáles
-  desaparecieron, cuáles cambiaron y de qué manera se configuró cada
-  una.
-- **Exportar otra vez** una revisión anterior, tal y como estaba.
-- **Restaurar** una revisión: su colección vuelve al proyecto.
+- **Compare** two revisions: which operations appeared, which
+  disappeared, which changed and how each one was configured.
+- **Export again** an earlier revision, exactly as it was.
+- **Restore** a revision: its collection goes back to the project.
 
-La revisión sobrevive a la sesión que la creó, y también a la app: es
-un fichero, no un estado en memoria.
+A revision outlives the session that created it, and also the app: it
+is a file, not an in-memory state.
 
-El CLI **no** deja revisiones. Su `history` es el registro de
-ejecuciones (`~/.tanit/history.jsonl`): dice qué se ejecutó, cuándo y
-cómo acabó. Son dos cosas distintas, y el gate
-`bun run lint:cli-app-parity` vigila que el mapa de paridad siga
-diciendo la verdad.
+The CLI does **not** leave revisions. Its `history` is the log of runs
+(`~/.tanit/history.jsonl`): it says what ran, when and how it ended.
+They are two different things, and the gate
+`bun run lint:cli-app-parity` watches that the parity map keeps telling
+the truth.
 
-### Preferencias
+### Preferences
 
-| Sección | Qué hace |
+| Section | What it does |
 |---|---|
-| **Ajustes** | Idioma, tema y preferencias. |
+| **Settings** | Language, theme and preferences. |
 
-Abrir un proyecto **abre una sesión** en el backend: se escanea y
-devuelve el resumen del que se dibuja la pantalla. Si la apertura
-falla, la app queda **cerrada**, no medio abierta.
+Opening a project **opens a session** in the backend: it is scanned and
+returns the summary the screen is drawn from. If the opening fails, the
+app stays **closed**, not half open.
 
-Y abrir un proyecto es lo que **pide los datos**: la lista de
-endpoints, los servicios, el historial de la sesión y la vista previa
-de la exportación se piden al backend en ese momento. Ninguna sección
-se queda esperando a que alguien pulse un botón: una pantalla que
-muestra "cero resultados" cuando el proyecto tiene endpoints es una
-pantalla que miente.
+And opening a project is what **requests the data**: the endpoint list,
+the services, the session history and the export preview are requested
+from the backend at that moment. No section waits for somebody to press
+a button: a screen that shows "zero results" when the project has
+endpoints is a screen that lies.
 
-### Cómo está escrita la app
+### How the app is written
 
-Cada componente vive en **tres ficheros**: `<nombre>.component.ts` (la
-lógica), `<nombre>.component.html` (la plantilla) y
-`<nombre>.component.scss` (los estilos). El HTML dentro de un literal de
-TypeScript no lo revisa nadie —ni el resaltador, ni el formateador— y
-el CSS tampoco; por eso van en su fichero. El gate
-`bun run lint:angular-components` lo comprueba.
+Every component lives in **three files**: `<name>.component.ts` (the
+logic), `<name>.component.html` (the template) and
+`<name>.component.scss` (the styles). The HTML inside a TypeScript
+literal is reviewed by nobody — neither the highlighter nor the
+formatter — and neither is the CSS; that is why they live in their own
+file. The gate `bun run lint:angular-components` checks it.
 
-Los tests de la app (`bun run test:app`) **compilan los componentes con
-el compilador de Angular**, igual que el build. Sin eso los tests
-montarían clases a pelo, sin plantillas: es la diferencia entre
-comprobar la app y comprobar que los ficheros se importan.
+The app tests (`bun run test:app`) **compile the components with the
+Angular compiler**, just like the build does. Without that the tests
+would mount bare classes, without templates: it is the difference
+between checking the app and checking that the files can be imported.
 
-### Los idiomas de la app
+### The languages of the app
 
-La app habla **inglés, español y francés**, y lo dice en el selector de
-**Ajustes**. El idioma se cambia **al momento**: todas las pantallas
-siguen al cambio, sin recargar, y el documento declara su `lang` para
-que el navegador y el lector de pantalla sepan en qué está escrito.
+The app speaks **English, Spanish and French**, and says so in the
+**Settings** picker. The language changes **immediately**: every screen
+follows the change, without reloading, and the document declares its
+`lang` so that the browser and the screen reader know what it is
+written in.
 
-Las palabras viven en catálogos (`packages/app/src/app/core/i18n/locales/`),
-no en las plantillas: una palabra escrita entre etiquetas sale en
-inglés aunque el idioma sea el español, y por eso el gate
-`bun run lint:app-i18n` **no lo permite**. El gate comprueba, además,
-que los tres catálogos tengan exactamente las mismas claves, que toda
-clave pedida exista en todos ellos y que ninguna sobra.
+The words live in catalogues (`packages/app/src/app/core/i18n/locales/`),
+not in the templates: a word written between tags comes out in English
+even when the language is Spanish, and that is why the gate
+`bun run lint:app-i18n` **does not allow it**. The gate also checks
+that the three catalogues have exactly the same keys, that every
+requested key exists in all of them and that none is left over.
 
-Añadir un idioma es **dejar un fichero** en esa carpeta y volver a
-pasar el gate: el catálogo se importa solo y la lista de idiomas sale
-de los `BUNDLED_LOCALES` del producto.
+Adding a language is **dropping a file** in that folder and running the
+gate again: the catalogue is imported on its own and the list of
+languages comes from the product's `BUNDLED_LOCALES`.
 
-> La app de escritorio (`apisrc ui`) y esta app son dos superficies
-> distintas, con dos conjuntos de idiomas: la primera habla quince, la
-> segunda tres. Un catálogo a medias es peor que ninguno, así que cada
-> una habla los suyos enteros.
+> The desktop app (`apisrc ui`) and this app are two different
+> surfaces, with two different sets of languages: the first speaks
+> fifteen, the second three. A half-translated catalogue is worse than
+> none, so each one speaks its own in full.
 
 ---
 
-## Arrancar
+## Starting up
 
 ```bash
 apisrc ui
 ```
 
-Se abre en tu navegador, en `localhost`. Escucha **solo en tu máquina**;
-no es alcanzable desde la red. Para cerrarla: **Ctrl-C** en la terminal.
+It opens in your browser, on `localhost`. It listens **on your machine
+only**; it is not reachable from the network. To close it: **Ctrl-C** in
+the terminal.
 
-- `--port 5000` — usa ese puerto en vez de buscar uno libre.
-- `--no-open` — no abre el navegador; imprime la URL y ya está.
-- `--static-dir <ruta>` — sirve la **app compilada** de esa carpeta en
-  vez de la interfaz que va dentro del binario.
+- `--port 5000` — uses that port instead of looking for a free one.
+- `--no-open` — does not open the browser; it prints the URL and that
+  is it.
+- `--static-dir <path>` — serves the **compiled app** of that folder
+  instead of the interface that goes inside the binary.
 
-La terminal indica si sirve Angular empaquetado, un build en disco o
-la interfaz de respaldo. `--static-dir` selecciona un build en disco.
+The terminal says whether it is serving bundled Angular, a build on disk
+or the fallback interface. `--static-dir` selects a build on disk.
 
 ---
 
-## La pantalla
+## The screen
 
-### Carpeta del proyecto
+### Project folder
 
-La raíz, donde vive el manifiesto (`package.json`, `go.mod`,
-`composer.json`…). **Ver lo detectado** enseña el framework reconocido,
-cuántos endpoints hay, la base URL y si se detectó un login — antes de
-generar nada.
+The root, where the manifest lives (`package.json`, `go.mod`,
+`composer.json`…). **View what was detected** shows the recognized
+framework, how many endpoints there are, the base URL and whether a
+login was detected — before generating anything.
 
-### Formato de salida
+### Output format
 
-Puedes marcar varios a la vez. **Postman va marcado por defecto.**
+You can tick several at once. **Postman is ticked by default.**
 
-| Formato | Qué es | Lo importa Postman |
+| Format | What it is | Does Postman import it |
 |---|---|---|
-| `postman` | La colección de Postman | **Sí** (es su formato) |
-| `openapi` | OpenAPI 3.1 en YAML | Sí (con matices; ver abajo) |
-| `insomnia` | El formato de Insomnia | Sí (v4) |
-| `har` | HTTP Archive | Sí (vía *Import* → *Raw text*) |
-| `curl` | Líneas `curl` listas para terminal | Sí (vía *Import* → *Raw text*) |
-| `bruno` | El formato de Bruno | **No** — es de otra aplicación |
+| `postman` | The Postman collection | **Yes** (it is its format) |
+| `openapi` | OpenAPI 3.1 in YAML | Yes (with nuances; see below) |
+| `insomnia` | The Insomnia format | Yes (v4) |
+| `har` | HTTP Archive | Yes (via *Import* → *Raw text*) |
+| `curl` | `curl` lines ready for the terminal | Yes (via *Import* → *Raw text*) |
+| `bruno` | The Bruno format | **No** — it is of another application |
 
-La columna de la derecha es lo que dice la propia interfaz: los formatos
-que Postman no reimporta van marcados **junto a su casilla**, no
-enterrados en esta documentación. `bruno` genera sus ficheros igualmente
-—es un formato legítimo— solo que para abrirlos ahí, en Bruno, no en
-Postman.
+The right-hand column is what the interface itself says: the formats
+Postman does not reimport are ticked **next to their checkbox**, not
+buried in this documentation. `bruno` generates its files anyway — it
+is a legitimate format — it is just that they are opened there, in
+Bruno, and not in Postman.
 
-#### El OpenAPI que emitimos y Postman
+#### The OpenAPI we emit and Postman
 
-Emitimos `openapi: 3.1.0`. Comprobado con el parser que el propio
-importador de Postman usa (`@apidevtools/swagger-parser`):
+We emit `openapi: 3.1.0`. Checked with the parser that Postman's own
+importer uses (`@apidevtools/swagger-parser`):
 
-- El documento **parsea y valida** sin errores.
-- El mismo documento, con la versión cambiada a `3.0.3`, **también
-  valida**.
+- The document **parses and validates** without errors.
+- The same document, with the version changed to `3.0.3`, **also
+  validates**.
 
-La colección **Postman** —que es lo que la mayoría necesita— se genera
-siempre y no depende de esto. Si el importador de tu versión de Postman
-se atragantara con el 3.1, el resultado visible es que el import de
-`openapi` no produce nada ahí; el camino alternativo es importar esa
-misma especificación con un conversor a 3.0 o regenerar y quedarse con
-la colección nativa, que nunca falla.
+The **Postman** collection — which is what most people need — is always
+generated and does not depend on this. If the importer of your version
+of Postman gets stuck on 3.1, the visible result is that the import of
+`openapi` produces nothing there; the alternative path is to import that
+same specification with a converter to 3.0, or to regenerate and keep
+the native collection, which never fails.
 
 ### Framework
 
-**Detectar automáticamente** es el valor por defecto, y acierta en la
-gran mayoría de proyectos. El desplegable tiene su razón de ser, con la
-lista que sale del catálogo de frameworks soportados:
+**Automatic detection** is the default, and it gets it right in the
+vast majority of projects. The dropdown exists for a reason, with the
+list that comes from the catalogue of supported frameworks:
 
-- Monorepos con varias APIs: la detección puede elegir la primera que
-  encuentra.
-- Dependencias con alias o wrappers: el framework real no aparece donde
-  la detección lo busca.
+- Monorepos with several APIs: the detection may pick the first one it
+  finds.
+- Dependencies with aliases or wrappers: the real framework does not
+  show up where the detection looks for it.
 
-Al forzarlo, la lista viene del catálogo, el valor se valida antes de
-generar (un valor inventado da error **con la lista válida**, sin
-escribir nada a medias), y la generación usa el mismo camino que el CLI:
-`--framework <id>`. No hay una segunda implementación.
+When you force it, the list comes from the catalogue, the value is
+validated before generating (an invented value gives an error **with the
+valid list**, without writing anything halfway), and the generation
+uses the same path as the CLI: `--framework <id>`. There is no second
+implementation.
 
-### Carpeta de salida
+### Output folder
 
-Vacía por defecto: se escribe en `<proyecto>/tanit/`. Si
-eliges otra carpeta —recoger varias colecciones en un sitio, por
-ejemplo— se acepta, y el resultado te dice **la ruta exacta** donde
-quedó la colección.
+Empty by default: it is written to `<project>/tanit/`. If you choose
+another folder —to gather several collections in one place, for
+example— it is accepted, and the result tells you **the exact path**
+where the collection ended up.
 
-### Generar
+### Generate
 
-Crea lo que hay marcado y enseña: dónde quedó la colección, cuántas
-requests y carpetas salieron, los ficheros extra (environments, otros
-formatos) y los avisos. Con la colección generada, sigue
-[POSTMAN.md](POSTMAN.md) para importarla.
-
----
-
-## Ajustes (la tuerca)
-
-Arriba a la derecha, el icono de tuerca. Abre los ajustes **sin
-recargar la página**: lo que hubieras escrito en el formulario sigue
-ahí al volver, y el foco vuelve a la tuerca para quien navega con
-teclado.
-
-### Idioma
-
-Quince idiomas, más los que dejes en la carpeta de idiomas de tu
-usuario (van marcados con ★: ganan al que viene de fábrica con el mismo
-código). El cambio se ve **al momento**, sin recargar, incluidos los
-textos y el sentido de lectura para los idiomas de derecha a izquierda.
-
-Si nunca has elegido, se usa el idioma de tu navegador; si no está entre
-los disponibles, inglés.
-
-### Tema
-
-**Sigue al sistema**, claro u oscuro. Elegir claro u oscuro fija el tema
-a mano y gana sobre lo que pida el sistema.
-
-### Se guarda solo
-
-No hay botón de guardar: **cada cambio se guarda al tocarlo**, en la
-carpeta de configuración de tu usuario. Cierras y vuelves a abrir: tu
-idioma y tu tema siguen ahí. Un fichero de ajustes dañado no impide
-abrir la herramienta: se avisa en la pantalla y se usan los valores por
-defecto.
-
-En Linux la carpeta es `~/.config/tanit/`, en macOS
-`~/Library/Application Support/tanit/` y en Windows
-`%APPDATA%\tanit\`. Ahí también viven los idiomas: puedes editar
-una traducción o añadir tu propio `<código>.json` y la interfaz lo
-cargará en el próximo arranque.
+It creates what is ticked and shows it: where the collection ended up,
+how many requests and folders came out, the extra files (environments,
+other formats) and the warnings. With the collection generated, follow
+[POSTMAN.md](POSTMAN.md) to import it.
 
 ---
 
-## Preguntas cortas
+## Settings (the nut)
 
-**¿La interfaz puede usar mi API por la red?** Solo abre páginas en tu
-navegador; las peticiones de red las hace el generador en tu máquina.
+At the top right, the nut icon. It opens the settings **without
+reloading the page**: whatever you had written in the form is still
+there when you come back, and the focus returns to the nut for whoever
+navigates with the keyboard.
 
-**¿Dónde está el botón de guardar de los ajustes?** No existe: se
-guarda al tocar. Guardar sin querer es imposible; olvidar guardar
-también.
+### Language
 
-**¿Por qué `bruno` aparece marcado distinto?** Porque Postman no lo
-importa: es el formato de otra herramienta. Lo generamos igualmente
-porque hay quien usa los dos productos.
+Fifteen languages, plus the ones you drop in your user languages folder
+(they are marked with ★: they win over the built-in one with the same
+code). The change is visible **immediately**, without reloading,
+including the texts and the reading direction for right-to-left
+languages.
+
+If you have never chosen one, the language of your browser is used; if
+it is not among the available ones, English.
+
+### Theme
+
+**It follows the system**, light or dark. Choosing light or dark pins
+the theme by hand and it wins over what the system asks for.
+
+### It saves itself
+
+There is no save button: **every change is saved when you touch it**,
+in your user configuration folder. You close and open again: your
+language and your theme are still there. A damaged settings file does
+not prevent opening the tool: it is reported on the screen and the
+default values are used.
+
+On Linux the folder is `~/.config/tanit/`, on macOS
+`~/Library/Application Support/tanit/` and on Windows
+`%APPDATA%\tanit\`. The languages live there too: you can edit a
+translation or add your own `<code>.json` and the interface will load
+it on the next start.
+
+---
+
+## Short questions
+
+**Can the interface use my API over the network?** It only opens pages
+in your browser; the network requests are made by the generator on your
+machine.
+
+**Where is the settings save button?** It does not exist: it saves when
+you touch it. Saving by accident is impossible; forgetting to save is
+too.
+
+**Why does `bruno` appear ticked differently?** Because Postman does
+not import it: it is the format of another tool. We generate it anyway
+because there are people who use both products.
