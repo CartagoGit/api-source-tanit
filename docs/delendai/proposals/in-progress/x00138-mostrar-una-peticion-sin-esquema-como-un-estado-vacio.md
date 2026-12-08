@@ -2,10 +2,14 @@
 id: x00138
 title: "Mostrar una petición sin esquema como un estado vacío"
 kind: fix
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-11-30
+last-transition-id: 77f2475d-4d3b-48c2-8a21-9a741a6da5c6
+last-correlation-id: 77f2475d-4d3b-48c2-8a21-9a741a6da5c6
+last-transition-from: ready
+last-transition-at: 2026-12-08T03:46:22.460Z
 ---
 
 # x00138 — Mostrar una petición sin esquema como un estado vacío
