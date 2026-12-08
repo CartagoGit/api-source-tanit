@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
-import { SecureStorageService } from "../../core/host/secure-storage.service";
+import { POSTMAN_SECURE_STORAGE_SERVICE, SecureStorageService } from "../../core/host/secure-storage.service";
 import { I18nService } from "../../core/i18n/i18n.service";
 import { ThemeStore } from "../../core/state/theme.store";
 
@@ -19,7 +19,14 @@ export class SettingsComponent {
   readonly running = signal(false);
   readonly storage = inject(SecureStorageService);
   readonly themes = inject(ThemeStore);
-  private readonly service = "postman-api-key";
+  /**
+   * Where the key goes.
+   *
+   * It is the name the push screen reads it back from, so it is not
+   * written here: it is the storage's own name, and the storage
+   * module declares it.
+   */
+  private readonly service = POSTMAN_SECURE_STORAGE_SERVICE;
 
   async save(): Promise<void> {
     if (this.key().trim() === "") {

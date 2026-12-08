@@ -4,6 +4,18 @@ import type { SecureStoragePort } from "../../../../../contracts/interfaces/core
 
 export type { SecureStoragePort } from "../../../../../contracts/interfaces/core/secure-storage.interface";
 
+/**
+ * The storages this service knows by name.
+ *
+ * The name of the Postman API key's storage is a fact that two
+ * screens depend on — the one that saves the key and the one that
+ * sends the collection — so it is declared once, in the contracts,
+ * and published here for the code that talks to this service. The app
+ * asks this module where the key lives instead of carrying the name
+ * of a storage it knows nothing about.
+ */
+export { POSTMAN_SECURE_STORAGE_SERVICE } from "../../../../../contracts/constants/core/secure-storage.constant";
+
 type TauriStorage = {
   invoke?: (command: string, args?: Record<string, unknown>) => Promise<unknown>;
 };

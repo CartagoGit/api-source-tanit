@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { PushClient } from "../../core/api/push.client";
-import { SecureStorageService } from "../../core/host/secure-storage.service";
+import { POSTMAN_SECURE_STORAGE_SERVICE, SecureStorageService } from "../../core/host/secure-storage.service";
 import { ProjectStore } from "../../core/state/project.store";
 import type { PushOutput } from "../../../../../contracts/interfaces/core/application-api.interface";
 import { I18nService } from "../../core/i18n/i18n.service";
@@ -54,7 +54,7 @@ export class PushToPostmanComponent {
     this.message.set(null);
     this.result.set(null);
     try {
-      const apiKey = await this.storage.retrieve("postman-api-key");
+      const apiKey = await this.storage.retrieve(POSTMAN_SECURE_STORAGE_SERVICE);
       const result = await this.client.push(
         {
           projectRoot: root,
