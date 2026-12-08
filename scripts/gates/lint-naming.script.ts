@@ -104,6 +104,16 @@ const RULES: readonly INamingRule[] = [
     exact: ["migrations.ts"],
   },
   {
+    // f00026 S1: las fuentes remotas de Git. El nombre lo pone la
+    // propuesta (`git-remote-source`), y la regla general de
+    // `packages/core/` no admite un fichero sin sufijo: o se llama
+    // `.service.ts` o la carpeta declara qué admite. Aquí se
+    // declaran los dos: el módulo y su prueba, que vive al lado.
+    path: "packages/core/sources/",
+    what: "las fuentes remotas de Git",
+    suffixes: [".ts", ".test.ts"],
+  },
+  {
     path: "packages/core/",
     what: "el núcleo agnóstico",
     // `.pipeline`, `.orchestrator` y `.adapter` son tipos de módulo con
