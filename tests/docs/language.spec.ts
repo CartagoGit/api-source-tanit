@@ -89,11 +89,14 @@ describe("the documentation speaks English", () => {
   test("the gate does not look at the messages the user sees", async () => {
     // The messages the user sees are the product's surface, and they
     // have their own rule. A Spanish string in the CLI is not a
-    // documentation problem.
+    // documentation problem, so the gate must not scan the code.
     const source = await readFile(fromRoot(GATE), "utf8");
     expect(source).toContain("lint:output-language");
-    expect(source).not.toContain("packages/cli");
-    expect(source).not.toContain("console.");
+    // The gate only walks the documentation: the areas it declares are
+    // `docs/` plus the README and the CHANGELOG.
+    const areas = source.slice(source.indexOf("const AREA_DOCS"), source.indexOf("const EXCLUIDOS"));
+    expect(areas).not.toContain("packages/");
+    expect(areas).not.toContain("scripts/");
   });
 
   test("the bootstrap does not name a version the repository has passed", async () => {
@@ -105,14 +108,16 @@ describe("the documentation speaks English", () => {
     }
   });
 
-  test("the markers the test uses are the gate's own", async () => {
+  test("the markers the gate uses tell Spanish from English", async () => {
     const delGate = await marcasDelGate();
     expect(delGate.length).toBeGreaterThan(0);
-    for (const marca of MARCAS) {
-      const fuente = marca.source;
-      const enElGate = delGate.some((m) => m.source === fuente);
-      expect(enElGate, `the test uses a marker the gate does not have: ${fuente}`).toBe(true);
-    }
+    const marca = (texto: string): boolean => delGate.some((re) => re.test(texto));
+    // Spanish prose is caught.
+    expect(marca("Este documento esta deliberadamente en castellano.")).toBe(true);
+    expect(marca("La ruta del fichero no existe en el arbol.")).toBe(true);
+    // English prose is not.
+    expect(marca("This document is deliberately written in English.")).toBe(false);
+    expect(marca("The path of the file does not exist in the tree.")).toBe(false);
   });
 
   test("the proposals directory is not part of the gate's scope", async () => {

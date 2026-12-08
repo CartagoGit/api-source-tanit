@@ -126,11 +126,14 @@ export const SECTIONS: readonly ISection[] = [
     // `tests/release/` vive aquí porque lo que prueba es el tooling de
     // `scripts/`, que ya es de esta sección: el signing de la release
     // es un script del repo, no código de producto.
-    paths: ["packages/cli/", "packages/ui/", "scripts/", "tests/release/"],
+    paths: ["packages/cli/", "packages/ui/", "scripts/", "tests/release/", "tests/docs/"],
     tests: [
       "tests/cli/**/*.{spec,test}.ts",
       "tests/scripts-gates/**/*.{spec,test}.ts",
       "tests/release/**/*.{spec,test}.ts",
+      // `tests/docs/` prueba los gates que vigilan la documentacion, que
+      // es tooling del repo: vive aqui por lo mismo que `tests/release/`.
+      "tests/docs/**/*.{spec,test}.ts",
     ],
     tsconfig: "tsconfig.cli.json",
     dependsOn: ["contracts", "core", "frameworks"],
