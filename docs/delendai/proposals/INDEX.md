@@ -9,7 +9,6 @@ any change will be detected by `bun run lint:proposals` and rejected.
 | --- | --- | --- |
 | `d-87a1b406` | `docs` | [`ready/docs/d-87a1b406-documentacion-readme-y-changelog-en-ingles.md`](ready/docs/d-87a1b406-documentacion-readme-y-changelog-en-ingles.md) |
 | `r-88e88ddf` | `refactor` | [`ready/refactors/r-88e88ddf-la-limpieza-que-pidio-el-ciclo-codigo-muerto-dependencias-duplicados-y-bugs.md`](ready/refactors/r-88e88ddf-la-limpieza-que-pidio-el-ciclo-codigo-muerto-dependencias-duplicados-y-bugs.md) |
-| `r-b302ec23` | `refactor` | [`ready/refactors/r-b302ec23-scss-con-bem-anidado-el-bloque-una-vez-los-elementos-y-modificadores-colgando.md`](ready/refactors/r-b302ec23-scss-con-bem-anidado-el-bloque-una-vez-los-elementos-y-modificadores-colgando.md) |
 | `x-6356d52e` | `fix` | [`ready/fixes/x-6356d52e-los-bugs-que-encontro-la-auditoria-externa-verificados-en-el-codigo.md`](ready/fixes/x-6356d52e-los-bugs-que-encontro-la-auditoria-externa-verificados-en-el-codigo.md) |
 
 ## Bloqueadas

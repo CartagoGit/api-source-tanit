@@ -209,7 +209,7 @@ describe("the diagnostics section", () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain("Folder 'src' is not a route file.");
     expect(text).toContain("The scanner could not read one file.");
-    expect(fixture.nativeElement.querySelectorAll("li.error").length).toBe(1);
+    expect(fixture.nativeElement.querySelectorAll("li.diagnostics__item--error").length).toBe(1);
   });
 
   it("says so when there are no scanner diagnostics", () => {
@@ -247,10 +247,10 @@ describe("the endpoint filters", () => {
     fixture.detectChanges();
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(advanced.hidden).toBe(false);
-    root.querySelector<HTMLButtonElement>("button.clear")!.click();
+    root.querySelector<HTMLButtonElement>("button.filters__clear")!.click();
     fixture.detectChanges();
     expect(fixture.componentInstance.changed).toEqual({});
-    expect(root.querySelector(".filter-count")).toBeNull();
+    expect(root.querySelector(".filters__filter-count")).toBeNull();
   });
 
   it("asks the backend once for a word, not once per letter", async () => {
@@ -259,7 +259,7 @@ describe("the endpoint filters", () => {
       const fixture = TestBed.createComponent(FiltersHost);
       fixture.detectChanges();
 
-      const search = fixture.nativeElement.querySelector(".search input") as HTMLInputElement;
+      const search = fixture.nativeElement.querySelector(".filters__search input") as HTMLInputElement;
       for (const value of ["o", "or", "ord", "orders"]) {
         search.value = value;
         search.dispatchEvent(new Event("input"));
@@ -280,12 +280,12 @@ describe("the endpoint filters", () => {
     const fixture = TestBed.createComponent(FiltersHost);
     fixture.detectChanges();
 
-    const search = fixture.nativeElement.querySelector(".search input") as HTMLInputElement;
+    const search = fixture.nativeElement.querySelector(".filters__search input") as HTMLInputElement;
     search.value = "or";
     search.dispatchEvent(new Event("input"));
     fixture.detectChanges();
 
-    expect((fixture.nativeElement.querySelector(".search input") as HTMLInputElement).value).toBe("or");
+    expect((fixture.nativeElement.querySelector(".filters__search input") as HTMLInputElement).value).toBe("or");
   });
 });
 
