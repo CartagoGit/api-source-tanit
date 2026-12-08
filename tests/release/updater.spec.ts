@@ -724,9 +724,13 @@ describe("el updater firmado", () => {
     // compatible: el cliente aborta con `update.public_key.mismatch` en
     // cuanto el manifest declara otro identificador. El doc tiene que
     // decir la verdad sobre lo que el código hace.
+    //
+    // El doc esta en ingles (d-87a1b406), asi que se comprueban las
+    // frases inglesas: "cutting rotation" y la ausencia de "compatible
+    // rotation".
     const plain = doc.replace(/\*/g, "");
-    expect(plain.toLowerCase()).not.toContain("rotación compatible");
-    expect(plain.toLowerCase()).toContain("rotación cortante");
+    expect(plain.toLowerCase()).not.toContain("compatible rotation");
+    expect(plain.toLowerCase()).toContain("cutting rotation");
     expect(doc).toContain("update.public_key.mismatch");
   });
 
