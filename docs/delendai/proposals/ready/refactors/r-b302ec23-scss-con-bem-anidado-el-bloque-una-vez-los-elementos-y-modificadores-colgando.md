@@ -69,4 +69,4 @@ Auditoria del 2026-12-08: de las 38 hojas de estilo de componente, **ninguna** u
 ## Ledger
 
 Contributions to the proposal as a whole, one record per line.
-- ledger: {"agent":"minimax-m3","at":"2026-12-08T01:59:19.872Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"phase":"create","unit":"wip/minimax-m3/create/r-b302ec23-all-g1/nested-bem"}
+- ledger: {"activeMs":55128,"agent":"minimax-m3","at":"2026-12-08T01:59:19.872Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3/create/r-b302ec23-all-g1/nested-bem","wallMs":55128}
