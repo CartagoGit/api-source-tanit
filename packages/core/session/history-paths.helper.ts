@@ -1,24 +1,24 @@
 /**
- * Dónde vive el historial de generaciones.
+ * Where the history of generations lives.
  *
- * Es una carpeta **distinta** de la de configuración, y a propósito:
+ * It is a folder **distinct** from the configuration one, and on purpose:
  *
- *   - `~/.config/tanit/` guarda ajustes e idiomas: cosas que quien
- *     usa la aplicación modifica a mano, en su carpeta personal.
- *   - `~/.tanit/` guarda `history.jsonl`: el registro que la
- *     herramienta escribe **por sí sola**, sin que nadie lo pida.
+ *   - `~/.config/tanit/` stores settings and languages: things that the
+ *     user of the application edits by hand, in their personal folder.
+ *   - `~/.tanit/` stores `history.jsonl`: the log that the tool writes
+ *     **on its own**, without anyone asking for it.
  *
- * Mezclar ambas carpetas haría que editar un ajuste o añadir un idioma
- * apareciera en la misma carpeta que el log automático. Separarlas es
- * lo que deja a cada una con una sola razón para existir: la primera es
- * del usuario, la segunda del programa.
+ * Mixing both folders would make editing a setting or adding a language
+ * show up in the same folder as the automatic log. Separating them is
+ * what leaves each one with a single reason to exist: the first belongs
+ * to the user, the second to the program.
  *
- * Las tres convenciones de `userConfigDir` siguen aplicando aquí: una
- * sola carpeta con un nombre estable, resuelta a partir de `homedir()`
- * y la variable de entorno si existe. `XDG_DATA_HOME` (Linux) tiene
- * precedencia sobre `~/.local/share`, igual que `XDG_CONFIG_HOME`
- * sobre `~/.config` en `userConfigDir`. Es la misma idea: respetar la
- * decisión de quien mueve sus datos a propósito.
+ * The three conventions of `userConfigDir` still apply here: a single
+ * folder with a stable name, resolved from `homedir()`
+ * and the environment variable if it exists. `XDG_DATA_HOME` (Linux) takes
+ * precedence over `~/.local/share`, just like `XDG_CONFIG_HOME`
+ * over `~/.config` in `userConfigDir`. It is the same idea: respect the
+ * decision of whoever moves their data on purpose.
  */
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
@@ -30,13 +30,13 @@ import {
 } from "../../contracts/constants/cli/history.constant.js";
 
 /**
- * La carpeta del historial de generaciones, dentro del `homedir` de
- * quien usa la aplicación.
+ * The folder of the history of generations, inside the `homedir` of
+ * whoever uses the application.
  *
- * Se inyectan `env`, `platform` y `home` para poder probar las tres
- * convenciones sin cambiar de sistema operativo. Es el mismo patrón
- * que `userConfigDir`: la única forma de tener un test que valga algo
- * es no depender del sistema que lo corre.
+ * `env`, `platform` and `home` are injected so that the three
+ * conventions can be tested without changing operating system. It is
+ * the same pattern as `userConfigDir`: the only way of having a test
+ * that means something is not depending on the system that runs it.
  */
 export function userHistoryDir(
   env: Readonly<Record<string, string | undefined>> = process.env,
@@ -58,7 +58,7 @@ export function userHistoryDir(
   return join(home, HISTORY_DIR_NAME);
 }
 
-/** El fichero JSONL donde se acumula el historial. */
+/** The JSONL file where the history accumulates. */
 export function historyPath(
   env?: Readonly<Record<string, string | undefined>>,
   platform?: string,

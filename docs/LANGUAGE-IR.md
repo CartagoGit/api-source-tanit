@@ -1,73 +1,73 @@
-# El LanguageIR agnóstico — cómo se monta un lenguaje encima
+# The agnostic LanguageIR — how a language is mounted on top
 
-Tanit analiza código fuente y encuentra APIs. Hoy lo hace con
-**26 scanners**, y cada scanner sabe cómo está escrito el lenguaje
-que lee. Este documento explica el contrato que se ha puesto
-**debajo** de esa capa para que el próximo lenguaje no obligue a
-reescribir el pipeline.
+Tanit analyses source code and finds APIs. Today it does it with
+**26 scanners**, and each scanner knows how the language it reads is
+written. This document explains the contract that was put **underneath**
+that layer so that the next language does not force a rewrite of the
+pipeline.
 
-- El contrato: [`packages/contracts/interfaces/language-ir/`](../packages/contracts/interfaces/language-ir/)
-- La implementación de referencia (TypeScript):
+- The contract: [`packages/contracts/interfaces/language-ir/`](../packages/contracts/interfaces/language-ir/)
+- The reference implementation (TypeScript):
   [`packages/core/language-frontends/typescript/typescript-frontend.helper.ts`](../packages/core/language-frontends/typescript/typescript-frontend.helper.ts)
-- Los tests que lo vigilan:
-  [`tests/contracts/language-ir-shape.spec.ts`](../tests/contracts/language-ir-shape.spec.ts) y
+- The tests that watch it:
+  [`tests/contracts/language-ir-shape.spec.ts`](../tests/contracts/language-ir-shape.spec.ts) and
   [`tests/core/typescript-frontend-shape.spec.ts`](../tests/core/typescript-frontend-shape.spec.ts)
 
 ---
 
-## 1. El problema que resuelve
+## 1. The problem it solves
 
-Un scanner de Express busca `app.get("/users", handler)`. Uno de FastAPI
-busca `@app.get("/users")`. Uno de Gin busca `r.GET("/users", h)`. Uno
-de Spring busca `@GetMapping("/users")`. Cuatro scanners, cuatro
-gramáticas, y **cuatro copias** de la misma pregunta: ¿qué ruta
-declara este fichero?
+An Express scanner looks for `app.get("/users", handler)`. A Fastify one
+looks for `@app.get("/users")`. A Gin one looks for `r.GET("/users", h)`. A
+Spring one looks for `@GetMapping("/users")`. Four scanners, four
+grammars, and **four copies** of the same question: what route does this
+file declare?
 
-Mientras solo hubiera un lenguaje, esa duplicación era tolerable. En
-cuanto entra el segundo, el tercero y el cuarto, cada scanner tiene que
-reimplementar —y mantener— la parte de "leer el fichero" de su
-lenguaje. Un cambio en cómo se lee un decorator de NestJS obliga a
-mirar cinco scanners.
+While there was only one language, that duplication was tolerable. As
+soon as the second, the third and the fourth came in, each scanner had to
+reimplement — and maintain — the "read the file" part of its language. A
+change in how a NestJS decorator is read forces you to look at five
+scanners.
 
-El contrato que sigue separa las dos mitades:
+The contract below separates the two halves:
 
-- **Leer el fichero** — de eso se ocupa un *frontend de lenguaje*.
-- **Entender lo que se ha leído** — de eso se ocupa el *IR agnóstico*,
-  y es lo mismo para todos los lenguajes.
+- **Reading the file** — that is what a *language frontend* takes care
+  of.
+- **Understanding what was read** — that is what the *agnostic IR* takes
+  care of, and it is the same for every language.
 
 ---
 
-## 2. El contrato
+## 2. The contract
 
-Cinco interfaces, en `packages/contracts/interfaces/language-ir/`:
+Five interfaces, in `packages/contracts/interfaces/language-ir/`:
 
-| Interface | Qué responde |
+| Interface | What it answers |
 |---|---|
-| `ILocation` | ¿dónde está esto? (fichero, línea, columna) |
-| `ISymbol` | ¿qué declara este fichero? (funciones, clases, métodos, variables) |
-| `ICallExpression` | ¿qué llama a qué? (receptor, método, argumentos) |
-| `IDecorator` / `IAttribute` | ¿qué marcadores cuelgan de cada declaración? |
-| `ILanguageFrontend` | ¿cómo se lee un fichero de este lenguaje? |
+| `ILocation` | where is this? (file, line, column) |
+| `ISymbol` | what does this file declare? (functions, classes, methods, variables) |
+| `ICallExpression` | what calls what? (receiver, method, arguments) |
+| `IDecorator` / `IAttribute` | which markers hang off each declaration? |
+| `ILanguageFrontend` | how is a file of this language read? |
 
-Ninguna menciona un lenguaje concreto. Eso no es una aspiración
-estilística: hay un test que lo comprueba. El test
+None of them mentions a concrete language. That is not a stylistic
+aspiration: there is a test that checks it. The test
 [`tests/contracts/language-ir-shape.spec.ts`](../tests/contracts/language-ir-shape.spec.ts)
-quita los comentarios de los contratos y busca en lo que queda
-`ts`, `babel`, `TSFile`, `TSSymbol`, `estree`… Si alguien escribe un
-contrato que dependa de la implementación de TypeScript, el test
-falla.
+strips the comments from the contracts and looks in what is left for
+`ts`, `babel`, `TSFile`, `TSSymbol`, `estree`… If somebody writes a
+contract that depends on the TypeScript implementation, the test fails.
 
-### Las dos decisiones de diseño que importan
+### The two design decisions that matter
 
-**La llamada se describe con estructura, no con texto.** `ICallExpression`
-separa el receptor (`receiver`), la forma de llegar a él
-(`receiverKind`) y el método (`method`). El `callee` — `"this.router.get"`,
-`"server[\"get\"]"` — se conserva para los mensajes de error, pero no
-para deducir el verbo: un consumidor que parte el texto por puntos
-pierde `this.router.get` (el verbo sería `router`) y `server["get"]`
-(no hay punto). Las seis formas que el IR reconoce:
+**The call is described with structure, not with text.** `ICallExpression`
+separates the receiver (`receiver`), the way of reaching it
+(`receiverKind`) and the method (`method`). The `callee` — `"this.router.get"`,
+`"server[\"get\"]"` — is kept for the error messages, but not for
+deducing the verb: a consumer that splits the text on dots loses
+`this.router.get` (the verb would be `router`) and `server["get"]`
+(there is no dot). The six forms the IR recognizes:
 
-| `receiverKind` | Ejemplo |
+| `receiverKind` | Example |
 |---|---|
 | `identifier` | `app.get(...)` |
 | `this` | `this.router.get(...)` |
@@ -76,126 +76,126 @@ pierde `this.router.get` (el verbo sería `router`) y `server["get"]`
 | `computed` | `server["get"]` |
 | `optional` | `router?.get(...)` |
 
-El caso `computed` se escribe sin paréntesis a propósito: el miembro se
-accede con una expresión computada (`server["get"]`), no con un nombre.
+The `computed` case is written without parentheses on purpose: the member
+is accessed with a computed expression (`server["get"]`), not with a name.
 
-### La posición: el ancla, no el nodo
+### The position: the anchor, not the node
 
-`ILocation` pide fichero, línea y columna. La columna no es "donde
-empieza el nodo": es donde está el **ancla** — la cosa que identifica
-lo que se está buscando.
+`ILocation` asks for file, line and column. The column is not "where the
+node starts": it is where the **anchor** is — the thing that identifies
+what is being looked for.
 
-| Qué | Dónde está el ancla | Ejemplo |
+| What | Where the anchor is | Example |
 |---|---|---|
-| Una declaración | el **nombre** que introduce | `class A {` → el `A`, columna 6 |
-| Un marcador | el **nombre** que lleva | `@Get()` → el `Get`, columna 1 |
-| Una llamada | la **expresión** que se llama | `app.get(...)` → el `app` |
+| A declaration | the **name** it introduces | `class A {` → the `A`, column 6 |
+| A marker | the **name** it carries | `@Get()` → the `Get`, column 1 |
+| A call | the **expression** that is called | `app.get(...)` → the `app` |
 
-La diferencia importa. Una clase decorada **empieza** en su decorador
-(`@Controller`), así que el nodo está en la línea 1; pero su nombre
-está en la línea 2. Un consumidor que posiciona por columna tiene que
-recibir un par *coherente* — la línea y la columna tienen que hablar de
-lo mismo — y ese par es el del nombre.
+The difference matters. A decorated class **starts** at its decorator
+(`@Controller`), so the node is on line 1; but its name is on line 2. A
+consumer that positions by column has to receive a *coherent* pair — the
+line and the column have to talk about the same thing — and that pair is
+the one of the name.
 
-El frontend de TypeScript cumple esto: el AST normalizado solo traía
-la **línea** de cada declaración (los scanners nunca necesitaron la
-columna), así que las columnas se leen del **mismo árbol de sintaxis**
-que produjo el AST. Un parse, dos vistas.
+The TypeScript frontend complies with this: the normalized AST only
+carried the **line** of each declaration (the scanners never needed the
+column), so the columns are read from the **same syntax tree** that
+produced the AST. One parse, two views.
 
-**La visibilidad de un método viene de su clase.** El frontend de
-TypeScript no modela la visibilidad de los miembros, así que un método
-hereda la de la clase que lo contiene: el método público de una clase
-exportada **es** visible desde fuera del módulo, y el de una clase que
-no se exporta, no. Es una aproximación declarada, no un accidente —
-y hay un test que la fija.
+**The visibility of a method comes from its class.** The TypeScript
+frontend does not model member visibility, so a method inherits the one
+of the class that contains it: the public method of an exported class
+**is** visible from outside the module, and the one of a class that is
+not exported is not. It is a declared approximation, not an accident —
+and there is a test that pins it.
 
-**El decorador y el atributo son la misma cosa.** En JavaScript y en
-Python se llama *decorador*; en Java, *anotación*; en C#, *atributo*.
-El mecanismo es idéntico —un nombre, unos argumentos y la
-declaración a la que se engancha— así que el contrato lo declara una
-vez (`IAttribute`) y publica `IDecorator` como alias. Un frontend de
-Java y uno de Python llenan la misma ranura, y el consumidor decide
-por el **nombre** del marcador (`"Get"`, `"GetMapping"`, `"HttpGet"`),
-que es dato y no vocabulario.
+**The decorator and the attribute are the same thing.** In JavaScript and
+in Python it is called a *decorator*; in Java, an *annotation*; in C#, an
+*attribute*. The mechanism is identical — a name, some arguments and the
+declaration it hooks onto — so the contract declares it once (`IAttribute`)
+and publishes `IDecorator` as an alias. A Java frontend and a Python one
+fill the same slot, and the consumer decides by the **name** of the marker
+(`"Get"`, `"GetMapping"`, `"HttpGet"`), which is data and not vocabulary.
 
 ---
 
-## 3. La implementación de referencia
+## 3. The reference implementation
 
-El frontend de TypeScript ya existía: `typescript.parser.ts` produce
-un `TSFile` (imports, símbolos, clases, llamadas, decoradores) que
-consumen los scanners de JavaScript. **No se ha sustituido** — se ha
-añadido una vista al lado.
+The TypeScript frontend already existed: `typescript.parser.ts` produces
+a `TSFile` (imports, symbols, classes, calls, decorators) that the
+JavaScript scanners consume. It has **not been replaced** — a view has
+been added next to it.
 
 ```
 packages/core/language-frontends/typescript/
-  typescript.parser.ts          # el parser de siempre (sin cambios)
-  typescript-frontend.helper.ts # la vista agnóstica (nuevo)
-  index.ts                      # el barrel (una exportación nueva)
+  typescript.parser.ts          # the usual parser (no changes)
+  typescript-frontend.helper.ts # the agnostic view (new)
+  index.ts                      # the barrel (one new export)
 ```
 
-El fichero nuevo hace **un solo parse** y proyecta el resultado:
+The new file does **one single parse** and projects the result:
 
-- Los símbolos salen de `TSFile.symbols` y `TSFile.classes`.
-- Los decoradores salen de `TSFile.decorators`.
-- Las llamadas salen del LanguageIR (`buildLanguageIRFromProgram`), que
-  es quien reconoce las seis formas de callee.
+- The symbols come from `TSFile.symbols` and `TSFile.classes`.
+- The decorators come from `TSFile.decorators`.
+- The calls come from the LanguageIR (`buildLanguageIRFromProgram`), which
+  is the one that recognizes the six forms of callee.
 
-El contrato pide posición; el LanguageIR la guarda como rango de
-caracteres y el frontend la convierte a línea y columna. Las
-**declaraciones** no vienen con rango: el AST normalizado solo trae la
-línea, y la columna se lee del árbol de sintaxis — el mismo del que
-sale todo lo demás (ver «La posición: el ancla, no el nodo», más
-arriba).
+The contract asks for a position; the LanguageIR stores it as a character
+range and the frontend converts it to line and column. The
+**declarations** do not come with a range: the normalized AST only
+brings the line, and the column is read from the syntax tree — the same
+one everything else comes from (see "The position: the anchor, not the
+node", above).
 
-Lo que **no** ha cambiado: `parse()`, `parseModule()`,
-`parseModuleWithProgram()` y `extractRoutes()` devuelven exactamente lo
-que devolvían. Los scanners de JavaScript no se han tocado. Eso es lo
-que hace que el refactor sea invisible para los consumidores actuales,
-y hay un test que lo comprueba
+What has **not** changed: `parse()`, `parseModule()`,
+`parseModuleWithProgram()` and `extractRoutes()` return exactly what
+they returned. The JavaScript scanners have not been touched. That is
+what makes the refactor invisible to the current consumers, and there is
+a test that checks it
 ([`tests/core/typescript-frontend-shape.spec.ts`](../tests/core/typescript-frontend-shape.spec.ts)).
 
-### 3.1 Cuando el parse falla: degradar, no lanzar
+### 3.1 When the parse fails: degrade, do not throw
 
-El frontend de referencia llama a `parseWithProgram`, que **lanza** un
-`SyntaxError` cuando el fichero no compila. Para uso directo —un test,
-un script— está bien: quien llama puede coger el error. Para un
-frontend de producción, no: un scanner no puede abortar el escaneo
-entero porque un fichero tenga una sintaxis rara.
+The reference frontend calls `parseWithProgram`, which **throws** a
+`SyntaxError` when the file does not compile. For direct use — a test, a
+script — that is fine: the caller can catch the error. For a production
+frontend, no: a scanner cannot abort the whole scan because one file has
+odd syntax.
 
-El camino que usan los scanners de hoy es `parseModuleWithProgram`
+The path the scanners use today is `parseModuleWithProgram`
 ([`packages/core/language-frontends/typescript/typescript.parser.ts`](../packages/core/language-frontends/typescript/typescript.parser.ts)),
-que **degrada**: devuelve `null` y registra el motivo en `diagnostics`.
+which **degrades**: it returns `null` and records the reason in
+`diagnostics`.
 
 ```ts
 const diagnostics: Array<IParseDiagnostic> = [];
 const parsed = parseModuleWithProgram(raw, filename, diagnostics);
 if (!parsed) {
-  // El fichero no se pudo leer. Se sigue con el siguiente y el
-  // motivo queda visible para quien lo quiera reportar.
+  // The file could not be read. We move on to the next one and the
+  // reason stays visible for whoever wants to report it.
   return { routes: [], diagnostics };
 }
 const { tsFile, program } = parsed;
 ```
 
-La regla es una sola: **un frontend de producción nunca lanza por un
-fichero que no puede parsear**. Degrada —documento vacío y
-diagnóstico— y deja que el escaneo continúe.
+The rule is a single one: **a production frontend never throws because of
+a file it cannot parse**. It degrades — empty document and diagnostic —
+and lets the scan continue.
 
-`parseWithProgram` y `parse` son la puerta de atrás: sirven para uso
-directo, cuando el que llama sabe manejar el error. La variante que
-degrada es la que se usa en producción, y es la que debe usar el
-frontend del próximo lenguaje.
+`parseWithProgram` and `parse` are the back door: they serve direct use,
+when the caller knows how to handle the error. The degrading variant is
+the one used in production, and it is the one the next language's
+frontend has to use.
 
 ---
 
-## 4. Un frontend mínimo, de referencia
+## 4. A minimal, reference frontend
 
-Este es el esqueleto de un frontend. Es **completo**: se puede copiar,
-cambiarle el `languageId` y compilar.
+This is the skeleton of a frontend. It is **complete**: it can be copied,
+given a different `languageId` and compiled.
 
 ```ts
-// packages/core/language-frontends/<lenguaje>/<lenguaje>-frontend.helper.ts
+// packages/core/language-frontends/<language>/<language>-frontend.helper.ts
 import type {
   ICallExpression,
   IDecorator,
@@ -238,53 +238,52 @@ export const exampleFrontend: ILanguageFrontend = {
 };
 ```
 
-> **Un frontend de producción degrada, no lanza.** Si el parse falla,
-> devuelve un documento vacío y deja el motivo en el diagnóstico; el
-> escaneo sigue. La sección 3.1 lo explica con el camino que usan los
-> scanners de hoy.
+> **A production frontend degrades, it does not throw.** If the parse
+> fails, it returns an empty document and leaves the reason in the
+> diagnostic; the scan continues. Section 3.1 explains it with the path
+> the scanners use today.
 
-Y el barrel de la carpeta:
+And the barrel of the folder:
 
 ```ts
-// packages/core/language-frontends/<lenguaje>/index.ts
-export { exampleFrontend } from "./<lenguaje>-frontend.helper.js";
+// packages/core/language-frontends/<language>/index.ts
+export { exampleFrontend } from "./<language>-frontend.helper.js";
 ```
 
-> **El sufijo del fichero.** La regla de nombres (`lint:naming`) admite
-> `.parser.ts` y `.helper.ts` dentro de
-> `packages/core/language-frontends/typescript/` (la carpeta del
-> frontend de referencia tiene su propia regla). Para un lenguaje
-> **nuevo**, la regla de la carpeta padre admite `.parser.ts` — así que
-> el fichero del frontend se llama `<lenguaje>-frontend.parser.ts`. Un
-> `.service.ts` —que es lo que proponía la propuesta original para el
-> frontend de TypeScript— no pasa el gate, y esta slice no toca el
-> gate.
+> **The suffix of the file.** The naming rule (`lint:naming`) accepts
+> `.parser.ts` and `.helper.ts` inside
+> `packages/core/language-frontends/typescript/` (the folder of the
+> reference frontend has its own rule). For a **new** language, the rule
+> of the parent folder accepts `.parser.ts` — so the frontend file is
+> called `<language>-frontend.parser.ts`. A `.service.ts` — which is what
+> the original proposal proposed for the TypeScript frontend — does not
+> pass the gate, and this slice does not touch the gate.
 
 ---
 
-## 5. Montar un lenguaje de verdad
+## 5. Mounting a real language
 
-### 5.1 El esqueleto
+### 5.1 The skeleton
 
-Cada lenguaje nuevo es una carpeta dentro de
-`packages/core/language-frontends/`, con **exactamente la misma
-forma** que la de TypeScript:
+Every new language is a folder inside
+`packages/core/language-frontends/`, with **exactly the same shape** as
+the TypeScript one:
 
 ```
 packages/core/language-frontends/python/
-  python-frontend.helper.ts   # implementa ILanguageFrontend
+  python-frontend.helper.ts   # implements ILanguageFrontend
   index.ts                    # barrel
 ```
 
-Nada más. No se toca `packages/core/discovery/`, ni
-`packages/core/language-ir/`, ni los exporters.
+That is all. `packages/core/discovery/`, `packages/core/language-ir/`
+and the exporters are not touched.
 
-### 5.2 Con tree-sitter
+### 5.2 With tree-sitter
 
-Los cuatro lenguajes que tienen gramática de tree-sitter disponible
-—Python, PHP, Go y Java— comparten el mismo esqueleto: `tree-sitter`
-parsea a un árbol concrete syntax tree, y el frontend camina ese árbol
-con consultas y proyecta lo que encuentra.
+The four languages that have a tree-sitter grammar available — Python,
+PHP, Go and Java — share the same skeleton: `tree-sitter` parses into a
+concrete syntax tree, and the frontend walks that tree with queries and
+projects what it finds.
 
 ```ts
 import { Parser, type Node } from "tree-sitter";
@@ -294,18 +293,18 @@ const parser = new Parser();
 parser.setLanguage(Python);
 ```
 
-El frontend son tres pasos, y solo el primero es específico del
-lenguaje:
+The frontend is three steps, and only the first one is specific to the
+language:
 
-1. **Parsear.** `parser.parse(source)` → el árbol. Es lo único que
-   sabe qué es un `decorated_definition` o un `method_declaration`.
-2. **Caminar el árbol.** Una consulta por cada cosa que el contrato
-   pide: declaraciones, llamadas y marcadores.
-3. **Proyectar.** Cada nodo del árbol se convierte en un `ISymbol`, un
-   `ICallExpression` o un `IDecorator`.
+1. **Parse.** `parser.parse(source)` → the tree. It is the only thing
+   that knows what a `decorated_definition` or a `method_declaration` is.
+2. **Walk the tree.** One query for each thing the contract asks for:
+   declarations, calls and markers.
+3. **Project.** Each node of the tree becomes an `ISymbol`, an
+   `ICallExpression` or an `IDecorator`.
 
 ```ts
-// 3. Proyectar — la parte que NO cambia de un lenguaje a otro.
+// 3. Project — the part that does NOT change from one language to another.
 function toSymbol(node: Node, filename: string): ISymbol {
   return {
     name: node.childForFieldName("name")?.text ?? "",
@@ -316,29 +315,29 @@ function toSymbol(node: Node, filename: string): ISymbol {
 }
 ```
 
-### 5.3 Qué cambia en cada lenguaje
+### 5.3 What changes in each language
 
-| Lenguaje | Gramática | Dónde vive la ruta | Marcadores |
+| Language | Grammar | Where the route lives | Markers |
 |---|---|---|---|
-| Python | `tree-sitter-python` | `call` sobre `decorator` | decorador (`@app.get`) |
-| PHP | `tree-sitter-php` | `member_call_expression` | atributo (`#[Route]`) |
-| Go | `tree-sitter-go` | `call_expression` con `selector` | — (no hay marcadores) |
-| Java | `tree-sitter-java` | `method_invocation` | anotación (`@GetMapping`) |
+| Python | `tree-sitter-python` | `call` over `decorator` | decorator (`@app.get`) |
+| PHP | `tree-sitter-php` | `member_call_expression` | attribute (`#[Route]`) |
+| Go | `tree-sitter-go` | `call_expression` with `selector` | — (there are no markers) |
+| Java | `tree-sitter-java` | `method_invocation` | annotation (`@GetMapping`) |
 
-Tres de los cuatro tienen marcadores y uno no. El contrato lo
-resuelve sin ramas por lenguaje: un frontend sin marcadores devuelve
-`decorators: []` y el resto de la cadena no se entera. Un frontend
-Java llena la misma ranura que uno de Python, porque `IDecorator` e
-`IAttribute` son la misma forma.
+Three of the four have markers and one does not. The contract solves it
+without per-language branches: a frontend without markers returns
+`decorators: []` and the rest of the chain does not find out. A Java
+frontend fills the same slot as a Python one, because `IDecorator` and
+`IAttribute` are the same shape.
 
-Go es el caso interesante: no tiene decoradores, y su forma de
-declarar una ruta (`r.GET("/x", h)`) ya es una llamada con receptor.
-El frontend de Go no necesita nada que los otros no tengan.
+Go is the interesting case: it has no decorators, and its way of
+declaring a route (`r.GET("/x", h)`) is already a call with a receiver.
+The Go frontend does not need anything the others do not have.
 
-### 5.4 Y el scanner
+### 5.4 And the scanner
 
-El scanner de un lenguaje nuevo es un scanner **nuevo**, en
-`packages/frameworks/scanners/`, y consume el contrato:
+The scanner of a new language is a **new** scanner, in
+`packages/frameworks/scanners/`, and it consumes the contract:
 
 ```ts
 import { pythonFrontend } from "../../core/language-frontends/python/index.js";
@@ -353,40 +352,39 @@ export class PythonProjectScanner implements IProjectScanner {
 }
 ```
 
-Ese scanner **no sabe** que hay un árbol de tree-sitter detrás. Si
-mañana el frontend de Python cambia de parser, el scanner no se
-toca.
+That scanner **does not know** there is a tree-sitter tree behind. If
+tomorrow the Python frontend changes parser, the scanner is not touched.
 
-> **Dónde viven hoy los scanners.** La propuesta original nombraba
-> `packages/core/scanners/`. Esa carpeta **no existe** en este
-> repositorio: los scanners están en
-> `packages/frameworks/scanners/`. El contrato agnóstico no cambia
-> dónde viven, y ningún scanner existente se modifica al añadir un
-> frontend nuevo.
-
----
-
-## 6. Lo que no hay que tocar
-
-Al añadir un lenguaje, **no** se modifica:
-
-- `packages/core/discovery/` — el pipeline que encuentra ficheros y
-  reparte trabajo entre scanners.
-- `packages/core/language-ir/` — el LanguageIR que ya consumen los
-  scanners de JavaScript.
-- `packages/contracts/interfaces/core/language-ir.interface.ts` — el
-  IR que ya existe, con sus consumidores.
-- Los scanners que ya están — Express, NestJS, Fastify, Hono, Next.js,
-  tRPC y el resto.
-- Los exporters.
-
-El contrato nuevo es **aditivo**: una carpeta de contratos y una
-carpeta de frontend. Los consumidores del IR actual siguen hablando
-con el IR actual.
+> **Where the scanners live today.** The original proposal named
+> `packages/core/scanners/`. That folder **does not exist** in this
+> repository: the scanners are in
+> `packages/frameworks/scanners/`. The agnostic contract does not change
+> where they live, and no existing scanner is modified when a new
+> frontend is added.
 
 ---
 
-## 7. Cómo se comprueba
+## 6. What must not be touched
+
+When adding a language, **nothing** of this is modified:
+
+- `packages/core/discovery/` — the pipeline that finds files and hands
+  out work between scanners.
+- `packages/core/language-ir/` — the LanguageIR the JavaScript scanners
+  already consume.
+- `packages/contracts/interfaces/core/language-ir.interface.ts` — the
+  IR that already exists, with its consumers.
+- The scanners that are already there — Express, NestJS, Fastify, Hono,
+  Next.js, tRPC and the rest.
+- The exporters.
+
+The new contract is **additive**: a folder of contracts and a folder of
+frontends. The consumers of the current IR keep talking to the current
+IR.
+
+---
+
+## 7. How it is checked
 
 ```bash
 bun run typecheck
@@ -395,45 +393,45 @@ bun run test:core
 bun run validate
 ```
 
-Los dos tests que vigilan el contrato:
+The two tests that watch the contract:
 
-- `tests/contracts/language-ir-shape.spec.ts` — que los contratos no
-  nombren ningún lenguaje concreto, que las cinco interfaces estén,
-  que el IR de TypeScript las cumpla y que un frontend de un lenguaje
-  que todavía no existe (escrito dentro del propio test) quepa en el
-  mismo contrato. Además:
-  - el contrato **no puede importar fuera de su carpeta** (una regla
-    que no depende del vocabulario: un
-    `import … from "../core/language-ir.interface.js"` se colaba sin
-    que ninguna de las otras reglas lo viera), y ninguna **cadena de
-    tipos** alcanzable —siguiendo los imports de dentro— nombra un
-    lenguaje (`TS*`, `Babel*`);
-  - **todo frontend registrado** —cada carpeta de
-    `packages/core/language-frontends/*/`— implementa el contrato
-    entero, así que el lenguaje que llegue mañana no puede romper el
-    shape sin que un test lo diga.
-- `tests/core/typescript-frontend-shape.spec.ts` — que el frontend de
-  TypeScript cumpla el contrato en runtime, que las seis formas de
-  callee sobrevivan estructuradas, que el refactor sea invisible y
-  que ningún scanner mencione un parser concreto.
+- `tests/contracts/language-ir-shape.spec.ts` — that the contracts do not
+  name any concrete language, that the five interfaces are there, that
+  the TypeScript IR complies with them and that a frontend of a language
+  that does not exist yet (written inside the test itself) fits in the
+  same contract. Besides that:
+  - the contract **cannot import outside its folder** (a rule that does
+    not depend on the vocabulary: an
+    `import … from "../core/language-ir.interface.js"` used to slip in
+    without any of the other rules seeing it), and no reachable **type
+    chain** — following the imports from within — names a language
+    (`TS*`, `Babel*`);
+  - **every registered frontend** — each folder of
+    `packages/core/language-frontends/*/` — implements the whole
+    contract, so the language that arrives tomorrow cannot break the
+    shape without a test saying so.
+- `tests/core/typescript-frontend-shape.spec.ts` — that the TypeScript
+  frontend complies with the contract at runtime, that the six forms of
+  callee survive structured, that the refactor is invisible and that no
+  scanner mentions a concrete parser.
 
-### La lista blanca del IR que todavía es de TypeScript
+### The allowlist of the IR that is still TypeScript
 
-El gate que vigila "ningún consumidor del IR usa implementaciones
-concretas" mira el **código** de `packages/frameworks/scanners/`,
-`packages/frameworks/laravel/`, `packages/core/language-ir/` y
-`packages/core/discovery/` — la prosa puede nombrar el parser que hay
-detrás; el código no.
+The gate that watches "no consumer of the IR uses concrete
+implementations" looks at the **code** of `packages/frameworks/scanners/`,
+`packages/frameworks/laravel/`, `packages/core/language-ir/` and
+`packages/core/discovery/` — the prose may name the parser behind it; the
+code may not.
 
-Dos rutas quedan **fuera** de ese criterio, y la lista es explícita:
+Two paths stay **outside** that criterion, and the list is explicit:
 
-| Ruta | Por qué |
+| Path | Why |
 |---|---|
-| `packages/core/language-ir/` | El IR de TypeScript que ya existía, que consumen los seis scanners de JavaScript. |
-| `packages/core/discovery/host-config-parser.service.ts` | El parser de la configuración del host, que lee TypeScript. |
+| `packages/core/language-ir/` | The TypeScript IR that already existed, consumed by the six JavaScript scanners. |
+| `packages/core/discovery/host-config-parser.service.ts` | The parser of the host configuration, which reads TypeScript. |
 
-Migrarlos al contrato agnóstico es un **no-goal explícito** de la
-slice que introdujo el contrato: el trabajo está planificado para una
-propuesta posterior. Hasta entonces, la dependencia es una **entrada
-de lista blanca con su motivo**, no un agujero que nadie mira — y un
-test comprueba que las entradas existen y que sólo hay una.
+Migrating them to the agnostic contract is an **explicit no-goal** of
+the slice that introduced the contract: the work is planned for a later
+proposal. Until then, the dependency is an **allowlist entry with its
+reason**, not a hole nobody looks at — and a test checks that the
+entries exist and that there is only one.

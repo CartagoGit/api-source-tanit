@@ -421,7 +421,7 @@ async function parsePageRouteFile(
 // Validation spec provider — zod inline in the route handler
 // ---------------------------------------------------------------------------
 
-/** `z.object(` — schema de body declarado en el propio route handler. */
+/** `z.object(` — body schema declared in the route handler itself. */
 const ZOD_OBJECT_RE = /\bz\s*\.\s*object\s*\(/;
 
 export class NextJsZodProvider implements IValidationSpecProvider {  readonly framework = "nextjs" as const;

@@ -7,7 +7,7 @@
  * `IExtractedRoute[]` describing every Fastify route the
  * file declares. Receiver resolution uses
  * `IImportBinding` (default imports rename freely — the
- * proposal asks for "cualquier nombre vía
+ * proposal asks for "any name via
  * `IImportBinding.importedName`").
  *
  * Supports three forms:
@@ -69,18 +69,18 @@ function buildFastifyReceiverSet(
 }
 
 /**
- * Extrae las rutas Fastify del IR de un fichero ya parseado.
+ * Extracts the Fastify routes from the IR of an already parsed file.
  *
- * Cubre la forma corta (`fastify.get('/path', h)`, incluida la
- * expansión de `method: ['GET', 'POST']` en `fastify.route({...})` a
- * una ruta por verbo) y los mounts de plugins
- * (`fastify.register(sub, { prefix })`). El receiver se valida contra
- * bindings de `fastify`/`Fastify` para no confundir llamadas ajenas.
+ * It covers the short form (`fastify.get('/path', h)`, including the
+ * expansion of `method: ['GET', 'POST']` in `fastify.route({...})` into
+ * one route per verb) and the plugin mounts
+ * (`fastify.register(sub, { prefix })`). The receiver is validated against
+ * `fastify`/`Fastify` bindings so that foreign calls are not confused.
  *
- * @param calls - Route calls del LanguageIR (propagadas y resueltas).
- * @param bindings - Import bindings del mismo fichero.
- * @param file - Ruta del fichero fuente, para anclar cada ruta.
- * @returns Rutas extraídas (una por verbo) y mounts con prefijo.
+ * @param calls - Route calls of the LanguageIR (propagated and resolved).
+ * @param bindings - Import bindings of the same file.
+ * @param file - Path of the source file, to anchor each route.
+ * @returns The extracted routes (one per verb) and the prefixed mounts.
  */
 export function extractFastifyRoutesFromIR(
   calls: ReadonlyArray<IRouteCallExpression>,

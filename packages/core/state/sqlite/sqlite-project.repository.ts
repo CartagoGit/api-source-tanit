@@ -5,7 +5,7 @@ import type { IProjectDatabase } from "../../../contracts/interfaces/core/state-
 export type { IProjectDatabase } from "../../../contracts/interfaces/core/state-persistence.interface.js";
 
 interface IProjectRow { project_id: string; root_path: string; active_snapshot_id: string | null; revision: number; }
-/** Repositorio SQLite para proyectos, revisiones y snapshot activo. */
+/** SQLite repository for projects, revisions and the active snapshot. */
 export class SqliteProjectRepository {
   public constructor(private readonly database: IProjectDatabase) {}
 

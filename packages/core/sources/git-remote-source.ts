@@ -1,72 +1,72 @@
 /**
- * Fuentes remotas de Git: resolver una rama y preparar el árbol.
+ * Git remotes: resolve a branch and prepare the tree.
  *
- * Propuesta `f00026`, slice S1.
+ * Proposal `f00026`, slice S1.
  *
- * ## Qué hace este módulo
+ * ## What this module does
  *
- * Dos cosas, y solo dos:
+ * Two things, and only two:
  *
- *   1. **Resolver** una URL de Git y un nombre literal de rama. La
- *      rama se busca en `refs/heads`; si no se indica ninguna, se usa
- *      la rama por defecto que anuncia el remoto. Del resultado
- *      importa el **SHA exacto**: una rama se mueve, y un resultado
- *      que no dice de qué commit salió no se puede reproducir.
+ *   1. **Resolve** a Git URL and a literal branch name. The branch is
+ *      looked up in `refs/heads`; when none is given, the default
+ *      branch the remote announces is used. What matters in the
+ *      result is the **exact SHA**: a branch moves, and a result that
+ *      does not say which commit it came from cannot be reproduced.
  *
- *   2. **Preparar** el árbol en un directorio gestionado, con límites
- *      de tiempo y de tamaño, cancelación y limpieza.
+ *   2. **Prepare** the tree in a managed directory, with time and size
+ *      limits, cancellation and cleanup.
  *
- * ## Qué no hace, y por qué
+ * ## What it does not do, and why
  *
- * Del repositorio descargado no se ejecuta **nada**: ni código, ni
- * hooks, ni submódulos, ni filtros del repositorio. Un repositorio
- * ajeno es código de otra persona, y el único trabajo de esta
- * herramienta es **leerlo**.
+ * **Nothing** is executed from the downloaded repository: no code, no
+ * hooks, no submodules, no repository filters. Somebody else's
+ * repository is somebody else's code, and the only job of this tool is
+ * to **read** it.
  *
- * Eso no es una promesa, son cuatro medidas concretas:
+ * That is not a promise, it is four concrete measures:
  *
- *   · El clon nunca lleva `--recurse-submodules`, y se anula
- *     `submodule.recurse` por si el repositorio trae un
+ *   · The clone never carries `--recurse-submodules`, and
+ *     `submodule.recurse` is cleared in case the repository ships a
  *     `.gitmodules`.
- *   · `core.hooksPath` se apunta a un directorio sin hooks: git
- *     **sí** ejecuta `post-checkout` al clonar (comprobado), y un
- *     `core.hooksPath` en la configuración del usuario es un hook
- *     esperando a que alguien clonee.
- *   · La configuración del sistema y la global del usuario se
- *     ignoran: de ahí vienen los filtros LFS, que ejecutan un
- *     binario, y las reescrituras de URL (`insteadOf`), que destino
- *     moverían la descarga sin que nadie lo pidiera.
- *   · `--filter` no se pasa nunca, y `--sparse` tampoco: el clon es
- *     del árbol entero, con una profundidad de 1 y una sola rama,
- *     que recorta la **historia**, no los ficheros.
+ *   · `core.hooksPath` points at a directory without hooks: git
+ *     **does** run `post-checkout` when cloning (verified), and a
+ *     `core.hooksPath` in the user configuration is a hook waiting
+ *     for somebody to clone.
+ *   · The system configuration and the user's global one are
+ *     ignored: that is where the LFS filters come from, which run a
+ *     binary, and the URL rewrites (`insteadOf`), which would send
+ *     the download somewhere else without anybody asking.
+ *   · `--filter` is never passed, and neither is `--sparse`: the clone
+ *     is of the whole tree, with a depth of 1 and a single branch,
+ *     which trims the **history**, not the files.
  *
- * ## Los errores
+ * ## The errors
  *
- * Se distinguen cinco cosas, que son las que el usuario distingue:
- * una **URL** que no sirve, una **rama** que no existe, una **red**
- * que no llega, una **cancelación** y un **acceso denegado**. El
- * resto de códigos son los límites de la operación (tiempo, tamaño,
- * ruta) y el fallo que no encaja en ninguno.
+ * Five things are told apart, because they are what the user tells
+ * apart: a **URL** that does not work, a **branch** that does not
+ * exist, a **network** that does not answer, a **cancellation** and
+ * an **access denied**. Every other code is a limit of the operation
+ * (time, size, path) or the failure that fits none of them.
  *
- * ## Dónde viven los tipos
+ * ## Where the types live
  *
- * En `packages/contracts/`, no aquí. Un contrato al lado de su
- * implementación obliga a importar la implementación para poder
- * tipar el contrato, y el gate `lint:contracts` lo vigila.
+ * In `packages/contracts/`, not here. A contract next to its
+ * implementation forces the implementation to be imported in order to
+ * type the contract, and the `lint:contracts` gate watches for it.
  *
- * ## Dónde está el límite de seguridad
+ * ## Where the security boundary is
  *
- * Este módulo **valida** lo que se le pide: una URL que no sea un
- * remoto, una rama que sea una opción, una ruta que se salga del
- * árbol. Lo que **no** hace es decidir a qué red se puede llegar.
+ * This module **validates** what it is asked: a URL that is not a
+ * remote, a branch that is an option, a path that leaves the tree.
+ * What it **does not** do is decide which network can be reached.
  *
- * Eso es una decisión del servicio que expone la función al usuario: la
- * lista de transportes (`https`, `ssh`, `file`) no es una frontera
- * de red. Un servicio web que acepte URLs de usuario tiene que
- * decidir, **antes** de habilitarlas, a qué destinos puede llegar y
- * si puede tocar redes privadas —un `127.0.0.1` o un `10.0.0.0/8`
- * desde un servidor son la red interna de quien lo aloja—. Ese
- * control pertenece al servicio, no a este módulo.
+ * That is a decision for the service that exposes the function to the
+ * user: the list of transports (`https`, `ssh`, `file`) is not a
+ * network boundary. A web service that accepts user URLs has to
+ * decide, **before** enabling them, which destinations can be reached
+ * and whether private networks can be touched — a `127.0.0.1` or a
+ * `10.0.0.0/8` from a server is the internal network of whoever
+ * hosts it. That control belongs to the service, not to this module.
  */
 import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
@@ -102,10 +102,10 @@ import type {
   IPreparedGitTree,
 } from "../../contracts/interfaces/core/git-remote-source.interface.js";
 
-/** La URL parseada, tal y como la declara el runtime. */
+/** The parsed URL, as the runtime declares it. */
 type ParsedUrl = InstanceType<typeof URL>;
 
-/** Los transportes que este módulo entiende, indexados por protocolo. */
+/** The transports this module understands, indexed by protocol. */
 const TRANSPORTS: Readonly<Record<string, GitRemoteTransport>> = {
   "https:": "https",
   "ssh:": "ssh",
@@ -113,15 +113,15 @@ const TRANSPORTS: Readonly<Record<string, GitRemoteTransport>> = {
   "file:": "file",
 };
 
-/** Los caracteres que git no admite en un nombre de rama. */
+/** The characters git does not admit in a branch name. */
 const FORBIDDEN_BRANCH_CHARS = /[\s~^:?*[\]\\]/;
 
 /**
- * Las variables de git que apuntan a otro repositorio.
+ * The git variables that point at another repository.
  *
- * Si el proceso que llama ya estaba dentro de un `GIT_DIR`, el clon
- * escribiría dentro de ese repositorio en lugar del directorio
- * gestionado. Por eso se quitan.
+ * If the calling process was already inside a `GIT_DIR`, the clone
+ * would write inside that repository instead of the managed
+ * directory. That is why they are removed.
  */
 const AMBIENT_GIT_VARS: ReadonlyArray<string> = [
   "GIT_DIR",
@@ -144,17 +144,17 @@ const AMBIENT_GIT_VARS: ReadonlyArray<string> = [
 ];
 
 /**
- * El archivo de configuración global que git va a leer.
+ * The global configuration file git is going to read.
  *
- * No existe, y no se crea nunca: es la forma portable de decir «sin
- * configuración global». En POSIX bastaría `/dev/null`, pero en
- * Windows ese nombre no existe. El identificador del proceso entra
- * en el nombre para que dos procesos distintos no compartan el
- * camino.
+ * It does not exist, and it is never created: it is the portable way
+ * of saying "no global configuration". In POSIX `/dev/null` would
+ * do, but that name does not exist on Windows. The process id goes
+ * into the name so that two different processes do not share the
+ * path.
  */
 const ISOLATED_GIT_CONFIG = join(tmpdir(), `tanit-git-isolated-config-${process.pid}`);
 
-/** Las marcas con las que git dice que no dejó entrar. */
+/** The markers with which git says that it was not let in. */
 const ACCESS_DENIED_MARKERS: ReadonlyArray<string> = [
   "authentication failed",
   "could not read username",
@@ -168,7 +168,7 @@ const ACCESS_DENIED_MARKERS: ReadonlyArray<string> = [
   "401 unauthorized",
 ];
 
-/** Las marcas con las que git dice que ese repositorio no está. */
+/** The markers with which git says that that repository is not there. */
 const REPOSITORY_NOT_FOUND_MARKERS: ReadonlyArray<string> = [
   "does not appear to be a git repository",
   "could not read from remote repository",
@@ -179,7 +179,7 @@ const REPOSITORY_NOT_FOUND_MARKERS: ReadonlyArray<string> = [
   "error: 404",
 ];
 
-/** Las marcas con las que git dice que no llegó al remoto. */
+/** The markers with which git says that it did not reach the remote. */
 const NETWORK_MARKERS: ReadonlyArray<string> = [
   "could not resolve host",
   "temporary failure in name resolution",
@@ -200,17 +200,17 @@ const NETWORK_MARKERS: ReadonlyArray<string> = [
   "tls",
 ];
 
-/** El remoto ya preparado, con todo lo que hace falta para usarlo. */
+/** The remote, already prepared, with everything needed to use it. */
 interface ITarget {
-  /** La URL, sin ninguna credencial dentro. */
+  /** The URL, with no credential inside. */
   readonly url: string;
-  /** El transporte que corresponde a la URL. */
+  /** The transport that matches the URL. */
   readonly transport: GitRemoteTransport;
-  /** La rama validada, cuando se indicó alguna. */
+  /** The validated branch, when one was given. */
   readonly branch?: string;
 }
 
-/** Lo que se necesita para hablar con el remoto. */
+/** What is needed to talk to the remote. */
 interface IRemoteContext {
   readonly target: ITarget;
   readonly runner: IGitCommandRunner;
@@ -220,15 +220,15 @@ interface IRemoteContext {
   readonly signal?: IGitAbortSignal;
 }
 
-/** Las referencias que anuncia el remoto. */
+/** The references the remote announces. */
 interface IRemoteRefs {
-  /** La rama por defecto que anuncia el remoto, si la anuncia. */
+  /** The default branch the remote announces, if it announces one. */
   readonly defaultBranch: string;
-  /** Las ramas publicadas, con su SHA. */
+  /** The published branches, with their SHA. */
   readonly branches: ReadonlyMap<string, string>;
 }
 
-/** Lo que se ha encontrado al mirar el árbol preparado. */
+/** What was found when the prepared tree was inspected. */
 interface ITreeInspection {
   readonly bytes: number;
   readonly files: number;
@@ -241,11 +241,11 @@ interface ITreeInspection {
  * ------------------------------------------------------------------ */
 
 /**
- * Quita la contraseña de una URL.
+ * Removes the password from a URL.
  *
- * Una URL con contraseña dentro no se acepta, pero un error la
- * menciona y ese error acaba en un log. La contraseña se va de ahí
- * también.
+ * A URL with a password inside is not accepted, but an error mentions
+ * it and that error ends up in a log. The password is removed from
+ * there too.
  */
 function sanitizeGitRemoteUrl(raw: string): string {
   const schemeEnd = raw.indexOf("://");
@@ -264,10 +264,10 @@ function sanitizeGitRemoteUrl(raw: string): string {
 }
 
 /**
- * Quita las credenciales que git pueda haber impreso.
+ * Removes the credentials git may have printed.
  *
- * `git` repite la URL en su error, y esa URL puede llevar un
- * `usuario:contraseña@`. En el log eso no puede estar.
+ * `git` repeats the URL in its error, and that URL may carry a
+ * `user:password@`. That cannot be in the log.
  */
 function redactUserInfo(text: string): string {
   return text.replace(/([^/\s]+)@(\S+)/g, (match, user: string, host: string) =>
@@ -275,7 +275,7 @@ function redactUserInfo(text: string): string {
   );
 }
 
-/** Comprueba que la URL sea un remoto de Git usable. */
+/** Checks that the URL is a usable Git remote. */
 function validateRemoteUrl(
   raw: string,
 ): { ok: true; url: string; transport: GitRemoteTransport } | { ok: false; reason: string } {
@@ -324,11 +324,11 @@ function validateRemoteUrl(
 }
 
 /**
- * Comprueba que el nombre de la rama sea un nombre de rama.
+ * Checks that the branch name is a branch name.
  *
- * El nombre va a parar a la línea de órdenes de git, así que tiene que
- * ser un nombre y no una opción: un `--upload-pack=...` colado de
- * sombra sería ejecución de código.
+ * The name ends up on the git command line, so it has to be a name
+ * and not an option: a smuggled `--upload-pack=...` would be code
+ * execution.
  */
 function validateBranchName(raw: string): { ok: true; branch: string } | { ok: false; reason: string } {
   let name = raw.trim();
@@ -368,7 +368,7 @@ function validateBranchName(raw: string): { ok: true; branch: string } | { ok: f
  * Los errores
  * ------------------------------------------------------------------ */
 
-/** La razón y el consejo de cada código de error. */
+/** The reason and the advice of each error code. */
 function describeError(
   code: GitRemoteErrorCode,
   context: { readonly url: string; readonly branch?: string; readonly detail?: string },
@@ -445,7 +445,7 @@ function describeError(
   }
 }
 
-/** Monta el error de un código, con la URL y la rama que los tessieron. */
+/** Builds the error of a code, with the URL and the branch that caused it. */
 function buildError(
   code: GitRemoteErrorCode,
   context: { readonly url: string; readonly branch?: string; readonly detail?: string },
@@ -461,14 +461,14 @@ function buildError(
 }
 
 /**
- * Dice en qué fallo de git se está.
+ * Says which git failure it is.
  *
- * Es la única manera de que un caller distinga **por qué** el remoto
- * falló sin tener que repetir el análisis del mensaje de git, que
- * cambia entre versiones y entre proveedores.
+ * It is the only way for a caller to tell **why** the remote failed
+ * without repeating the analysis of git's message, which changes
+ * between versions and between providers.
  *
- * @param stderr Lo que git escribió en su error.
- * @param context Lo que se sabe del intento.
+ * @param stderr What git wrote in its error.
+ * @param context What is known about the attempt.
  */
 export function classifyGitFailure(
   stderr: string,
@@ -499,12 +499,11 @@ export function classifyGitFailure(
  * ------------------------------------------------------------------ */
 
 /**
- * Ejecuta una orden de git.
+ * Runs a git command.
  *
- * Sin shell: los argumentos van en un array, así que una URL con un
- * `;` no puede convertirse en otra orden. El proceso se mata cuando
- * se acaba el tiempo, cuando el llamante cancela, o cuando el
- * control del tamaño dice que pare.
+ * No shell: the arguments go in an array, so a URL with a `;` cannot
+ * become another command. The process is killed when the time is up,
+ * when the caller cancels, or when the size control says to stop.
  */
 function runGitCommand(
   binary: string,
@@ -627,9 +626,9 @@ function runGitCommand(
 }
 
 /**
- * El ejecutor de órdenes de git que se usa por defecto.
+ * The git command runner used by default.
  *
- * El binario lo dice el llamante: el de por defecto es el `git` del
+ * The binary is up to the caller: the default one is the `git` of the
  * `PATH`.
  */
 function createStandardRunner(binary: string): IGitCommandRunner {
@@ -645,13 +644,14 @@ function createStandardRunner(binary: string): IGitCommandRunner {
  * ------------------------------------------------------------------ */
 
 /**
- * El entorno con el que corre git.
+ * The environment git runs with.
  *
- * Se copia el del proceso y se quitan las variables que apuntan a
- * otro repositorio. La configuración del sistema y la global del
- * usuario se ignoran: de ahí vienen los filtros LFS —que ejecutan un
- * binario al materializar los ficheros— y las reescrituras de URL,
- * que moverían la descarga a otro sitio sin que nadie lo pidiera.
+ * The one of the process is copied and the variables that point at
+ * another repository are removed. The system configuration and the
+ * user's global one are ignored: that is where the LFS filters come
+ * from —which run a binary when materialising the files— and the URL
+ * rewrites, which would move the download somewhere else without
+ * anybody asking.
  */
 function buildGitEnv(options: {
   readonly credential?: IGitCredential;
@@ -689,7 +689,7 @@ function buildGitEnv(options: {
  * Lo que responde el remoto
  * ------------------------------------------------------------------ */
 
-/** Lee las referencias que anuncia el remoto. */
+/** Reads the references the remote announces. */
 function parseLsRemote(output: string): IRemoteRefs {
   const branches = new Map<string, string>();
   let defaultBranch = "";
@@ -720,12 +720,14 @@ function parseLsRemote(output: string): IRemoteRefs {
  * ------------------------------------------------------------------ */
 
 /**
- * Mira el árbol preparado: cuánto ocupa y si es seguro de leer.
+ * Looks at the prepared tree: how much it takes and whether it is
+ * safe to read.
  *
- * Un repositorio puede traer un enlace simbólico que apunte fuera —
- * a `/etc`, o a la carpeta de secretos de quien lo clonó. El enlace
- * no se sigue: se comprueba dónde apunta. Si apunta fuera, el árbol
- * no se lee, porque leer un árbol de otro no es leer un repositorio.
+ * A repository may bring a symbolic link that points outside — to
+ * `/etc`, or to the secrets folder of whoever cloned it. The link is
+ * not followed: where it points is checked. If it points outside, the
+ * tree is not read, because reading somebody else's tree is not
+ * reading a repository.
  */
 async function inspectTree(root: string): Promise<ITreeInspection> {
   let bytes = 0;
@@ -783,11 +785,11 @@ async function inspectTree(root: string): Promise<ITreeInspection> {
 }
 
 /**
- * Cuánto ha bajándose el clon, a ojo.
+ * How much the clone has downloaded, roughly.
  *
- * Los objetos que llegan van a un pack, así que el tamaño de ese
- * fichero es una cota inferior de lo descargado. Es una lectura, no
- * un recorrido: sirve para parar el clon **mientras** descarga.
+ * The objects that arrive go into a pack, so the size of that file is
+ * a lower bound of what was downloaded. It is a reading, not a walk:
+ * it serves to stop the clone **while** it downloads.
  */
 async function measurePackBytes(dir: string): Promise<number> {
   const packDir = join(dir, ".git", "objects", "pack");
@@ -812,12 +814,12 @@ async function measurePackBytes(dir: string): Promise<number> {
 }
 
 /**
- * El directorio que hay que leer: la raíz del árbol, o el
- * subdirectorio del monorepo.
+ * The directory that has to be read: the root of the tree, or the
+ * subdirectory of the monorepo.
  *
- * El subdirectorio se valida dos veces: por la forma —relativo, sin
- * `..`— y por el sitio —que quede dentro del árbol, con los enlaces
- * ya resueltos—.
+ * The subdirectory is validated twice: by its shape —relative, without
+ * `..`— and by its place —that it stays inside the tree, with the
+ * links already resolved—.
  */
 async function resolveReadPath(
   root: string,
@@ -841,7 +843,7 @@ async function resolveReadPath(
  * La API
  * ------------------------------------------------------------------ */
 
-/** Valida la URL, la rama y el transporte que se han pedido. */
+/** Validates the URL, the branch and the transport that were asked for. */
 function validateTarget(
   options: IGitRemoteOptions,
 ): { ok: true; target: ITarget } | { ok: false; error: IGitRemoteError } {
@@ -888,7 +890,7 @@ function validateTarget(
   };
 }
 
-/** El primer error que devuelve una orden de git, sin credenciales. */
+/** The first error a git command returns, without credentials. */
 function failureOf(
   outcome: IGitCommandResult,
   context: { readonly url: string; readonly branch?: string },
@@ -915,7 +917,7 @@ function failureOf(
   }
 }
 
-/** Reúne todo lo que hace falta para hablar con el remoto. */
+/** Gathers everything needed to talk to the remote. */
 async function buildRemoteContext(
   options: IGitRemoteOptions,
 ): Promise<{ ok: true; context: IRemoteContext } | { ok: false; error: IGitRemoteError }> {
@@ -951,7 +953,7 @@ async function buildRemoteContext(
   };
 }
 
-/** Resuelve la rama y su SHA contra el remoto. */
+/** Resolves the branch and its SHA against the remote. */
 async function resolveRevision(
   context: IRemoteContext,
 ): Promise<GitRemoteRevisionResult> {
@@ -1008,7 +1010,7 @@ async function resolveRevision(
   return { ok: true, revision };
 }
 
-/** La primera línea con contenido de un error de git. */
+/** The first line with content of a git error. */
 function firstLine(text: string): string {
   for (const line of text.split("\n")) {
     const trimmed = line.trim();
@@ -1019,13 +1021,15 @@ function firstLine(text: string): string {
 }
 
 /**
- * Resuelve una URL de Git y una rama, y dice qué commit se va a leer.
+ * Resolves a Git URL and a branch, and says which commit is going to
+ * be read.
  *
- * La rama se busca en `refs/heads` con su nombre literal. Si no se
- * indica ninguna, se usa la rama por defecto que anuncia el remoto —
- * la que git responde como destino de `HEAD`.
+ * The branch is looked up in `refs/heads` with its literal name. When
+ * none is given, the default branch the remote announces is used —
+ * the one git answers as the target of `HEAD`.
  *
- * @param options La URL, la rama y lo que haga falta para llegar al remoto.
+ * @param options The URL, the branch and whatever is needed to reach
+ * the remote.
  */
 export async function resolveGitRemoteRevision(
   options: IGitRemoteOptions,
@@ -1044,17 +1048,18 @@ export async function resolveGitRemoteRevision(
 }
 
 /**
- * Prepara el árbol de un repositorio remoto en un directorio
- * gestionado.
+ * Prepares the tree of a remote repository in a managed directory.
  *
- * El directorio vive bajo el `workspaceRoot` que da el llamante, y se
- * borra cuando la preparación falla o cuando se llama a `cleanup()`.
+ * The directory lives under the `workspaceRoot` the caller gives, and
+ * it is removed when the preparation fails or when `cleanup()` is
+ * called.
  *
- * El clon es del árbol entero de **una** rama, con una profundidad de
- * 1: recorta la historia, no los ficheros. No se ejecutan hooks, ni
- * submódulos, ni filtros del repositorio.
+ * The clone is of the whole tree of **one** branch, with a depth of
+ * 1: it trims the history, not the files. No hooks, no submodules and
+ * no repository filters are executed.
  *
- * @param options La URL, la rama, el directorio gestionado y los límites.
+ * @param options The URL, the branch, the managed directory and the
+ * limits.
  */
 export async function prepareGitRemoteTree(
   options: IGitRemotePrepareOptions,

@@ -2,370 +2,364 @@
 
 ## Branch protection
 
-El gate [scripts/gates/branch-protection.script.ts](../scripts/gates/branch-protection.script.ts) comprueba la política real de GitHub para **las dos ramas que la política declara** — la de integración y la de release — y para cualquier rama `release/*` que exista en el repositorio. Los nombres no están escritos en el script: salen de `development.branches` en [delendai.config.json](../delendai.config.json), y si el bloque falta el gate **se niega a arrancar** en vez de proteger unos nombres inventados — un gate que se supone a su propia expectativa pasa lo que encuentra.
+The gate [scripts/gates/branch-protection.script.ts](../scripts/gates/branch-protection.script.ts) checks the real GitHub policy for **the two branches the policy declares** — the integration one and the release one — and for any `release/*` branch that exists in the repository. The names are not written in the script: they come from `development.branches` in [delendai.config.json](../delendai.config.json), and if the block is missing the gate **refuses to start** instead of protecting some invented names — a gate that assumes its own expectation passes whatever it finds.
 
-La validación exige dos cosas:
+The validation demands two things:
 
 1. `protected=true`
-2. `required_status_checks.contexts` contiene los checks que la política declara en `development.integration.requiredChecks` — hoy, uno: `ci-summary`
+2. `required_status_checks.contexts` contains the checks the policy declares in `development.integration.requiredChecks` — today, one: `ci-summary`
 
-Además, cada rama se compara con **el número de aprobaciones que le toca por su papel**:
+Besides that, each branch is compared with **the number of approvals its role calls for**:
 
-| Rama | Aprobaciones | De dónde sale |
+| Branch | Approvals | Where it comes from |
 | --- | --- | --- |
-| Integración (`develop`) | `development.integration.requiredApprovals` | integra de forma autónoma |
-| Release (`main`) | `development.integration.releaseRequiredApprovals` | es donde se corta una versión: la puerta se cierra hasta que alguien ha mirado |
+| Integration (`develop`) | `development.integration.requiredApprovals` | it integrates on its own |
+| Release (`main`) | `development.integration.releaseRequiredApprovals` | it is where a version is cut: the gate stays closed until somebody has looked |
 
-Una rama de release protegida con **menos** aprobaciones de las que la política declara es una rama por la que una versión puede salir sin que nadie la haya mirado; el gate falla y dice las dos cifras —las que pide la rama y las que declara la política—. La comparación es por rama, no por repositorio: `develop` y `main` son el mismo repositorio con dos trabajos distintos, y no tienen la misma puerta. Las ramas `release/*` siguen el conteo de integración: no son la rama de corte, son otra puerta.
+A release branch protected with **fewer** approvals than the policy declares is a branch through which a version can ship without anybody having looked at it; the gate fails and states both numbers — the ones the branch asks for and the ones the policy declares. The comparison is per branch, not per repository: `develop` and `main` are the same repository with two different jobs, and they do not have the same gate. The `release/*` branches follow the integration count: they are not the cut branch, they are another gate.
 
-> Esto no es hipotético: `main` estuvo rojo porque exigía historia lineal mientras la política declara `mergeMethod: "merge"`. Un squash aplana la historia y deja fuera del árbol los commits que `lint:proposals` audita, así que `shippedIn` dejan de ser ancestros de `HEAD` y el gate falla con 166 referencias inalcanzables. El gate compara ahora, en cada rama, la historia lineal, el force-push y el borrado con lo que la política declara, y el método de merge con lo que declara **el repositorio** —que es donde vive ese interruptor—. Cuando divergen, el mensaje dice **qué** diverge y **qué hacer**: proteger la rama —o el repositorio, que es donde vive el método de merge— con la política, o cambiar la política.
+> This is not hypothetical: `main` was red because it demanded linear history while the policy declares `mergeMethod: "merge"`. A squash flattens the history and leaves out of the tree the commits that `lint:proposals` audits, so `shippedIn` stop being ancestors of `HEAD` and the gate fails with 166 unreachable references. The gate now compares, on each branch, the linear history, the force-push and the deletion against what the policy declares, and the merge method against what **the repository** declares — which is where that switch lives. When they diverge, the message says **what** diverges and **what to do**: protect the branch — or the repository, which is where the merge method lives — with the policy, or change the policy.
 
-El job `ci-summary` usa [scripts/gates/ci-summary.script.ts](../scripts/gates/ci-summary.script.ts)
-y devuelve `exit 1` cuando cualquier job requerido termina en `failure`, `cancelled` o `skipped`.
-También existe el workflow [ci-summary.yml](../.github/workflows/ci-summary.yml), que conserva un
-check visible para la conclusión final del workflow `validate`.
+The `ci-summary` job uses [scripts/gates/ci-summary.script.ts](../scripts/gates/ci-summary.script.ts)
+and returns `exit 1` when any required job ends in `failure`, `cancelled` or `skipped`.
+There is also the workflow [ci-summary.yml](../.github/workflows/ci-summary.yml), which keeps a
+visible check for the final conclusion of the `validate` workflow.
 
-### Cuándo se ejecuta
+### When it runs
 
-El job `branch-protection` del workflow [validate.yml](../.github/workflows/validate.yml) ya no está atado a `develop`: corre en cualquier push a una rama. Vigilar una sola rama dejaba las otras sin vigilancia: una rama de release mal protegida se enteraba el día de la promoción, cuando ya era tarde para corregirla sin historial roto.
+The `branch-protection` job of the [validate.yml](../.github/workflows/validate.yml) workflow is no longer tied to `develop`: it runs on any push to a branch. Watching a single branch left the others unwatched: a badly protected release branch found out on promotion day, when it was already too late to fix it without broken history.
 
-El workflow se dispara en `main` y en `develop`, así que el gate llega a ejecutarse sobre la rama donde se corta una versión. Los dos hechos van juntos y los dos tienen su test: si la lista de ramas que el gate decide mirar dejara fuera la de release, el gate dejaría de mirarla; y si el `if` del job volviera a mirar sólo `develop`, el gate no llegaría a ejecutarse sobre `main`. En los dos casos la CI seguiría en verde mientras la rama de release queda sin vigilar.
+The workflow is triggered on `main` and on `develop`, so the gate does run on the branch where a version is cut. The two facts go together and both have their test: if the list of branches the gate decides to look at left out the release one, the gate would stop looking at it; and if the job's `if` went back to looking only at `develop`, the gate would not reach `main`. In both cases the CI would stay green while the release branch stayed unwatched.
 
-## El ciclo de las ramas: develop → main → develop
+## The branch cycle: develop → main → develop
 
-Hay dos ramas con dos trabajos distintos. `develop` es donde se trabaja;
-`main` es donde se corta una versión. Y el trabajo va **en las dos
-direcciones**:
+There are two branches with two different jobs. `develop` is where the work
+happens; `main` is where a version is cut. And the work goes **in both
+directions**:
 
 ```
-develop ──promoción──▶ main ──rehidratación──▶ develop
+develop ──promotion──▶ main ──rehydration──▶ develop
 ```
 
-La **promoción** es un PR de `develop` a `main`, y es una decisión que se
-revisa: `main` pide una aprobación, y por eso el bot de auto-aprobación la
-da cuando el PR lo firma el dueño y la validación está verde.
+The **promotion** is a PR from `develop` to `main`, and it is a decision that
+gets reviewed: `main` asks for one approval, and that is why the
+auto-approval bot gives it when the PR is signed by the owner and the
+validation is green.
 
-La **rehidratación** es lo que faltaba. Sin ella, `main` se queda con
-commits que `develop` no tiene, y la promoción siguiente choca:
-`requireLatestIntegration` —el `strict` de los checks requeridos— exige
-que la rama que se promueve **contenga** a la que se promueve hacia. El
-síntoma era un PR de promoción en `dirty` sin explicación, y un `main`
-en rojo porque el squash de la promoción anterior había dejado fuera del
-árbol los commits que `lint:proposals` audita.
+The **rehydration** was the missing piece. Without it, `main` keeps commits
+that `develop` does not have, and the next promotion collides:
+`requireLatestIntegration` — the `strict` of the required checks — demands
+that the branch being promoted **contains** the branch it is promoted
+towards. The symptom was a promotion PR in `dirty` with no explanation, and
+a red `main` because the squash of the previous promotion had left out of
+the tree the commits that `lint:proposals` audits.
 
-El workflow [rehydrate-develop.yml](../.github/workflows/rehydrate-develop.yml)
-cierra el ciclo solo: se dispara en cada `push` a `main`, y si `develop` no
-contiene a `main`, prepara una rama, le fusiona `main` con un merge commit,
-abre un PR contra `develop` y activa el auto-merge.
+The [rehydrate-develop.yml](../.github/workflows/rehydrate-develop.yml)
+workflow closes the cycle on its own: it triggers on every `push` to
+`main`, and if `develop` does not contain `main`, it prepares a branch,
+merges `main` into it with a merge commit, opens a PR against `develop` and
+turns on the auto-merge.
 
-Tres decisiones que no son obvias:
+Three decisions that are not obvious:
 
-- **Es un PR, no un push.** `develop` es una rama protegida: un push
-  directo lo rechaza con *"Changes must be made through a pull
-  request"*. Y el auto-merge no necesita aprobación aquí, porque
-  `develop` pide **cero** aprobaciones: le basta con que `ci-summary`
-  esté en verde.
+- **It is a PR, not a push.** `develop` is a protected branch: a direct
+  push is rejected with *"Changes must be made through a pull
+  request"*. And the auto-merge does not need approval here, because
+  `develop` asks for **zero** approvals: all it needs is for `ci-summary`
+  to be green.
 
-- **El árbol no cambia.** `main` no tiene nada que `develop` no tenga ya:
-  su commit es un squash de commits que `develop` conserva en su
-  historia, y tras una promoción con merge commit su árbol es el árbol
-  que `develop` tenía en ese momento. La fusión usa la estrategia
-  `ours`: toma el árbol de `develop` y registra `main` como segundo
-  padre. Lo que se recupera es el **linaje**, que es lo que se estaba
-  perdiendo. Antes de fusionar, el workflow **comprueba** que el árbol
-  de `main` existe en la historia de `develop`; si no existe —alguien
-  reescribió `main` por la fuerza—, el workflow para con el motivo en
-  vez de traer contenido que faltaba sin que nadie lo mire.
+- **The tree does not change.** `main` has nothing that `develop` does not
+  already have: its commit is a squash of commits that `develop` keeps in
+  its history, and after a promotion with a merge commit its tree is the
+  tree `develop` had at that moment. The merge uses the `ours` strategy:
+  it takes the tree of `develop` and records `main` as second parent. What
+  is recovered is the **lineage**, which is what was being lost. Before
+  merging, the workflow **checks** that the tree of `main` exists in the
+  history of `develop`; if it does not exist — somebody rewrote `main` by
+  force — the workflow stops with the reason instead of bringing in
+  content that was missing without anybody looking at it.
 
-- **El workflow termina en verde cuando el ciclo está cerrado**, no
-  cuando el PR existe. Espera a que el PR se integre, borra la rama de
-  un solo uso y vuelve a comprobar el invariante. Un verde que sólo
-  significara "abrí un PR" mentiría sobre lo que el workflow promete.
+- **The workflow ends green when the cycle is closed**, not when the PR
+  exists. It waits for the PR to be integrated, deletes the single-use
+  branch and checks the invariant again. A green that only meant "I
+  opened a PR" would lie about what the workflow promises.
 
-`tests/cli/rehydrate-develop.spec.ts` vigila las tres cosas que pueden
-romperse en silencio: que deje de dispararse, que empuje a donde no
-debe, y que se dé por bueno sin haber rehidratado nada.
-### El YAML de los workflows
+`tests/cli/rehydrate-develop.spec.ts` watches the three things that can
+break silently: that it stops triggering, that it pushes where it must
+not, and that it passes without having rehydrated anything.
+### The workflow YAML
 
-Un workflow con el YAML roto **no falla donde se ve**. GitHub lo
-ejecuta con el **nombre del fichero** en vez del suyo, pierde sus
-filtros de disparador —se pone a correr en cada push de cada rama— y
-muere con un error de sintaxis en un log que nadie mira. El
-`ci-summary` sigue verde: el workflow que debía hacer un trabajo se
-limita a no hacerlo, y nada en el repositorio dice que eso esté
-pasando.
+A workflow with broken YAML **does not fail where you can see it**. GitHub
+runs it with the **file name** instead of its own, loses its trigger
+filters — it starts running on every push of every branch — and dies with
+a syntax error in a log nobody reads. The `ci-summary` stays green: the
+workflow that was supposed to do a job merely does not do it, and nothing
+in the repository says that is happening.
 
-El gate [scripts/gates/lint-workflows.script.ts](../scripts/gates/lint-workflows.script.ts)
-comprueba que **todos** los workflows parsean y que tienen `name`,
-`on` y `jobs`. Sin `name`, GitHub muestra el nombre del fichero y el
-workflow pasa desapercibido; sin `on`, no se dispara por nada; sin
-`jobs`, no hace nada.
+The gate [scripts/gates/lint-workflows.script.ts](../scripts/gates/lint-workflows.script.ts)
+checks that **all** the workflows parse and that they have `name`,
+`on` and `jobs`. Without `name`, GitHub shows the file name and the
+workflow goes unnoticed; without `on`, it never triggers; without
+`jobs`, it does nothing.
 
-Pasó con `rehydrate-develop.yml`: el cuerpo del pull request iba en
-un argumento con comillas y su continuación **no** estaba indentada,
-así que YAML la leía como claves nuevas. El workflow se ejecutó en
-cada push de cada rama y nunca rehidrató nada. El gate que ya
-vigilaba el `ci-summary` no lo veía, porque el `ci-summary` era
-verde: el workflow roto no participaba en él.
+It happened with `rehydrate-develop.yml`: the body of the pull request went
+in an argument with quotes and its continuation was **not** indented,
+so YAML read it as new keys. The workflow ran on every push of every branch
+and never rehydrated anything. The gate that already watched the
+`ci-summary` did not see it, because the `ci-summary` was green: the
+broken workflow did not take part in it.
 
-### Lo que el repo ejecuta tiene que estar declarado
+### What the repo runs has to be declared
 
-`bunx <herramienta>` usa el binario local si lo encuentra; si no, **lo
-baja del registro**. La segunda es la que rompe la reproducibilidad: el
-lockfile deja de decidir qué se ejecuta, y el gate empieza a depender
-del día.
+`bunx <tool>` uses the local binary if it finds one; if not, **it downloads
+it from the registry**. The second one is what breaks reproducibility: the
+lockfile stops deciding what runs, and the gate starts depending on the
+day.
 
-Pasó con `typescript`. El proyecto no lo declaraba —sólo aparecía como
-`peerDependency` de tres paquetes de Angular—, así que `bunx tsc` se
-bajó la **7.0.2**, y el typecheck falló con un `TS2321` en
-`vitest.config.ts` que no era de los tipos: el compilador era otro, no
-el del lockfile. En la CI, donde `bun install --frozen-lockfile` deja
-el enlace hoisted, se usaba la 5.9.3 y todo pasaba. El mismo repo, el
-mismo commit, dos veredictos.
+It happened with `typescript`. The project did not declare it — it only
+appeared as a `peerDependency` of three Angular packages — so `bunx tsc`
+downloaded **7.0.2**, and the typecheck failed with a `TS2321` in
+`vitest.config.ts` that was not about the types: the compiler was another
+one, not the one in the lockfile. In CI, where `bun install
+--frozen-lockfile` leaves the hoisted link, 5.9.3 was used and everything
+passed. The same repo, the same commit, two verdicts.
 
-El gate [scripts/gates/lint-bun-ci.script.ts](../scripts/gates/lint-bun-ci.script.ts)
-exige de toda herramienta que el repo invoque por su nombre:
+The gate [scripts/gates/lint-bun-ci.script.ts](../scripts/gates/lint-bun-ci.script.ts)
+demands of every tool the repo invokes by name:
 
-- **que esté declarada** en `package.json` — si no, `bunx` la baja del
-  registro y el lockfile deja de decidir qué se ejecuta;
-- **que la versión sea la que fija el lockfile** — el `package.json` y
-  el `bun.lock` tienen que pedir lo mismo, o `bun install
-  --frozen-lockfile` falla;
-- y, para el compilador, **que la versión sea exacta**: con un rango
-  (`^5.9.3`), un `bun update` cambia el veredicto del typecheck sin
-  que cambie una línea del repo. Fijado, el veredicto es del código.
+- **that it is declared** in `package.json` — otherwise `bunx` downloads it
+  from the registry and the lockfile stops deciding what runs;
+- **that the version is the one the lockfile pins** — `package.json` and
+  `bun.lock` have to ask for the same thing, or `bun install
+  --frozen-lockfile` fails;
+- and, for the compiler, **that the version is exact**: with a range
+  (`^5.9.3`), a `bun update` changes the verdict of the typecheck without
+  a single line of the repo changing. Pinned, the verdict belongs to the
+  code.
 
-Una herramienta que el gate no conoce se avisa: la decisión "esta
-herramienta la trae el paquete X" queda escrita en `BINARY_TO_PACKAGE`,
-y no adivinada.
+A tool the gate does not know about is reported: the decision "this tool
+comes with package X" is written down in `BINARY_TO_PACKAGE`, and not
+guessed.
 
 ## Ruleset
 
-El workflow manual `integration-delendai` puede crear o actualizar el ruleset
-`develop-required-checks` mediante `gh api`. Requiere el secreto `REPO_ADMIN_TOKEN` con permiso
-de administración del repositorio. Sin ese secreto sólo emite un warning y no cambia GitHub.
+The manual `integration-delendai` workflow can create or update the ruleset
+`develop-required-checks` through `gh api`. It requires the secret `REPO_ADMIN_TOKEN` with
+repository administration permission. Without that secret it only emits a warning and does not change GitHub.
 
-Para promover la protección: ejecuta `integration-delendai` con `workflow_dispatch`, verifica
-`bun run ci:branch-protection` y confirma que las ramas que declara la política exigen el check que la política nombra. En una emergencia
-(rotación de secretos o incidente de infraestructura), un administrador puede usar el bypass
-temporal del ruleset, documentar el motivo y retirarlo inmediatamente después del arreglo.
+To promote the protection: run `integration-delendai` with `workflow_dispatch`, verify
+`bun run ci:branch-protection` and confirm that the branches the policy declares demand the check the policy names. In an emergency
+(secret rotation or infrastructure incident), an administrator can use the ruleset's temporary
+bypass, document the reason and remove it immediately after the fix.
 
-Si falta la protección, si faltan checks o si la rama o la API responden `404`, el gate falla con un mensaje explícito.
+If the protection is missing, if checks are missing, or if the branch or the API answer `404`, the gate fails with an explicit message.
 
 ## Dependabot
 
-[`.github/dependabot.yml`](../.github/dependabot.yml) es la configuración
-de las dependencias que **se actualizan solas**. Tres decisiones que no
-son obvias:
+[`.github/dependabot.yml`](../.github/dependabot.yml) is the configuration
+of the dependencies that **update on their own**. Three decisions that are
+not obvious:
 
-**Vigila las dos ramas.** Cada entrada declara
-`target-branch: [main, develop]`. Sin eso, Dependabot abre sus PR
-contra la rama por defecto —`main`— y `develop` se congela: un bump
-que llega a `main` tarda una release entera en volver. Y no es una
-cuestión de estilo: el grafo de dependencias que alimenta las
-**alertas** se construye desde la rama por defecto, así que una
-vulnerabilidad corregida en `develop` sigue parpadeando en la pestaña
-de seguridad hasta que el arreglo llega a `main`.
+**It watches both branches.** Every entry declares
+`target-branch: [main, develop]`. Without that, Dependabot opens its PRs
+against the default branch — `main` — and `develop` freezes: a bump that
+reaches `main` takes a whole release to come back. And it is not a matter
+of style: the dependency graph that feeds the **alerts** is built from the
+default branch, so a vulnerability fixed in `develop` keeps blinking on the
+security tab until the fix reaches `main`.
 
-**No vigila los ejemplos ni las fixtures, y hay un test que lo
-impide.** Sus `package.json` son de muestra: 50+ proyectos que nadie
-instala. El grafo de dependencias **no admite exclusiones** —los
-escanea todos—, así que lo único que se puede hacer es que esos
-manifiestos **declaren la versión que un proyecto real declararía
-hoy**. `tests/cli/dependabot.spec.ts` lo sostiene con su tabla de
-pisos: si un manifiesto de muestra vuelve a una versión con alertas
-abiertas, el test **falla en el commit**, en vez de esperar a que
-GitHub reconstruya el grafo días después y en otra rama. Un PR de
-Dependabot sobre un ejemplo no llega nunca antes.
+**It does not watch the examples nor the fixtures, and there is a test
+that prevents it.** Their `package.json` files are samples: 50+ projects
+that nobody installs. The dependency graph **does not allow exclusions** —
+it scans them all — so the only thing that can be done is for those
+manifests to **declare the version a real project would declare today**.
+`tests/cli/dependabot.spec.ts` holds it with its floor table: if a sample
+manifest goes back to a version with open alerts, the test **fails on the
+commit**, instead of waiting for GitHub to rebuild the graph days later and
+on another branch. A Dependabot PR over an example never arrives first.
 
-**Consecuencia:** arreglar una vulnerabilidad en `develop` **no** cierra
-la alerta; la cierra el arreglo en `main`. Por eso promover `develop`
-a `main` es también una operación de seguridad.
+**Consequence:** fixing a vulnerability in `develop` does **not** close the
+alert; the fix on `main` does. That is why promoting `develop` to `main` is
+also a security operation.
 
-## Las releases
+## The releases
 
-`develop` es donde se trabaja. `main` es donde **sale una versión**:
-cada PR de `develop` a `main` corta una versión. Por eso el tag se
-pone sobre `main`, y por eso los workflows de release sólo se
-disparan desde ahí.
+`develop` is where the work happens. `main` is where **a version ships**:
+every PR from `develop` to `main` cuts a version. That is why the tag goes
+on `main`, and that is why the release workflows only trigger from there.
 
-| Workflow | Cuándo | Qué hace |
+| Workflow | When | What it does |
 |---|---|---|
-| `release-cut` | Al empujar un tag `v*.*.*` | Crea la release de GitHub. Comprueba que el tag diga lo mismo que la versión del repo, saca las notas del CHANGELOG y marca la release como prerelease si el canal lo dice. |
-| `release-binaries` | Al empujar el mismo tag | Compila el ejecutable autocontenido por plataforma y lo adjunta. |
-| `release-desktop` | Al empujar el mismo tag | Compila los instaladores nativos por plataforma. Con `release.sign=false` —lo de hoy— los construye pero no publica nada. |
+| `release-cut` | On pushing a `v*.*.*` tag | Creates the GitHub release. It checks that the tag says the same as the repo version, pulls the notes out of the CHANGELOG and marks the release as prerelease if the channel says so. |
+| `release-binaries` | On pushing the same tag | Builds the self-contained executable per platform and attaches it. |
+| `release-desktop` | On pushing the same tag | Builds the native installers per platform. With `release.sign=false` — the case today — it builds them but publishes nothing. |
 
-**Los tres escuchan el tag, no el evento `release`.** No es un
-detalle: `release-cut` crea la release con `GITHUB_TOKEN`, y **los
-eventos que dispara el propio `GITHUB_TOKEN` no crean ejecuciones
-nuevas**. Con los workflows escuchando a `release: [published,
-prereleased]`, la release se creaba bien —con sus notas y su marca de
-prerelease— y **nadie adjuntaba los binarios**: la release salía
-vacía, sin que ningún check fallara ni una línea del log lo dijera.
-El tag sí lo empuja una persona, y eso GitHub lo dispara siempre.
+**All three listen to the tag, not to the `release` event.** It is not a
+detail: `release-cut` creates the release with `GITHUB_TOKEN`, and **the
+events fired by `GITHUB_TOKEN` itself do not create new runs**. With the
+workflows listening to `release: [published, prereleased]`, the release was
+created fine — with its notes and its prerelease mark — and **nobody
+attached the binaries**: the release came out empty, with no check failing
+and not one line of the log saying so. The tag is pushed by a person, and
+GitHub always fires that.
 
-`tests/release/release-workflows.spec.ts` vigila la regla.
+`tests/release/release-workflows.spec.ts` watches the rule.
 
-**El canal lo decide el prefijo de la versión**, no el workflow.
-`lint:release-channel` es la fuente: `release-cut` **pregunta** con
-`--print-channel` en vez de decidir por su cuenta. Si el workflow
-decidiera él, un día se desincronizaría del gate y una release
-estable acabaría marcando un alfa.
+**The channel is decided by the version prefix**, not by the workflow.
+`lint:release-channel` is the source: `release-cut` **asks** with
+`--print-channel` instead of deciding on its own. If the workflow decided
+by itself, one day it would get out of sync with the gate and a stable
+release would end up marked as an alpha.
 
-**Las notas salen del CHANGELOG.** La sección de la versión **es** las
-notas de la release; `scripts/release/release-notes.mjs` la extraa y
-`release-cut` **para** si no la encuentra. Una release sin notas es
-una release que dice "no hay nada".
+**The notes come from the CHANGELOG.** The section of the version **is** the
+release notes; `scripts/release/release-notes.mjs` extracts it and
+`release-cut` **stops** if it does not find it. A release without notes is
+a release that says "there is nothing".
 
-**Los tres arrancan a la vez.** La release la crea `release-cut`, así
-que los otros dos **esperan a que exista** antes de tocarla. Sin la
-espera, adjuntar es un error de forma ("release not found") y no de
-contenido.
+**All three start at the same time.** The release is created by
+`release-cut`, so the other two **wait for it to exist** before touching
+it. Without the wait, attaching is an error of form ("release not found")
+and not of content.
 
-**No hay publicación en npm.** La distribución es la release de GitHub:
-el ejecutable autocontenido, que no necesita Bun ni Node en la máquina
-destino. Publicar en npm es irreversible, y no había ninguna decisión
-detrás de hacerlo.
+**There is no npm publishing.** The distribution is the GitHub release: the
+self-contained executable, which needs neither Bun nor Node on the target
+machine. Publishing to npm is irreversible, and there was no decision
+behind doing it.
 
-## La auto-aprobación
+## The auto-approval
 
-`main` exige **una aprobación** y `enforce_admins` está activo: ni el
-autor del PR ni un administrador pueden saltársela. Eso está bien
-puesto —es la puerta que separa una release de un descuido—, pero en un
-proyecto de una sola persona se convierte en un formality: hay que
-pulsar un botón para aprobarse a uno mismo. Y GitHub **no** permite
-aprobar el propio PR (`Can not approve your own pull request`): es regla
-de la plataforma, no configuración.
+`main` demands **one approval** and `enforce_admins` is on: neither the
+author of the PR nor an administrator can skip it. That is well put — it
+is the gate that separates a release from an oversight — but in a
+one-person project it becomes a formality: you have to press a button to
+approve yourself. And GitHub **does not** allow approving your own PR
+(`Can not approve your own pull request`): that is a platform rule, not
+configuration.
 
-El workflow [auto-approve.yml](../.github/workflows/auto-approve.yml) lo
-resuelve con **otra identidad**: `github-actions[bot]`, que no es el
-autor del PR. La aprobación **no** es ciega; sólo ocurre cuando:
+The [auto-approve.yml](../.github/workflows/auto-approve.yml) workflow
+solves it with **another identity**: `github-actions[bot]`, which is not the
+author of the PR. The approval **is not** blind; it only happens when:
 
-1. el autor es el dueño del repositorio (`github.repository_owner`,
-   por defecto `CartagoGit`), y
-2. el check `ci-summary` —el que resume todos los jobs de validación—
-   ha terminado en `success`.
+1. the author is the owner of the repository (`github.repository_owner`,
+   `CartagoGit` by default), and
+2. the `ci-summary` check — the one that summarizes all the validation
+   jobs — has ended in `success`.
 
-Un PR de otra persona sigue necesitando una aprobación humana de
-verdad. El workflow también activa el auto-merge con **merge commit**,
-en las dos ramas.
+A PR from somebody else still needs a real human approval. The workflow
+also turns on the auto-merge with a **merge commit**, on both branches.
 
-> **Por qué merge y nunca squash.** La política declarada en
-> `delendai.config.json` es `mergeMethod: "merge"`. No es un detalle
-> de estilo: el gate `lint:proposals` exige que cada `shippedIn` de una
-> propuesta cerrada sea **ancestro de HEAD** — es la auditoría de que
-> la evidencia del cierre está en la historia. Un squash aplana la
-> historia y esos commits dejan de ser ancestros: el gate falla con
-> 166 `shippedIn` inalcanzables y la rama queda en rojo. Por eso la
-> primera promoción —que se hizo con squash— dejó `main` en rojo, y
-> el alfa se cortó desde una rama que ya no estaba verde.
+> **Why merge and never squash.** The policy declared in
+> `delendai.config.json` is `mergeMethod: "merge"`. It is not a matter of
+> style: the `lint:proposals` gate demands that every `shippedIn` of a
+> closed proposal be an **ancestor of HEAD** — it is the audit that the
+> closing evidence is in the history. A squash flattens the history and
+> those commits stop being ancestors: the gate fails with 166 unreachable
+> `shippedIn` and the branch goes red. That is why the first promotion —
+> which was done with squash — left `main` red, and the alpha was cut
+> from a branch that was no longer green.
 >
-> El auto-merge se activa por **GraphQL**
-> (`enablePullRequestAutoMerge`, con `mergeMethod: MERGE` y la
-> guardia `expectedHeadOid`) y no por
-> `github.rest.pulls.enableAutoMerge`: ese método **no existe** en la
-> versión de Octokit que trae `github-script@v9`, y la llamada moría
-> con "enableAutoMerge is not a function". El PR quedaba aprobado y
-> sin auto-merge, esperando a un humano que no hacía falta.
+> The auto-merge is turned on through **GraphQL**
+> (`enablePullRequestAutoMerge`, with `mergeMethod: MERGE` and the
+> `expectedHeadOid` guard) and not through
+> `github.rest.pulls.enableAutoMerge`: that method **does not exist** in
+> the Octokit version that `github-script@v9` brings, and the call died
+> with "enableAutoMerge is not a function". The PR was left approved and
+> without auto-merge, waiting for a human who was not needed.
 
-> El dueño se lee de `github.repository_owner` y no de `env`, porque el
-> contexto `env` **no** existe en `jobs.<job_id>.if`: ahí sólo hay
-> `github`, `needs`, `vars` e `inputs`. Con `env` la comparación nunca
-> casaba y el workflow no hacía nada, en silencio. Antes se leía de
-> `vars.OWNER`, y el repositorio **no declara ninguna variable**: la
-> referencia no tenía a qué agarrarse.
+> The owner is read from `github.repository_owner` and not from `env`,
+> because the `env` context **does not exist** in `jobs.<job_id>.if`:
+> there is only `github`, `needs`, `vars` and `inputs` there. With `env`
+> the comparison never matched and the workflow did nothing, silently.
+> It used to be read from `vars.OWNER`, and the repository **declares no
+> variable at all**: the reference had nothing to hold on to.
 
-### La política de eventos: por qué el bot no arrancaba
+### The event policy: why the bot did not start
 
-GitHub **bloquea `pull_request_target` en los repositorios públicos por
-defecto**. Un workflow que lo use **no arranca nunca**: no falla, no
-pone ningún check en rojo, no aparece en la lista de checks. La
-anotación del run lo dice literal —*"GitHub restricts
+GitHub **blocks `pull_request_target` in public repositories by
+default**. A workflow that uses it **never starts**: it does not fail, it
+does not put any check in red, it does not show up in the checks list. The
+run annotation says it literally — *"GitHub restricts
 `pull_request_target` on public repositories by default. To allow the
-event trigger, configure an Actions policy"*— y el efecto se ve desde
-fuera: el PR se queda esperando una aprobación que no llega, con
-`ci-summary` en verde.
+event trigger, configure an Actions policy"* — and the effect is visible
+from the outside: the PR stays waiting for an approval that never comes,
+with `ci-summary` green.
 
-Medido el 2026-12-07: de los 100 runs de `auto-approve` que GitHub
-tiene registrados, 43 terminan en `startup_failure`, y el primero es
-del 2026-12-04 —tres días después de que la política por defecto
-pasara de `evaluate` a `active`. El workflow ya no miraba
-`vars.OWNER` para nada: el trigger estaba bien, y el evento no
-dejaba dispararse.
+Measured on 2026-12-07: of the 100 `auto-approve` runs GitHub has
+registered, 43 end in `startup_failure`, and the first one is from
+2026-12-04 — three days after the default policy moved from `evaluate` to
+`active`. The workflow was no longer looking at `vars.OWNER` for
+anything: the trigger was right, and the event would not fire.
 
-La política vive en el repositorio de GitHub, no en un commit: es
-configuración del host. Lo que sí vive en el repo es la **declaración**
-de lo que el repositorio permite,
-[`.github/actions-policy.json`](../.github/actions-policy.json), y de
-ella se alimentan dos cosas:
+The policy lives in the GitHub repository, not in a commit: it is host
+configuration. What does live in the repo is the **declaration** of what
+the repository allows,
+[`.github/actions-policy.json`](../.github/actions-policy.json), and two
+things feed off it:
 
-- `bun run lint:actions-event-policy` — comprueba **sin red** que la
-  declaración está en `active`, que permite `pull_request_target` y
-  que cubre todos los workflows que lo usan. Es un gate de `lint`, así
-  que se corre en cada push y en local: un gate que necesita token es
-  un gate que nadie corre.
-- `bun run ci:actions-policy` — aplica la declaración contra el
-  repositorio real. Es **idempotente**: aplicarla dos veces deja una
-  sola política.
+- `bun run lint:actions-event-policy` — checks **without network** that the
+  declaration is in `active`, that it allows `pull_request_target` and
+  that it covers every workflow that uses it. It is a `lint` gate, so it
+  runs on every push and locally: a gate that needs a token is a gate
+  nobody runs.
+- `bun run ci:actions-policy` — applies the declaration against the real
+  repository. It is **idempotent**: applying it twice leaves a single
+  policy.
 
-`tests/scripts-gates/actions-event-policy.spec.ts` vigila las cuatro
-cosas que pueden romperse sin que nadie se entere: que falte la
-declaración, que no permita el evento, que un workflow con el evento
-quede fuera de la cobertura, y que aplicar la política dos veces no
-deje dos políticas.
+`tests/scripts-gates/actions-event-policy.spec.ts` watches the four
+things that can break without anybody noticing: a missing declaration, a
+declaration that does not allow the event, a workflow with the event left
+out of the coverage, and applying the policy twice leaving two policies.
 
-### El workflow que se ejecuta es el de la rama por defecto
+### The workflow that runs is the default branch one
 
-Un workflow que dispara `pull_request_target` **se carga en el contexto
-de la rama por defecto** del repositorio —aquí `main`, la de release—,
-no en el de la rama base del PR. La documentación de GitHub lo dice
-así: para `pull_request_target`, `GITHUB_REF` es la rama por defecto.
+A workflow that fires `pull_request_target` **is loaded in the context of
+the default branch** of the repository — here `main`, the release one —
+and not in the context of the PR's base branch. GitHub's documentation
+says it this way: for `pull_request_target`, `GITHUB_REF` is the default
+branch.
 
-Medido el 2026-12-07 en los PR #366 y #370 —los dos con base
-`develop`—, los dos runs descargaron `actions/github-script@v7`, y
-`v7` solo existe en la copia de `main` (`develop` declara `v9` desde
-el 2026-12-01).
+Measured on 2026-12-07 in PRs #366 and #370 — both with base
+`develop` — both runs downloaded `actions/github-script@v7`, and `v7` only
+exists in the copy on `main` (`develop` declares `v9` since
+2026-12-01).
 
-La consecuencia es que **el bot de auto-aprobación ejecuta la copia de
-`main`**. Con la copia vieja el bot aprobaba el PR (eso funciona) pero
-el paso de auto-merge moría en rojo: GitHub rechaza la mutación con
-`Pull request is in unstable status` —el PR está `unstable` porque el
-check del propio bot sigue en curso— y el guard que captura ese
-refusal solo existía en `develop`.
+The consequence is that **the auto-approval bot runs the copy on
+`main`**. With the old copy the bot approved the PR (that works) but the
+auto-merge step died in red: GitHub rejects the mutation with
+`Pull request is in unstable status` — the PR is `unstable` because the
+check of the bot itself is still running — and the guard that captures
+that refusal only existed in `develop`.
 
-`bun run lint:default-branch-workflow` **informa** de esa divergencia:
-compara, con `git show`, la copia de la rama por defecto y la de la
-de integración de todos los workflows con `pull_request_target`, y
-nombra el fichero y las ramas implicadas. No falla, porque mientras la
-promoción no llegue a `main` fallar dejaría `develop` en rojo por una
-causa que no se puede arreglar desde `develop`; con `--strict` sí
-falla.
+`bun run lint:default-branch-workflow` **reports** that divergence: it
+compares, with `git show`, the copy of the default branch and the one of
+the integration branch of every workflow with `pull_request_target`, and
+names the file and the branches involved. It does not fail, because while
+the promotion has not reached `main` failing would leave `develop` red for
+a cause that cannot be fixed from `develop`; with `--strict` it does fail.
 
-El arreglo de fondo es la **promoción a `main`**, que es lo que lleva
-la copia vigente del workflow y de paso las dependencias sin avisos de
-seguridad. `main` no admite un arreglo parcial: su árbol propio falla
-la auditoría de seguridad por el aviso crítico de `cross-spawn`
-`7.0.6`, y su `package.json` no referencia los ficheros que `develop`
-tiene.
+The underlying fix is the **promotion to `main`**, which is what brings the
+current copy of the workflow and, on the way, the dependencies without
+security advisories. `main` does not accept a partial fix: its own tree
+fails the security audit because of the critical `cross-spawn` `7.0.6`
+advisory, and its `package.json` does not reference the files that
+`develop` has.
 
-`tests/cli/auto-approve.spec.ts` vigila las cuatro cosas que pueden
-romperse sin que nadie se entere: que deje de mirar el autor, que deje
-de esperar a la validación, que el merge deje de ser un squash, y que
-el auto-merge se pida por el endpoint REST.
+`tests/cli/auto-approve.spec.ts` watches the four things that can break
+without anybody noticing: that it stops looking at the author, that it
+stops waiting for the validation, that the merge stops being a squash, and
+that the auto-merge is requested through the REST endpoint.
 
-## Ejecución real
+## Real execution
 
-Para consultar GitHub de verdad hacen falta estas variables de entorno:
+To actually query GitHub these environment variables are needed:
 
 - `GITHUB_TOKEN`
-- `GITHUB_REPOSITORY` con formato `owner/repo`
+- `GITHUB_REPOSITORY` in the `owner/repo` format
 
-Ejemplo:
+Example:
 
 ```bash
 GITHUB_TOKEN=... \
 GITHUB_REPOSITORY=CartagoGit/api-source-tanit \
 bun run scripts/gates/branch-protection.script.ts
 ```
-
-Sin esas variables, el script falla de forma intencional y explica que el modo real necesita credenciales. Los tests no usan credenciales reales: llaman a `validateBranchProtection()` con `fetch` y `baseUrl` inyectables.

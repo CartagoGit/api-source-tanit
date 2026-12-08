@@ -339,7 +339,7 @@ async function pickModelForRoute(
   return first ?? null;
 }
 
-/** Escapa un string para usarlo en una regex literal. */
+/** Escapes a string to use it in a literal regex. */
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

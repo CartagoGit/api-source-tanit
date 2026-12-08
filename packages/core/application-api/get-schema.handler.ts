@@ -21,9 +21,9 @@ import { apiError } from "./error.js";
 import type { GetSchemaOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 export type { IRequestSchema, GetSchemaOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 
-/** Resultado de obtener el esquema de solicitud de un endpoint. */
+/** The result of getting the request schema of an endpoint. */
 
-/** Crea el handler que obtiene el esquema de solicitud de un endpoint. */
+/** Creates the handler that gets the request schema of an endpoint. */
 export function createGetSchemaHandler(): IHandler<GetSchemaInput, GetSchemaOutput> {
   return {
     name: "get-schema",

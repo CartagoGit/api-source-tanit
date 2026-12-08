@@ -197,7 +197,7 @@ function matchOnce(pattern: RegExp, line: string): RegExpExecArray | null {
   return own.exec(line);
 }
 
-/** `resources :users` → sus endpoints REST. */
+/** `resources :users` → its REST endpoints. */
 function expandResource(
   name: string,
   singular: boolean,
@@ -286,7 +286,7 @@ function listOption(options: string, name: string): string[] {
   return single?.[1] ? [single[1]] : [];
 }
 
-/** Rails escribe `:id`; el resto del pipeline espera `{id}`. */
+/** Rails writes `:id`; the rest of the pipeline expects `{id}`. */
 export function normalizeRailsParams(uri: string): string {
   return uri.replace(/:(\w+)/g, "{$1}");
 }
