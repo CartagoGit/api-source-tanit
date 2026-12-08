@@ -2,10 +2,14 @@
 id: f00026
 title: "Analizar repositorios Git remotos y comparar ramas"
 kind: feat
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-11-30
+last-transition-id: bcd0341b-5ba9-4352-aeab-b6a7ff96fe7f
+last-correlation-id: bcd0341b-5ba9-4352-aeab-b6a7ff96fe7f
+last-transition-from: ready
+last-transition-at: 2026-12-08T06:45:00.633Z
 ---
 
 # f00026 — Analizar repositorios Git remotos y comparar ramas
