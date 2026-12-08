@@ -836,13 +836,13 @@ calls.
 export function mergeEndpoints( candidates: ReadonlyArray<IEndpointMergeCandidate>, options: IMergeEndpointsOptions =
 ```
 
-Pipeline entry point: it receives the flat list of candidates
-and returns the merged endpoints + provenance + warnings.
+Punto de entrada de pipeline: recibe la lista plana de candidatos
+y devuelve los endpoints fusionados + provenance + warnings.
 
-The candidates already come sorted by `scannerScore` descending
-(that is what `discoverSpecs` does); the merger re-sorts them inside
-each group by `frameworkConfidence` and breaks ties by the arrival
-order, which is the same as the orchestrator's.
+Los candidatos ya vienen ordenados por `scannerScore` descendente
+(es lo que hace `discoverSpecs`); el merger los re-ordena dentro
+de cada grupo por `frameworkConfidence` y desempata por el orden
+de llegada, que coincide con el del orquestador.
 
 #### `candidatesFromSpecs`
 
@@ -1196,14 +1196,13 @@ are two files that drift apart.
 export async function outputCollectionPath( context: IProjectContext | undefined, projectName?: string, argv: ReadonlyArray<string> = process.argv, basenameOverride?: string, ): Promise<string>
 ```
 
-Absolute path to the main JSON. It creates the directory if it does not exist.
+Ruta absoluta al JSON principal. Crea el directorio si no existe.
 
-It accepts `argv` just like `resolveOutputDir` so that tests and
-long-lived processes can inject the context without mutating the
-process. By default it is `process.argv`. The `basenameOverride`
-parameter (c00010 S1) replaces the `POSTMAN_OUTPUT_BASENAME`
-environment variable — the callers that used to monkey-patch
-`process.env` pass the value directly here.
+Acepta `argv` igual que `resolveOutputDir` para que tests y procesos de
+vida larga puedan inyectar el contexto sin mutar el proceso. Por defecto
+es `process.argv`. El parámetro `basenameOverride` (c00010 S1) sustituye
+la variable de entorno `POSTMAN_OUTPUT_BASENAME` — los callers que antes
+monkey-patcheaban `process.env` pasan el valor directamente aquí.
 
 #### `collectionPathFor`
 
@@ -2828,7 +2827,7 @@ is not enough to keep a scan honest:
 
   1. **It stays inside the root.** A link that points outside is not
      followed. Before, it was: the walk resolved the link with
-     `realpath` and returned the *link's* path — `project/escape/
+     `realpath` and returned the *link's* path — `proyecto/escape/
      secret.ts` — a path that looks inside the project and whose
      content is not. `ensureInside` is the check the rest of the
      codebase already uses: it resolves the links and compares by
@@ -3938,18 +3937,18 @@ Fastify route extractor (audit 2026-09-06 §12, proposal `r00013` S1).
 export function extractFastifyRoutesFromIR( calls: ReadonlyArray<IRouteCallExpression>, bindings: ReadonlyArray<IImportBinding>, _file: string, ): IExtractRoutesResult
 ```
 
-Extracts the Fastify routes from the IR of an already parsed file.
+Extrae las rutas Fastify del IR de un fichero ya parseado.
 
-It covers the short form (`fastify.get('/path', h)`, including the
-expansion of `method: ['GET', 'POST']` in `fastify.route({...})` into
-one route per verb) and the plugin mounts
-(`fastify.register(sub, { prefix })`). The receiver is validated against
-`fastify`/`Fastify` bindings so that foreign calls are not confused.
+Cubre la forma corta (`fastify.get('/path', h)`, incluida la
+expansión de `method: ['GET', 'POST']` en `fastify.route({...})` a
+una ruta por verbo) y los mounts de plugins
+(`fastify.register(sub, { prefix })`). El receiver se valida contra
+bindings de `fastify`/`Fastify` para no confundir llamadas ajenas.
 
-@param calls - Route calls of the LanguageIR (propagated and resolved).
-@param bindings - Import bindings of the same file.
-@param file - Path of the source file, to anchor each route.
-@returns The extracted routes (one per verb) and the prefixed mounts.
+@param calls - Route calls del LanguageIR (propagadas y resueltas).
+@param bindings - Import bindings del mismo fichero.
+@param file - Ruta del fichero fuente, para anclar cada ruta.
+@returns Rutas extraídas (una por verbo) y mounts con prefijo.
 
 ### `packages/core/language-frontends/typescript/extract-routes-hono.helper.ts`
 
@@ -3961,19 +3960,19 @@ Hono route extractor (audit 2026-09-06 §12, proposal `r00013` S2).
 export function extractHonoRoutesFromIR( calls: ReadonlyArray<IRouteCallExpression>, bindings: ReadonlyArray<IImportBinding>, _file: string, ): IExtractRoutesResult
 ```
 
-Extracts the Hono routes from the IR of an already parsed file.
+Extrae las rutas Hono del IR de un fichero ya parseado.
 
-It recognizes `app.get/post/...('/path', h)`, `app.all('/path', h)`
-(it emits `method: "ALL"`) and the mounts `app.route('/prefix', sub)`,
-resolving the receiver only against imported Hono routers
-(`hono`, `@hono/*`), not against any identifier. A single
-pass over `calls` — the frontend already produced the AST; here it is
-only interpreted.
+Reconoce `app.get/post/...('/path', h)`, `app.all('/path', h)`
+(emite `method: "ALL"`) y los mounts `app.route('/prefix', sub)`,
+resolviendo el receiver solo contra routers Hono importados
+(`hono`, `@hono/*`), no contra cualquier identificador. Un solo
+pase sobre `calls` — el AST ya lo produjo el frontend; aquí solo se
+interpreta.
 
-@param calls - Route calls of the LanguageIR (propagated and resolved).
-@param bindings - Import bindings of the same file (filters the receivers).
-@param file - Path of the source file, to anchor each route.
-@returns The extracted routes and the prefixed mounts, in order of appearance.
+@param calls - Route calls del LanguageIR (propagadas y resueltas).
+@param bindings - Import bindings del mismo fichero (filtra receivers).
+@param file - Ruta del fichero fuente, para anclar cada ruta.
+@returns Rutas extraídas y mounts con prefijo, en orden de aparición.
 
 ### `packages/core/language-frontends/typescript/index.ts`
 
@@ -4055,21 +4054,21 @@ Next.js / React components.
 export function parseWithProgram( source: string, filename: string, ):
 ```
 
-Variant of `parse` that ALSO returns the raw Babel `Program`
-(x00048 S3 / a00016 S6.d).
+Variante de `parse` que devuelve ADEMÁS el `Program` crudo de
+Babel (x00048 S3 / a00016 S6.d).
 
-The use case: a scanner that needs both the `TSFile` of the
-frontend (assignments, decorators, classes…) and the LanguageIR
-primitives (`IRouteCallExpression[]`, `IConstantBinding[]`,
-`IImportBinding[]`, `IReexport[]`). Without this helper, that is 2+
-Babel parses of the same file; with it, the scanner passes
-`program` to `buildLanguageIRFromProgram` and the cost is 1 parse.
+El caso de uso: un scanner que necesita tanto el `TSFile` del
+frontend (assignments, decorators, classes…) como las primitivas
+del LanguageIR (`IRouteCallExpression[]`, `IConstantBinding[]`,
+`IImportBinding[]`, `IReexport[]`). Sin este helper, eso son 2+
+parses Babel del mismo fichero; con él, el scanner pasa
+`program` a `buildLanguageIRFromProgram` y el coste es 1 parse.
 
-`program` is typed as `unknown` on purpose: the frontend does not
-expose the types of `@babel/types` in its public surface
-(they would be ~2500 dependency types), and the consumers of the IR
-already cast permissively to their own `BabelNode`, just like
-this module does internally.
+`program` se tipa como `unknown` a propósito: el frontend no
+expone los tipos de `@babel/types` en su superficie pública
+(serían ~2500 tipos de dependencia), y los consumidores del IR
+ya castean de forma permissiva a su propio `BabelNode`, igual
+que hace este módulo internamente.
 
 #### `parseModule`
 
@@ -4091,11 +4090,11 @@ report it (today: `IScanResult.diagnostics`).
 export function parseModuleWithProgram( source: string, filename: string, diagnostics?: Array<IParseDiagnostic>, ):
 ```
 
-Safe variant of `parseWithProgram` (x00048 S3): it returns `null` and
-records the diagnostic if Babel rejects the file, instead of
-throwing. It is the entry that the Express scanner's `parseModuleSafe`
-uses: a single parse per file feeds the `TSFile` of the frontend
-AND the LanguageIR primitives.
+Variante safe de `parseWithProgram` (x00048 S3): devuelve `null` y
+registra el diagnóstico si Babel rechaza el archivo, en vez de
+lanzar. Es la entrada que usa `parseModuleSafe` del scanner de
+Express: un solo parse por archivo alimenta el `TSFile` del
+frontend Y las primitivas del LanguageIR.
 
 ### `packages/core/language-frontends/typescript/vue-client-consumption.parser.ts`
 
@@ -4115,15 +4114,15 @@ export function scanVueClientSource( source: string, file: string, options: ICli
 export function buildLanguageIR( source: string, filename: string, diagnostics?: Array<IParseDiagnostic>, ): ILanguageIR
 ```
 
-It parses `source` once and runs the four AST-level collectors
-over the same `Program`.
+Parsea `source` una vez y corre los cuatro collectors AST-level
+sobre el mismo `Program`.
 
-The Babel configuration (plugins `typescript` + `decorators`,
-conditional `jsx`, `errorRecovery`, `sourceType: module`) is the
-SAME one that `collectMethodCallsFromSource` uses — the only one of
-the four that historically added `jsx` by extension. The other
-three accept the same superset without a problem: extra plugins do
-not change the AST of a file that does not use them.
+La configuración de Babel (plugins `typescript` + `decorators`,
+`jsx` condicional, `errorRecovery`, `sourceType: module`) es la
+MISMA que usa `collectMethodCallsFromSource` — el único de los
+cuatro que históricamente añadía `jsx` por extensión. Los otros
+three aceptan el mismo superset sin problema: plugins extra no
+cambian el AST de un fichero que no los usa.
 
 #### `buildLanguageIRFromProgram`
 
@@ -4131,15 +4130,15 @@ not change the AST of a file that does not use them.
 export function buildLanguageIRFromProgram( program: unknown, filename: string, ): ILanguageIR
 ```
 
-AST-level variant (x00048 S3): it takes an already parsed Babel
-`Program` — the one that the frontend's `parseModuleWithProgram`
-returns — and runs the four collectors without parsing again.
+Variante AST-level (x00048 S3): toma un `Program` de Babel ya
+parseado — el que devuelve `parseModuleWithProgram` del frontend —
+y corre los cuatro collectors sin volver a parsear.
 
-This is the REAL single-parse path in the scanners: the frontend
-parses once (`parseModuleWithProgram`), consumes its body for the
-`TSFile` (assignments, decorators, classes…) and hands the same
-`Program` to this helper, which feeds the LanguageIR walkers.
-One file = one parse, period.
+Este es el camino del single-parse REAL en los scanners: el
+frontend parsea una vez (`parseModuleWithProgram`), consume su
+cuerpo para el `TSFile` (assignments, decorators, classes…) y
+entrega el mismo `Program` a este helper, que alimenta los
+walkers del LanguageIR. Un archivo = un parse, punto.
 
 ### `packages/core/language-ir/collect-constants.helper.ts`
 
@@ -4162,11 +4161,11 @@ upstream; this helper does not duplicate the diagnostic channel.
 export function collectConstantsFromProgram( program: unknown, filename: string, ): IConstantBinding[]
 ```
 
-AST-level version of the collector (x00048 S3). It takes an already
-parsed Babel `Program` and returns the same `IConstantBinding[]`
-as `collectConstantsFromSource`. The emission rule lives only
-in `walkBindings`; the parse is put in by the caller (normally
-`buildLanguageIR`, which parses once per file).
+Versión AST-level del collector (x00048 S3). Toma un `Program`
+de Babel ya parseado y devuelve las mismas `IConstantBinding[]`
+que `collectConstantsFromSource`. La regla de emisión vive sólo
+en `walkBindings`; el parse lo pone quien llama (normalmente
+`buildLanguageIR`, que parsea una vez por archivo).
 
 ### `packages/core/language-ir/collect-method-calls.helper.ts`
 
@@ -4178,12 +4177,12 @@ in `walkBindings`; the parse is put in by the caller (normally
 export function collectMethodCallsFromSource( source: string, filename: string, diagnostics?: Array<IParseDiagnostic>, ): IRouteCallExpression[]
 ```
 
-Parses a TS/JS file and returns its `IRouteCallExpression`.
+Parsea un archivo TS/JS y devuelve sus `IRouteCallExpression`.
 
-If Babel cannot parse the file, it records the reason in
-`diagnostics` (if it came in) and returns `[]`. Same contract as
-`collectTaggedTemplatesFromSource` and `parseModule`: degrade without
-noise instead of aborting the scan.
+Si Babel no puede parsear el archivo, registra el motivo en
+`diagnostics` (si vino) y devuelve `[]`. Mismo contrato que
+`collectTaggedTemplatesFromSource` y `parseModule`: degradar sin
+ruido en vez de abortar el scan.
 
 #### `collectMethodCallsFromProgram`
 
@@ -4191,14 +4190,14 @@ noise instead of aborting the scan.
 export function collectMethodCallsFromProgram( program: unknown, filename: string, ): IRouteCallExpression[]
 ```
 
-AST-level version of the collector (x00048 S3). It takes an already
-parsed Babel `Program` — the one that `buildLanguageIR` produces with
-its single parse — and returns the same `IRouteCallExpression[]`
-as `collectMethodCallsFromSource`.
+Versión AST-level del collector (x00048 S3). Toma un `Program`
+de Babel ya parseado — el que produce `buildLanguageIR` con su
+parse único — y devuelve las mismas `IRouteCallExpression[]` que
+`collectMethodCallsFromSource`.
 
-The emission rule lives only in `walkBody`; this function is the
-same walker fed from outside. The scanners that already have
-the AST at hand (through `buildLanguageIR`) do not pay for the re-parse.
+La regla de emisión vive sólo en `walkBody`; esta función es el
+mismo walker alimentado desde fuera. Los scanners que ya tienen
+el AST en la mano (vía `buildLanguageIR`) no pagan el re-parse.
 
 #### `collectMethodCalls`
 
@@ -4317,7 +4316,7 @@ elsewhere.
 export async function collectAliases( projectRoot: string, diagnostics?: Array<IParseDiagnostic>, ): Promise<IImportBinding[]>
 ```
 
-Walks the TS/JS source under `projectRoot` and returns all the
+Recorre los TS/JS fuente de `projectRoot` y devuelve todos los
 `IImportBinding`.
 
 #### `collectReexports`
@@ -4326,7 +4325,7 @@ Walks the TS/JS source under `projectRoot` and returns all the
 export async function collectReexports( projectRoot: string, diagnostics?: Array<IParseDiagnostic>, ): Promise<IReexport[]>
 ```
 
-Walks the TS/JS source under `projectRoot` and returns all the
+Recorre los TS/JS fuente de `projectRoot` y devuelve todos los
 `IReexport`.
 
 #### `resolveCallee`
@@ -5540,7 +5539,7 @@ export function diffSnapshots( left: ICanonicalSnapshot, right: ICanonicalSnapsh
 
 ### `packages/core/session/history-paths.helper.ts`
 
-Where the history of generations lives.
+Dónde vive el historial de generaciones.
 
 #### `userHistoryDir`
 
@@ -5548,13 +5547,13 @@ Where the history of generations lives.
 export function userHistoryDir( env: Readonly<Record<string, string | undefined>> = process.env, platform: string = process.platform, home: string = homedir(), ): string
 ```
 
-The folder of the history of generations, inside the `homedir` of
-whoever uses the application.
+La carpeta del historial de generaciones, dentro del `homedir` de
+quien usa la aplicación.
 
-`env`, `platform` and `home` are injected so that the three
-conventions can be tested without changing operating system. It is
-the same pattern as `userConfigDir`: the only way of having a test
-that means something is not depending on the system that runs it.
+Se inyectan `env`, `platform` y `home` para poder probar las tres
+convenciones sin cambiar de sistema operativo. Es el mismo patrón
+que `userConfigDir`: la única forma de tener un test que valga algo
+es no depender del sistema que lo corre.
 
 #### `historyPath`
 
@@ -6231,7 +6230,7 @@ export function _resetValidationEnrichersForTests(): void
 
 ### `packages/frameworks/index.ts`
 
-Frameworks layer — everything that knows about a concrete framework.
+Capa de frameworks — todo lo que sabe de un framework concreto.
 
 #### `generateWithAllFrameworks`
 
@@ -6239,13 +6238,13 @@ Frameworks layer — everything that knows about a concrete framework.
 export function generateWithAllFrameworks( projectRoot: string, options: IGenerateOptions =
 ```
 
-Generates the collection with **all** the supported frameworks.
+Genera la colección con **todos** los frameworks soportados.
 
-It is the shortcut for 99% of the cases: the CLI, the plugin and the
-gate do not want to pick a catalogue, they want the whole one.
-Whoever does need a subset (a test that must only see one framework,
-a consumer that embeds the library) calls `generateCollection()`
-directly and passes its own.
+Es el atajo para el 99% de los casos: el CLI, el plugin y el gate no
+quieren elegir catálogo, quieren el completo. Quien sí necesite un
+subconjunto (un test que solo debe ver un framework, un consumidor
+que embebe la librería) llama a `generateCollection()` directamente y
+le pasa el suyo.
 
 Multi-service contract (audit 2026-09-06 second pass §3.3):
   - one service                       → `IGenerationResult` of that service
@@ -6283,8 +6282,8 @@ the plural primitive so the facade actually returns the array.
 export function summarizeWithAllFrameworks( projectRoot: string, ): Promise<IProjectSummary>
 ```
 
-Inspects a project with all the supported frameworks.
+Inspecciona un proyecto con todos los frameworks soportados.
 
-The equivalent of `generateWithAllFrameworks()` for the read-only
-path: `summary`, the `--inspect` mode and the plugin's tool.
+El equivalente de `generateWithAllFrameworks()` para el camino de
+solo lectura: `summary`, el modo `--inspect` y el tool del plugin.
 
