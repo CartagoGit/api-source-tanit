@@ -91,7 +91,7 @@ describe("workspace client usage", () => {
       return match;
     }
     function submitFolder(role: "frontend" | "backend", path: string) {
-      button(`.client-links-choose-${role}`).click();
+      button(`.client-links__choose-${role}`).click();
       fixture.detectChanges();
       const field = root.querySelector<HTMLInputElement>("tanit-folder-picker input");
       if (!field?.form) throw new Error("No folder picker");
@@ -124,10 +124,10 @@ describe("workspace client usage", () => {
     function addLink(frontend: string, backend: string) {
       setOption("frontend", frontend);
       setOption("backend", backend);
-      expect(button(".client-links-add").disabled).toBe(false);
-      button(".client-links-add").click();
+      expect(button(".client-links__add").disabled).toBe(false);
+      button(".client-links__add").click();
       fixture.detectChanges();
-      expect(button(".client-links-add").disabled).toBe(true);
+      expect(button(".client-links__add").disabled).toBe(true);
     }
     return { root, fixture, button, submitFolder, settle, selectCandidate, addLink };
   }
@@ -139,7 +139,7 @@ describe("workspace client usage", () => {
       .mockResolvedValueOnce(report);
     const { root, fixture, button, submitFolder, settle, selectCandidate, addLink } = render();
 
-    expect(button(".client-links-analyze").disabled).toBe(true);
+    expect(button(".client-links__analyze").disabled).toBe(true);
     expect(request).not.toHaveBeenCalled();
     submitFolder("frontend", "/workspace");
     await settle();
@@ -151,13 +151,13 @@ describe("workspace client usage", () => {
     submitFolder("backend", "/orders");
     await settle();
     selectCandidate("orders");
-    expect(root.querySelectorAll(".client-links-selection-row")).toHaveLength(0);
+    expect(root.querySelectorAll(".client-links__selection-row")).toHaveLength(0);
 
     addLink("storefront", "catalog");
     addLink("storefront", "orders");
     addLink("admin", "catalog");
-    expect(root.querySelectorAll(".client-links-selection-row")).toHaveLength(3);
-    button(".client-links-analyze").click();
+    expect(root.querySelectorAll(".client-links__selection-row")).toHaveLength(3);
+    button(".client-links__analyze").click();
     await settle();
 
     expect(request.mock.calls).toEqual([
@@ -173,27 +173,27 @@ describe("workspace client usage", () => {
         ],
       }],
     ]);
-    const results = root.querySelector(".client-links-results");
-    expect(results?.querySelectorAll(".client-links-frontend-report")).toHaveLength(2);
-    expect(Array.from(results?.querySelectorAll(".client-links-call") ?? [], item => item.getAttribute("data-state")))
+    const results = root.querySelector(".client-links__results");
+    expect(results?.querySelectorAll(".client-links__frontend-report")).toHaveLength(2);
+    expect(Array.from(results?.querySelectorAll(".client-links__call") ?? [], item => item.getAttribute("data-state")))
       .toEqual(["matched", "ambiguous", "missing", "unknown"]);
     expect(results?.textContent).toContain("View.vue:7:4");
     expect(results?.textContent).toContain("https://catalog.example/items");
-    const unconfirmed = results?.querySelector('.client-links-operation:has([data-method="DELETE"])');
+    const unconfirmed = results?.querySelector('.client-links__operation:has([data-method="DELETE"])');
     expect(unconfirmed?.querySelector('[data-method="DELETE"]')?.textContent).toContain("DELETE");
     expect(unconfirmed?.querySelector("code")?.textContent).toContain("/items");
     expect(results?.textContent).toContain(fixture.componentInstance.i18n.translate("clientUsage.reasons.unsupported-template"));
     expect(results?.textContent).toContain(fixture.componentInstance.i18n.translate("clientUsage.reasons.dynamic-url"));
-    const candidate = results?.querySelector('.client-links-call[data-state="ambiguous"] [title="orders · /orders"]');
+    const candidate = results?.querySelector('.client-links__call[data-state="ambiguous"] [title="orders · /orders"]');
     expect(candidate?.textContent?.trim()).toBe("orders");
     expect(results?.textContent).not.toContain("opaque-catalog-id");
 
-    button(".client-links-selection-row button").click();
+    button(".client-links__selection-row button").click();
     await settle();
-    expect(root.querySelectorAll(".client-links-selection-row")).toHaveLength(2);
-    expect(root.querySelector(".client-links-results")).toBeNull();
+    expect(root.querySelectorAll(".client-links__selection-row")).toHaveLength(2);
+    expect(root.querySelector(".client-links__results")).toBeNull();
     selectCandidate("orders");
-    expect(root.querySelectorAll(".client-links-selection-row")).toHaveLength(1);
+    expect(root.querySelectorAll(".client-links__selection-row")).toHaveLength(1);
     expect(request).toHaveBeenCalledTimes(4);
 
   });
@@ -249,7 +249,7 @@ describe("workspace client usage", () => {
       fixture.detectChanges();
       expect(check.checked).toBe(true);
     }
-    button(".client-links-analyze").click();
+    button(".client-links__analyze").click();
     await settle();
 
     expect(request).toHaveBeenLastCalledWith("client-links", {
@@ -258,7 +258,7 @@ describe("workspace client usage", () => {
       compareRequestBodies: true,
       compareResponseBodies: true,
     });
-    const evidence = root.querySelector('.client-links-call[data-state="matched"] tanit-client-contract-evidence details');
+    const evidence = root.querySelector('.client-links__call[data-state="matched"] tanit-client-contract-evidence details');
     expect(evidence?.querySelector("summary")).toBeTruthy();
     const requestRow = evidence?.querySelector('[data-direction="request"][data-verdict="incompatible"]');
     expect(requestRow?.textContent).toContain("displayName");
@@ -300,9 +300,9 @@ describe("workspace client usage", () => {
           expect(row?.textContent).not.toContain("clientContract.");
           if ("reason" in sample) {
             expect(row?.textContent).toContain(fixture.componentInstance.i18n.translate(`clientContract.reason.${sample.reason}`));
-            expect(row?.querySelector(".contract-advice")?.textContent?.trim()).toBeTruthy();
+            expect(row?.querySelector(".contract__advice")?.textContent?.trim()).toBeTruthy();
           } else {
-            expect(row?.querySelector(".contract-advice")).toBeNull();
+            expect(row?.querySelector(".contract__advice")).toBeNull();
           }
         }
       }
@@ -318,7 +318,7 @@ describe("workspace client usage", () => {
 
     submitFolder("backend", "/invalid");
     expect(root.querySelector('[role="status"]')?.textContent).toContain("Reading workspace candidates");
-    expect(button(".client-links-choose-frontend").disabled).toBe(true);
+    expect(button(".client-links__choose-frontend").disabled).toBe(true);
     rejectDiscovery(new Error("Backend directory unavailable"));
     await settle();
     expect(root.querySelector('[role="alert"]')?.textContent).toContain("Backend directory unavailable");
@@ -327,13 +327,13 @@ describe("workspace client usage", () => {
     await settle();
     expect(root.querySelector('[role="alert"]')).toBeNull();
     selectCandidate("admin");
-    button(".client-links-analyze").click();
+    button(".client-links__analyze").click();
     await settle();
     expect(request).toHaveBeenLastCalledWith("client-links", {
       frontends: [{ root: "/workspace/admin" }], links: [],
     });
     expect(root.querySelector('[role="alert"]')?.textContent).toContain("Frontend unavailable");
-    expect(root.querySelector(".client-links-results")).toBeNull();
+    expect(root.querySelector(".client-links__results")).toBeNull();
     selectCandidate("admin");
     expect(root.querySelector('[role="alert"]')).toBeNull();
   });
