@@ -2,12 +2,16 @@
 id: r-b302ec23
 title: "SCSS con BEM anidado: el bloque una vez, los elementos y modificadores colgando"
 kind: refactor
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-08
 delendai-version: 0.4.7
 createdAt: 2026-12-08T01:59:15.136Z
+last-transition-id: c9b0ad4e-28f3-4406-9c9c-9e269085e357
+last-correlation-id: c9b0ad4e-28f3-4406-9c9c-9e269085e357
+last-transition-from: ready
+last-transition-at: 2026-12-08T06:43:06.837Z
 ---
 
 # r-b302ec23 — SCSS con BEM anidado: el bloque una vez, los elementos y modificadores colgando
