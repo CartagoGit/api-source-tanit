@@ -1,0 +1,56 @@
+<section class="tanit-section history">
+  <header class="history__header"><h2 class="tanit-page-title">{{ i18n.translate("history.title") }}</h2><span class="history__count">{{ history.entries().length }}</span></header>
+  @if (history.error(); as message) { <p class="history__text" role="alert">{{ message }}</p> }
+  @if (history.loading() && !history.entries().length) {
+    <p class="history__text" role="status">{{ i18n.translate("history.loading") }}</p>
+  } @else {
+    @for (entry of history.entries(); track entry.capturedAt + entry.kind) {
+      <article class="tanit-panel history__entry">
+        <strong>{{ entry.kind === "snapshot-ready" ? i18n.translate("history.snapshotReady") : i18n.translate("history.snapshotStale") }}</strong>
+        <span class="history__stamp">{{ entry.capturedAt }}</span>
+        @if (entry.changedPaths?.length) {
+          <small class="history__note">{{ entry.changedPaths.length }} {{ i18n.translate("history.changed") }}</small>
+        }
+      </article>
+    } @empty { <p class="history__text">{{ i18n.translate("history.empty") }}</p> }
+  }
+
+  <section class="tanit-panel history__revisions">
+    <h3>{{ i18n.translate("history.revisions") }}</h3>
+    @if (!history.revisions().length) {
+      <p class="history__text">{{ i18n.translate("history.noRevisions") }}</p>
+    } @else {
+      <ul class="history__list">
+        @for (revision of history.revisions(); track revision.id) {
+          <li class="history__item">
+            <span>{{ label(revision) }}</span>
+            <small class="history__note">{{ revision.formats.join(", ") }}</small>
+            <code>{{ revision.sha256?.slice(0, 12) ?? "—" }}</code>
+            @if (revision.snapshotAvailable === false) { <small class="history__note">{{ i18n.translate("history.snapshotUnavailable") }}</small> }
+          </li>
+        }
+      </ul>
+      <div class="history__compare">
+        <label class="history__field">{{ i18n.translate("history.left") }}
+          <select class="tanit-field" (change)="left.set(selected($event))">
+            <option value="" [selected]="left() === ''">{{ i18n.translate("history.selectRevision") }}</option>
+            @for (revision of history.revisions(); track revision.id) {
+              <option [value]="revision.id" [selected]="revision.id === left()" [disabled]="revision.snapshotAvailable === false">{{ label(revision) }}</option>
+            }
+          </select>
+        </label>
+        <label class="history__field">{{ i18n.translate("history.right") }}
+          <select class="tanit-field" (change)="right.set(selected($event))">
+            <option value="" [selected]="right() === ''">{{ i18n.translate("history.selectRevision") }}</option>
+            @for (revision of history.revisions(); track revision.id) {
+              <option [value]="revision.id" [selected]="revision.id === right()" [disabled]="revision.snapshotAvailable === false">{{ label(revision) }}</option>
+            }
+          </select>
+        </label>
+        @if (canCompare()) {
+          <tanit-history-diff class="history__diff" [leftId]="left()" [rightId]="right()" />
+        }
+      </div>
+    }
+  </section>
+</section>

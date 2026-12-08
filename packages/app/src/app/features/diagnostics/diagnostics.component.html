@@ -1,0 +1,83 @@
+<section class="tanit-section diagnostics" aria-labelledby="diagnostics-title">
+  <header class="diagnostics__header"><h2 class="tanit-page-title" id="diagnostics-title">{{ i18n.translate("diagnostics.title") }}</h2><span class="diagnostics__count">{{ diagnostics().length }}</span></header>
+  @if (diagnostics().length === 0) {
+    <p class="diagnostics__empty">{{ i18n.translate("diagnostics.empty") }}</p>
+  } @else {
+    <ul class="diagnostics__list">
+      @for (diagnostic of diagnostics(); track diagnostic.message) {
+        <li class="tanit-panel diagnostics__item" [class.diagnostics__item--error]="diagnostic.severity === 'error'">
+          <strong class="diagnostics__severity">{{ diagnostic.severity === 'error' ? i18n.translate("diagnostics.error") : i18n.translate("diagnostics.warning") }}</strong>
+          <span>{{ diagnostic.message }}</span>
+          @if (diagnostic.source) { <small class="diagnostics__note">{{ diagnostic.source }}</small> }
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+@if (contractReports().length > 0) {
+  <section class="tanit-section diagnostics__contracts" aria-labelledby="contracts-title">
+    <header class="diagnostics__header"><h2 class="tanit-page-title" id="contracts-title">{{ i18n.translate("contracts.title") }}</h2><span class="diagnostics__count">{{ comparisonCount() }}</span></header>
+    <p>{{ i18n.translate("contracts.scope") }}</p>
+    @for (report of contractReports(); track $index) {
+      @for (source of report.sources; track $index) {
+        <details class="tanit-panel diagnostics__source">
+          <summary class="diagnostics__summary">{{ source.framework }} · {{ source.serviceId }} · {{ coverageLabel(source.completeness) }}</summary>
+          @for (artifact of source.artifacts; track artifact) {
+            @if (source.kind === "documentation") {
+              <button class="tanit-button diagnostics__artifact-open" type="button" (click)="openArtifact(source.serviceId, artifact)">{{ i18n.translate("contracts.openArtifact") }} <code class="diagnostics__code">{{ artifact }}</code></button>
+            } @else {
+              <code class="diagnostics__code">{{ artifact }}</code>
+            }
+          }
+          @if (source.kind === "documentation") {
+            @for (link of source.links ?? []; track link.url + link.file + link.pointer) {
+              <button class="tanit-button diagnostics__artifact-open diagnostics__remote-artifact-open" type="button" (click)="openRemoteContract(source.serviceId, link.url)">{{ i18n.translate("contracts.openRemote") }} <code class="diagnostics__code">{{ link.url }}</code></button>
+            }
+          }
+          @for (limitation of source.limitations; track $index) { <p class="diagnostics__muted">{{ limitation }}</p> }
+        </details>
+      }
+    }
+    @if (currentPreview(); as document) {
+      <section class="tanit-panel diagnostics__artifact-preview" aria-labelledby="artifact-title">
+        <header class="diagnostics__header">
+          <h3 class="diagnostics__title" id="artifact-title">{{ document.artifact }}</h3>
+          <button type="button" class="tanit-button diagnostics__close" (click)="preview.set(null)">{{ i18n.translate("contracts.closeArtifact") }}</button>
+        </header>
+        @if (document.failed) {
+          <p role="alert">{{ i18n.translate(document.remote ? "contracts.remoteUnavailable" : "contracts.artifactUnavailable") }}</p>
+        } @else if (document.text !== undefined) {
+          <pre class="diagnostics__document" tabindex="0">{{ document.text }}</pre>
+        } @else {
+          <p role="status">{{ i18n.translate("contracts.artifactLoading") }}</p>
+        }
+      </section>
+    }
+    <label class="diagnostics__filter"><input class="diagnostics__control" type="checkbox" [checked]="showMatches()" (change)="showMatches.set(!showMatches()); operationLimit.set(100)" />{{ i18n.translate("contracts.showMatches") }}</label>
+    @if (comparisons().length === 0) { <p class="diagnostics__muted">{{ i18n.translate("contracts.noDifferences") }}</p> }
+    <ul class="diagnostics__list">
+      @for (operation of visibleComparisons(); track $index) {
+        <li class="tanit-panel diagnostics__operation" [class.diagnostics__operation--conflict]="operation.status === 'conflict'">
+          <strong class="diagnostics__severity">{{ statusLabel(operation.status) }}</strong>
+          <code class="diagnostics__code">{{ operation.method }} {{ operation.path }}</code><small class="diagnostics__note">{{ operation.serviceId }}</small>
+          @for (evidence of operation.documented; track $index) {
+            <p class="diagnostics__text"><b>{{ i18n.translate("contracts.documented") }}</b> <code class="diagnostics__code">{{ evidence.file }}@if (evidence.pointer) { {{ evidence.pointer }} } @else if (evidence.line > 0) { :{{ evidence.line }} }</code></p>
+            @if (evidence.description) { <p class="diagnostics__text">{{ evidence.description }}</p> }
+          }
+          @for (evidence of operation.observed; track $index) {
+            <p class="diagnostics__text"><b>{{ i18n.translate("contracts.observed") }}</b> <code class="diagnostics__code">{{ evidence.file }}@if (evidence.pointer) { {{ evidence.pointer }} } @else if (evidence.line > 0) { :{{ evidence.line }} }</code></p>
+            @if (evidence.description) { <p class="diagnostics__text">{{ evidence.description }}</p> }
+          }
+          @for (conflict of operation.conflicts; track $index) {
+            <p class="diagnostics__text diagnostics__conflict"><code class="diagnostics__code">{{ conflict.field }}</code>: {{ i18n.translate("contracts.documented") }} <code class="diagnostics__code">{{ conflict.documented }}</code> · {{ i18n.translate("contracts.observed") }} <code class="diagnostics__code">{{ conflict.observed }}</code></p>
+          }
+          @for (limitation of operation.limitations; track $index) { <small class="diagnostics__note">{{ limitation }}</small> }
+        </li>
+      }
+    </ul>
+    @if (visibleComparisons().length < comparisons().length) {
+      <button class="diagnostics__page-next" type="button" (click)="operationLimit.update(addPage)">{{ i18n.translate("contracts.showMore") }}</button>
+    }
+  </section>
+}

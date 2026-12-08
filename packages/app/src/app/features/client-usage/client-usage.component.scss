@@ -1,0 +1,113 @@
+.client-usage {
+  max-inline-size: 68rem;
+
+  &__roots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: var(--space-3);
+  }
+
+  &__root,
+  &__detail,
+  &__picker {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+
+  &__subtitle {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  &__code {
+    overflow-wrap: anywhere;
+  }
+
+  &__text {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  &__note {
+    color: var(--color-muted);
+  }
+
+  &__location {
+    color: var(--color-muted);
+    font-size: .875rem;
+  }
+
+  &__picker > &__close {
+    justify-self: start;
+  }
+
+  &__row {
+    display: grid;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    padding-inline: var(--space-3);
+    overflow-wrap: anywhere;
+  }
+
+  &__call,
+  &__operation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  &__candidates {
+    margin: 0;
+    padding-inline-start: var(--space-5);
+    color: var(--color-muted);
+  }
+
+  &__candidates &__operation {
+    padding-block: var(--space-1);
+    border: 0;
+  }
+
+  &__modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  &__modes &__mode[aria-pressed="true"] {
+    border-color: var(--color-accent);
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+
+  &__row[data-state="matched"] &__state {
+    color: var(--color-focus);
+  }
+
+  &__row[data-state="missing"] &__state {
+    color: var(--color-danger);
+  }
+
+  @media (min-width: 60rem) {
+    &__row {
+      grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    }
+
+    &__location {
+      text-align: end;
+    }
+
+    &__row > &__label,
+    &__candidates {
+      grid-column: 1 / -1;
+    }
+  }
+}
