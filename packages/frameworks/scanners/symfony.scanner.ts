@@ -357,8 +357,8 @@ async function parseControllerAttributes(
 }
 
 /**
- * Regex para `#[Route(path: '/users', methods: ['GET'])]` o variantes.
- * Captura: 1=path (string), 2=methods (array o string).
+ * Regex for `#[Route(path: '/users', methods: ['GET'])]` or variants.
+ * Captures: 1=path (string), 2=methods (array or string).
  */
 const ATTR_ROUTE_RE =
   /#\[Route\s*\(([^)]*)\)\s*\]/gi;

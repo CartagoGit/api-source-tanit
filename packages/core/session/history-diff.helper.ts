@@ -40,7 +40,7 @@ function fingerprint(value: unknown): string {
   });
 }
 
-/** Compara dos snapshots y clasifica sus cambios de servicios y operaciones. */
+/** Compares two snapshots and classifies their changes of services and operations. */
 export function diffSnapshots(
   left: ICanonicalSnapshot,
   right: ICanonicalSnapshot,

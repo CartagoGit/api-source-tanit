@@ -37,10 +37,10 @@ export function recordHistoryEntry(
   _history.set(sessionId, list);
 }
 
-/** Resultado de consultar el historial de eventos de una sesión. */
+/** The result of querying the event history of a session. */
 const DEFAULT_HISTORY_LIMIT = 100;
 
-/** Crea el handler que lista el historial reciente de una sesión. */
+/** Creates the handler that lists the recent history of a session. */
 export function createHistoryHandlers(): {
   list: IHandler<HistoryInput, HistoryOutput>;
 } {

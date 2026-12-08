@@ -1,26 +1,26 @@
 <div class="shell">
   <tanit-sidebar [activeId]="activeSection()" [projectOpen]="project.isOpen()" (select)="go($event)" />
-  <main class="content">
-    <header class="toolbar">
-      <div class="workspace-context">
-        @if (project.isOpen()) { <strong>{{ project.projectName() }}</strong> }
-        <span>{{ sectionLabel() }}</span>
+  <main class="shell__content">
+    <header class="shell__toolbar">
+      <div class="shell__workspace-context">
+        @if (project.isOpen()) { <strong class="shell__project-name">{{ project.projectName() }}</strong> }
+        <span class="shell__section-label">{{ sectionLabel() }}</span>
       </div>
-      <div class="toolbar-actions">
+      <div class="shell__toolbar-actions">
         @if (project.isOpen()) {
           <button type="button" class="tanit-button" (click)="showProjectPicker()">{{ i18n.translate("home.open") }}</button>
         }
-        <button type="button" class="tanit-button commands-button" aria-keyshortcuts="Control+K Meta+K"
+        <button type="button" class="tanit-button shell__commands-button" aria-keyshortcuts="Control+K Meta+K"
           (click)="paletteOpen.set(true)">
-          {{ i18n.translate("palette.placeholder") }}<kbd>{{ commandShortcut }}</kbd>
+          {{ i18n.translate("palette.placeholder") }}<kbd class="shell__shortcut">{{ commandShortcut }}</kbd>
         </button>
       </div>
     </header>
-    <div class="view" [class.native-view-motion]="nativeMotion()">
-      @if (project.error(); as message) { <p class="error" role="alert">{{ message }}</p> }
+    <div class="shell__view" [class.shell__native-view-motion]="nativeMotion()">
+      @if (project.error(); as message) { <p class="shell__error" role="alert">{{ message }}</p> }
       @for (entry of visibleEntries(); track entry.id) {
-        <div class="page-view" animate.enter="motion-view">
-          @if (missingProject()) { <p class="missing-project">{{ i18n.translate("home.empty") }}</p> }
+        <div class="shell__page-view" animate.enter="motion__view">
+          @if (missingProject()) { <p class="shell__missing-project">{{ i18n.translate("home.empty") }}</p> }
           <ng-container *ngComponentOutlet="entry.component" />
         </div>
       }

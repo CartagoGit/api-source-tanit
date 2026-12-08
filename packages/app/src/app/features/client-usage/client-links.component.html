@@ -1,18 +1,18 @@
 <div class="tanit-section client-links">
   <p class="client-links__description">{{ i18n.translate("clientLinks.description") }}</p>
   <div class="client-links__roles">
-    <section class="tanit-panel workflow-panel client-links__panel" aria-labelledby="client-links-frontends">
+    <section class="tanit-panel workflow__panel client-links__panel" aria-labelledby="client-links-frontends">
       <h2 class="client-links__title" id="client-links-frontends">{{ i18n.translate("clientLinks.frontends") }}</h2>
-      <div class="workflow-actions">
+      <div class="workflow__actions">
         <button #frontendButton type="button" class="tanit-button client-links__choose-frontend"
           [disabled]="pending() !== null" [attr.aria-expanded]="picker() === 'frontend'"
           (click)="picker.set('frontend')">{{ i18n.translate("clientLinks.chooseFrontends") }}</button>
       </div>
       @if (frontendChoices().length) {
-        <ul class="workflow-list client-links__frontend-choices">
+        <ul class="workflow__list client-links__frontend-choices">
           @for (root of frontendChoices(); track root) {
             <li class="client-links__item">
-              <label class="workflow-check client-links__check"><input #choice class="client-links__control" type="checkbox" [checked]="selectedFrontends().includes(root)"
+              <label class="workflow__check client-links__check"><input #choice class="client-links__control" type="checkbox" [checked]="selectedFrontends().includes(root)"
                 [disabled]="pending() !== null" (change)="selectFrontend(root, choice.checked)" />
                 <span class="client-links__choice"><strong>{{ frontendLabel(root) }}</strong>
                   <small class="client-links__path" [title]="root">{{ root }}</small>
@@ -25,18 +25,18 @@
         <p class="client-links__text">{{ i18n.translate("clientLinks.emptyFrontends") }}</p>
       }
     </section>
-    <section class="tanit-panel workflow-panel client-links__panel" aria-labelledby="client-links-backends">
+    <section class="tanit-panel workflow__panel client-links__panel" aria-labelledby="client-links-backends">
       <h2 class="client-links__title" id="client-links-backends">{{ i18n.translate("clientLinks.backends") }}</h2>
-      <div class="workflow-actions">
+      <div class="workflow__actions">
         <button #backendButton type="button" class="tanit-button client-links__choose-backend"
           [disabled]="pending() !== null" [attr.aria-expanded]="picker() === 'backend'"
           (click)="picker.set('backend')">{{ i18n.translate("clientLinks.chooseBackends") }}</button>
       </div>
       @if (backendChoices().length) {
-        <ul class="workflow-list client-links__backend-choices">
+        <ul class="workflow__list client-links__backend-choices">
           @for (backend of backendChoices(); track backend.key) {
             <li class="client-links__item">
-              <label class="workflow-check client-links__check"><input #choice class="client-links__control" type="checkbox" [checked]="selectedBackendKeys().includes(backend.key)"
+              <label class="workflow__check client-links__check"><input #choice class="client-links__control" type="checkbox" [checked]="selectedBackendKeys().includes(backend.key)"
                 [disabled]="pending() !== null" (change)="selectBackend(backend.key, choice.checked)" />
                 <span class="client-links__choice">
                   <strong>{{ serviceName(backend.serviceId, backend.root) }}</strong>
@@ -66,17 +66,17 @@
     }
   }
 
-  <section class="tanit-panel workflow-panel client-links__panel" aria-labelledby="client-links-selection">
+  <section class="tanit-panel workflow__panel client-links__panel" aria-labelledby="client-links-selection">
     <h2 class="client-links__title" id="client-links-selection">{{ i18n.translate("clientLinks.links") }}</h2>
     <div class="client-links__controls">
-      <label class="workflow-field client-links__field" for="client-links-frontend">{{ i18n.translate("clientLinks.selectFrontend") }}
+      <label class="workflow__field client-links__field" for="client-links-frontend">{{ i18n.translate("clientLinks.selectFrontend") }}
         <select #frontend id="client-links-frontend" class="tanit-field client-links__control" [value]="draftFrontend()"
           [disabled]="pending() !== null || !selectedFrontends().length" (change)="draftFrontend.set(frontend.value)">
           <option value="">{{ i18n.translate("clientLinks.chooseOption") }}</option>
           @for (root of selectedFrontends(); track root) { <option [value]="root" [title]="root">{{ frontendLabel(root) }}</option> }
         </select>
       </label>
-      <label class="workflow-field client-links__field" for="client-links-backend">{{ i18n.translate("clientLinks.selectBackend") }}
+      <label class="workflow__field client-links__field" for="client-links-backend">{{ i18n.translate("clientLinks.selectBackend") }}
         <select #backend id="client-links-backend" class="tanit-field client-links__control" [value]="draftBackend()"
           [disabled]="pending() !== null || !selectedBackends().length" (change)="draftBackend.set(backend.value)">
           <option value="">{{ i18n.translate("clientLinks.chooseOption") }}</option>
@@ -89,7 +89,7 @@
         [disabled]="pending() !== null || linkToAdd() === null">{{ i18n.translate("clientLinks.addLink") }}</button>
     </div>
     @if (links().length) {
-      <ul class="workflow-list">
+      <ul class="workflow__list">
         @for (link of links(); track link) {
           <li class="client-links__selection-row">
             <div class="client-links__cell">
@@ -112,19 +112,19 @@
 
   <fieldset class="client-links__contract-checks">
     <legend class="client-links__legend">{{ i18n.translate("clientContract.chooseChecks") }}</legend>
-    <label class="workflow-check client-links__check">
+    <label class="workflow__check client-links__check">
       <input #requestCheck id="client-links-check-request" class="client-links__control" type="checkbox" [disabled]="pending() !== null || !links().length" [checked]="compareRequestBodies()"
         (change)="setContractCheck('request', requestCheck.checked)" />
       {{ i18n.translate("clientContract.checkRequest") }}
     </label>
-    <label class="workflow-check client-links__check">
+    <label class="workflow__check client-links__check">
       <input #responseCheck id="client-links-check-response" class="client-links__control" type="checkbox" [disabled]="pending() !== null || !links().length" [checked]="compareResponseBodies()"
         (change)="setContractCheck('response', responseCheck.checked)" />
       {{ i18n.translate("clientContract.checkResponse") }}
     </label>
   </fieldset>
 
-  <div class="workflow-actions">
+  <div class="workflow__actions">
     <button type="button" class="tanit-button tanit-button--primary client-links__analyze" (click)="analyze()"
       [disabled]="pending() !== null || !selectedFrontends().length">{{ i18n.translate("clientLinks.analyze") }}</button>
     @if (pending() === "candidates") {
@@ -135,19 +135,19 @@
   </div>
 
   @if (error(); as message) {
-    <p class="workflow-error client-links__text" role="alert"><strong>{{ i18n.translate("clientLinks.error") }}</strong> {{ message }}</p>
+    <p class="workflow__error client-links__text" role="alert"><strong>{{ i18n.translate("clientLinks.error") }}</strong> {{ message }}</p>
   }
 
   @if (report(); as result) {
     <section class="tanit-section client-links__results" aria-labelledby="client-links-results">
       <h2 class="client-links__title" id="client-links-results">{{ i18n.translate("clientLinks.results") }}</h2>
       @for (frontend of result.frontends; track frontend.root) {
-        <section class="tanit-panel workflow-panel client-links__panel client-links__frontend-report">
+        <section class="tanit-panel workflow__panel client-links__panel client-links__frontend-report">
           <header>
             <h3 class="client-links__subtitle">{{ frontendLabel(frontend.root) }}</h3>
             <small class="client-links__path" [title]="frontend.root">{{ frontend.root }}</small>
           </header>
-          <ul class="workflow-list">
+          <ul class="workflow__list">
             @for (call of frontend.calls; track $index) {
               <li class="client-links__call" [attr.data-state]="call.status">
                 <div class="client-links__target">
@@ -192,7 +192,7 @@
           @if (frontend.diagnostics.length) {
             <div class="client-links__details">
               <h4 class="client-links__heading">{{ i18n.translate("clientUsage.diagnostics") }}</h4>
-              <ul class="workflow-list">
+              <ul class="workflow__list">
                 @for (diagnostic of frontend.diagnostics; track $index) {
                   <li class="client-links__item"><code class="client-links__code">{{ diagnostic.file }}</code><span> · {{ reasonLabel(diagnostic.reason) }}</span></li>
                 }
@@ -204,7 +204,7 @@
               <div class="client-links__details">
                 <h4 class="client-links__heading">{{ i18n.translate("clientUsage.unconfirmedOperations") }}</h4>
                 <p class="client-links__text">{{ serviceLabel(backend.serviceId, backend.root) }}</p>
-                <ul class="workflow-list">
+                <ul class="workflow__list">
                   @for (operation of backend.operationsWithoutConfirmedConsumer; track $index) {
                     <li class="client-links__operation">
                       <tanit-badge [attr.data-method]="operation.method">{{ operation.method }}</tanit-badge>

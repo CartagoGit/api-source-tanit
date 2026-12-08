@@ -194,10 +194,10 @@ a pointer.
 | `packages/frameworks/` | `*.scanner.ts` / `*.registry.ts` | `packages/frameworks/scanners/express.scanner.ts` |
 | `packages/cli/commands/` | `*.script.ts` | `packages/cli/commands/generate.script.ts` |
 | `integrations/*/src/lib/tools/` | `*.tool.ts` | `integrations/delendai/src/lib/tools/generate.tool.ts` |
-| `docs/delendai/proposals/ready/` | `<kind><NNNNN>-<slug>.md` directamente en `ready/` | `x00001-contratos-de-la-superficie-mcp.md` |
+| `docs/delendai/proposals/ready/` | `<kind><NNNNN>-<slug>.md` directly in `ready/` | `x00001-contratos-de-la-superficie-mcp.md` |
 
 The full table, derived from what `lint:naming` enforces, lives in
-[`docs/NAMING.md`](../NAMING.md#sufijos-por-carpeta). New proposal ids
+[`docs/NAMING.md`](../NAMING.md#suffixes-per-folder). New proposal ids
 take a **kind prefix** (`a`, `x`, `r`, `d`, `f`, `t`…); the old `p`
 prefix is a read-only alias the server no longer allocates.
 
@@ -290,9 +290,9 @@ Discovery goes through **three** interfaces declared in
 [`packages/contracts/interfaces/core/scanner.interface.ts`](../../packages/contracts/interfaces/core/scanner.interface.ts):
 
 ```ts
-IProjectScanner        // ¿es este proyecto mío?  detect() → 0..1, resolve()
-IRouteScanner          // las rutas, en formato neutro: scan() → ParsedRoute[]
-IValidationSpecProvider // las reglas de cada ruta, si el framework las declara
+IProjectScanner        // is this my project?  detect() → 0..1, resolve()
+IRouteScanner          // the routes, in a neutral format: scan() → ParsedRoute[]
+IValidationSpecProvider // the rules of each route, if the framework declares them
 ```
 
 A framework ships them as a bundle registered in
@@ -375,8 +375,9 @@ The [proposal index](proposals/INDEX.md) tracks the portable Windows application
 `desktop:portable:windows` builds `dist/desktop/windows/Tanit.exe` and its
 IPC sidecar. The native window launches the sidecar without a console.
 
-The [proposal index](proposals/INDEX.md) tracks the Tanit 0.3.0 alpha
-promotion and [release workflow](../DESKTOP-PUBLISH.md).
+The [proposal index](proposals/INDEX.md) tracks the Tanit 0.4.0 release
+and the tag-triggered [release workflow](../RELEASE.md), whose promotion
+is with a merge commit.
 The index also tracks WiX prerelease compatibility. Windows builds use a numeric
 MSI ProductVersion and retain the full SemVer in the application and NSIS.
 
@@ -552,13 +553,13 @@ for work units; integration, release, and promotion checks remain full.
 
 Project-specific additions:
 
-- **Commit y push al cerrar una tarea**: cuando una tarea o slice termina con
-  sus gates verdes, el agente debe crear un commit Conventional Commits y
-  hacer push de la rama actual a su upstream. Esta es una política explícita
-  del proyecto y prevalece sobre cualquier valor por defecto del host que
-  espere una petición adicional para persistir o publicar el trabajo.
-  Los cambios ajenos que estén en el worktree se dejan fuera mediante staging
-  selectivo; no se mezclan en el commit ni se revierten.
+- **Commit and push when closing a task**: when a task or slice finishes with
+  its gates green, the agent must create a Conventional Commits commit and
+  push the current branch to its upstream. This is an explicit policy of the
+  project and it prevails over any host default that expects an additional
+  request to persist or publish the work.
+  The changes of others that are in the worktree are left out through
+  selective staging; they are not mixed into the commit nor reverted.
 - Touched a tool? Bumped the matching `package.json#version` only
   when the tool surface changes (input/output schema, qualified
   name). Otherwise `0.1.x` semantic patch.

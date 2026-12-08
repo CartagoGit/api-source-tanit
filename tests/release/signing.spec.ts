@@ -1899,7 +1899,7 @@ describe("the release policy", () => {
       }
     }
 
-    expect(docs).toContain("rotaci");
+    expect(docs.toLowerCase()).toContain("rotation");
     expect(docs.toLowerCase()).toContain("troubleshooting");
     expect(docs).toContain("verify-signature.sh");
     expect(docs).toContain("publish-gate.mjs");

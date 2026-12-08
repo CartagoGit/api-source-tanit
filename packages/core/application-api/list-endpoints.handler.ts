@@ -35,7 +35,7 @@ import { apiError } from "./error.js";
 import type { EndpointSpec } from "../../contracts/interfaces/core/endpoint-legacy.interface.js";
 import type { ParsedRoute } from "../../contracts/interfaces/core/scanner.interface.js";
 
-/** Resultado paginado de listar endpoints de un snapshot. */
+/** The paginated result of listing the endpoints of a snapshot. */
 import type { ListEndpointsOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 export type { ListEndpointsOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 
@@ -130,7 +130,7 @@ function frameworkOf(result: {
   return result.match?.framework ?? result.frameworks[0] ?? "unknown";
 }
 
-/** Crea el handler paginado para consultar endpoints del snapshot actual. */
+/** Creates the paginated handler to query the endpoints of the current snapshot. */
 export function createListEndpointsHandler(): IHandler<ListEndpointsInput, ListEndpointsOutput> {
   return {
     name: "list-endpoints",

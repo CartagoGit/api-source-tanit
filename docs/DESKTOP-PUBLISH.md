@@ -1,35 +1,35 @@
-# Publicar la aplicación de escritorio
+# Publishing the desktop app
 
-Cómo sacar una versión de los instaladores y dejarlos donde alguien
-pueda descargarlos.
+How to ship a version of the installers and leave them where somebody
+can download them.
 
 ---
 
-## Lo primero: los tres salen de CI, no de tu máquina
+## First: all three come from CI, not from your machine
 
-No es una preferencia. **Un `.dmg` no se construye desde Linux, ni un
-`.msi` desde macOS**: cada instalador exige el SDK de su sistema y su
-firma, y Tauri enlaza contra las librerías nativas de la máquina donde
-compila.
+It is not a preference. **A `.dmg` is not built from Linux, nor a `.msi`
+from macOS**: every installer demands the SDK of its system and its
+signature, and Tauri links against the native libraries of the machine
+where it compiles.
 
-`.github/workflows/release-desktop.yml` lo resuelve con una matriz de
-tres corredores:
+`.github/workflows/release-desktop.yml` solves it with a matrix of three
+runners:
 
-| Plataforma | Corredor | Produce |
+| Platform | Runner | Produces |
 |---|---|---|
 | Linux | `ubuntu-latest` | `.deb`, `.AppImage` |
 | macOS | `macos-latest` | `.dmg`, `.app` |
 | Windows | `windows-latest` | `.msi`, `.exe` |
 
-Va con `fail-fast: false` a propósito: si Windows falla, los otros dos
-tienen que llegar igual. Un fallo de una plataforma no es motivo para
-quedarse sin las otras.
+It uses `fail-fast: false` on purpose: if Windows fails, the other two
+still have to arrive. A failure on one platform is no reason to end up
+without the others.
 
 ---
 
-## Sacar una versión
+## Shipping a version
 
-### 1. Subir el número en los tres sitios
+### 1. Bump the number in the three places
 
 ```bash
 # package.json  →  "version"
@@ -37,126 +37,125 @@ quedarse sin las otras.
 # packages/contracts/constants/cli/cli-version.constant.ts  →  CLI_VERSION
 ```
 
-Tienen que coincidir. El de `package.json` describe el producto; el
-de `tauri.conf.json` va al nombre del instalador y a lo que enseña el
-sistema en «Programas instalados»; el de `CLI_VERSION` es lo que
-imprime `apisrc --version`.
+They have to match. The one in `package.json` describes the product; the
+one in `tauri.conf.json` goes into the installer name and into what the
+system shows in "Installed Programs"; the one in `CLI_VERSION` is what
+`apisrc --version` prints.
 
-`bun run lint:release-channel` lo comprueba, y además dice a qué canal
-pertenece la versión. La escalera de canales —alfa, beta, rc y
-estable— está en
-[RELEASE.md](RELEASE.md#los-canales-alfa-beta-rc-y-estable).
+`bun run lint:release-channel` checks it, and also says which channel the
+version belongs to. The channel ladder —alpha, beta, rc and stable— is in
+[RELEASE.md](RELEASE.md#publication-channels).
 
-### 2. Comprobar que el gate pasa entero
+### 2. Check that the gate passes whole
 
 ```bash
 bun run validate
 ```
 
-No es opcional. El instalador **contiene** el binario del CLI, así que
-publicar con el gate en rojo es meter el fallo dentro de algo que la
-gente instala en su equipo.
+It is not optional. The installer **contains** the CLI binary, so
+publishing with the gate red is putting the failure inside something
+people install on their machine.
 
-### 3. Mergear `develop` en `main`
+### 3. Merge `develop` into `main`
 
-La versión sale por `main`: cada PR de `develop` a `main` es una
-versión que se corta. El PR se mergea con **merge commit**, nunca con
-squash: la política del repo dice `mergeMethod: "merge"`, y un squash
-aplana la historia y deja fuera del árbol los commits que
-`lint:proposals` audita — el gate exige que cada `shippedIn` sea
-ancestro de HEAD, y la rama se quedaría en rojo.
+The version ships through `main`: every PR from `develop` to `main` is a
+version that gets cut. The PR is merged with a **merge commit**, never
+with a squash: the repo policy says `mergeMethod: "merge"`, and a squash
+flattens the history and leaves out of the tree the commits that
+`lint:proposals` audits — the gate demands that every `shippedIn` be an
+ancestor of HEAD, and the branch would be left red.
 
-### 4. Etiquetar
+### 4. Tag
 
 ```bash
 git tag v0.1.0-alpha.1
 git push origin v0.1.0-alpha.1
 ```
 
-El tag tiene que decir lo mismo que la versión del repo: el workflow
-compara el tag con el `package.json` y para si no coinciden.
+The tag has to say the same as the repo version: the workflow compares
+the tag with the `package.json` and stops if they do not match.
 
-El workflow `release-cut` se dispara con el tag y **crea la release**,
-con las notas que salen del CHANGELOG y con la marca de prerelease que
-decide el canal. Después, `release-binaries` adjunta los ejecutables y
-`release-desktop` los instaladores.
+The `release-cut` workflow triggers with the tag and **creates the
+release**, with the notes that come from the CHANGELOG and with the
+prerelease mark the channel decides. Afterwards, `release-binaries`
+attaches the executables and `release-desktop` the installers.
 
-### 5. Comprobar lo que ha salido
+### 5. Check what came out
 
-Descarga al menos uno e instálalo de verdad. Un `.deb` de 2 KB es un
-`.deb` vacío, y desde la página de releases se ve exactamente igual que
-uno bueno.
+Download at least one and really install it. A 2 KB `.deb` is an empty
+`.deb`, and from the releases page it looks exactly like a good one.
 
 ---
 
-## Firmar, y por qué todavía no
+## Signing, and why it is not done yet
 
-Sin firmar, los instaladores funcionan pero avisan:
+Unsigned, the installers work but warn:
 
-- **macOS**: Gatekeeper dice que «no se puede comprobar que no contenga
-  malware». Se abre con «Abrir de todos modos».
-- **Windows**: SmartScreen dice «editor desconocido». Se ejecuta con
-  «Más información → Ejecutar de todas formas».
+- **macOS**: Gatekeeper says that "it cannot be verified that it is free
+  of malware". It is opened with "Open Anyway".
+- **Windows**: SmartScreen says "unknown publisher". It is run with
+  "More info → Run anyway".
 
-Quitarlo cuesta dinero y trámite:
+Getting rid of it costs money and paperwork:
 
-| Plataforma | Qué hace falta |
+| Platform | What is needed |
 |---|---|
-| macOS | Cuenta Apple Developer (99 $/año) + notarización con `notarytool` |
-| Windows | Certificado Authenticode de una CA (~200-400 $/año) |
+| macOS | Apple Developer account (99 $/year) + notarization with `notarytool` |
+| Windows | Authenticode certificate from a CA (~200-400 $/year) |
 
-Cuando los haya, van como secretos del repositorio
-(`APPLE_CERTIFICATE`, `APPLE_ID`, `WINDOWS_CERTIFICATE`) y Tauri los usa
-solo. Hasta entonces, **lo honesto es documentar el aviso**, que es lo
-que hace [DESKTOP-INSTALL.md](DESKTOP-INSTALL.md), en vez de dejar que
-parezca que la aplicación está rota.
+When they exist, they go as repository secrets
+(`APPLE_CERTIFICATE`, `APPLE_ID`, `WINDOWS_CERTIFICATE`) and Tauri uses
+them only. Until then, **the honest thing is to document the warning**,
+which is what [DESKTOP-INSTALL.md](DESKTOP-INSTALL.md) does, instead of
+letting it look like the application is broken.
 
 ---
 
-## El CLI se distribuye con la release, no en npm
+## The CLI ships with the release, not on npm
 
-El CLI no se publica en npm. Sale en la **release de GitHub**, como
-ejecutable autocontenido por plataforma, y se descarga sin tener Bun ni
-Node instalados en la máquina destino.
+The CLI is not published on npm. It comes out in the **GitHub release**,
+as a self-contained executable per platform, and it is downloaded
+without having Bun or Node installed on the target machine.
 
-El tarball de npm se sigue **empaquetando y probando** en CI, pero sólo
-para comprobar que el paquete está bien:
+The npm tarball is still **packaged and tested** in CI, but only to check
+that the package is fine:
 
 ```bash
-bun run validate:package   # npm pack + instalación limpia + smoke
+bun run validate:package   # npm pack + clean install + smoke
 ```
 
-`validate:package` no es ceremonia: instala el tarball en un directorio
-temporal **sin Bun ni Node en el PATH del destino**, enlaza el binario y
-genera una colección. Es lo que comprueba la promesa del README —«no
-necesitan Bun ni Node instalados»— antes de que la compruebe alguien que
-se lo descarga.
+`validate:package` is not ceremony: it installs the tarball in a
+temporary directory **without Bun or Node in the target's PATH**, links
+the binary and generates a collection. It is what checks the README's
+promise — "they do not need Bun or Node installed" — before somebody who
+downloads it checks it for you.
 
-Lo que **no** hay es un `npm publish`. Publicar en npm es irreversible:
-una versión publicada no se puede volver a sacar. Un repositorio que
-ainda no ha salido una vez no tiene nada que ganar con un `dist-tag`
-`latest` que cualquiera que instale sin `--tag` se come.
+What there is **not** is an `npm publish`. Publishing to npm is
+irreversible: a published version cannot be taken back. A repository that
+has not shipped once has nothing to gain from a `latest` `dist-tag` that
+everybody installing without `--tag` gets.
 
 ---
 
-## Cuando algo falla
+## When something fails
 
-**El workflow produce un instalador vacío.** Casi siempre es que el
-sidecar no llegó: Tauri busca `binaries/apisrc-<target-triple>` y sin
-ese sufijo falla con un «no such file» que apunta a una ruta que sí
-existe. `desktop:build` lo compila y lo coloca en el mismo paso
-justamente por eso.
+**The workflow produces an empty installer.** Almost always the sidecar
+did not arrive: Tauri looks for `binaries/apisrc-<target-triple>` and
+without that suffix it fails with a "no such file" that points at a path
+that does exist. `desktop:build` compiles it and places it in the same
+step for exactly that reason.
 
-**El `.AppImage` no sale en el contenedor.** Es esperado: lo monta
-`linuxdeploy` con FUSE, y dentro de un contenedor no arranca ni dándole
-`/dev/fuse`, `SYS_ADMIN` y AppArmor abierto — se probó. En un corredor
-de CI sí sale. Por eso `docker:installers` pide solo `deb`.
+**The `.AppImage` does not come out in the container.** It is expected:
+`linuxdeploy` mounts it with FUSE, and inside a container it does not
+start even with `/dev/fuse`, `SYS_ADMIN` and AppArmor open — it was
+tested. On a CI runner it does come out. That is why `docker:installers`
+asks only for `deb`.
 
-**Rust se queja de `edition2024` o de una versión mínima.** El árbol de
-dependencias de Tauri la sube cada pocos meses y el error aparece como
-un fallo de una dependencia transitiva, sin mencionar a Tauri. La
-versión está fijada en `.docker/Dockerfile` con el historial de por qué
-se subió cada vez.
+**Rust complains about `edition2024` or about a minimum version.** The
+Tauri dependency tree bumps it every few months and the error shows up
+as a failure of a transitive dependency, without mentioning Tauri. The
+version is pinned in `.docker/Dockerfile` with the history of why it was
+bumped each time.
 
 ---
 

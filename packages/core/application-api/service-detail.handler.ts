@@ -39,7 +39,7 @@ function transportsOf(specs: ReadonlyArray<{ transport?: string }>): ReadonlyArr
   return [...transports].sort();
 }
 
-/** Crea el handler que describe un servicio del proyecto. */
+/** Creates the handler that describes a service of the project. */
 export function createServiceDetailHandler(): IHandler<ServiceDetailInput, ServiceDetailOutput> {
   return {
     name: "service-detail",

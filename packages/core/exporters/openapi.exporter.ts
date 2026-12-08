@@ -98,12 +98,12 @@ interface IComponentNames {
 function createComponentNames(): IComponentNames {
   const taken = new Map<string, Array<{ readonly name: string; readonly signature: string }>>();
   /**
-   * Todos los nombres ya entregados, no solo los de una misma base.
+   * All the names already handed out, not just the ones of a single base.
    *
-   * Sin esto, un esquema que se llama `User2` de verdad se pisaba
-   * con el `User2` que el asignador le daba al segundo `User`: los dos
-   * acababan en el mismo componente, y uno de los dos contratos
-   * desaparecia (auditoria 2026-12-06, §2.1).
+   * Without this, a schema genuinely named `User2` got overwritten by
+   * the `User2` that the assigner gave to the second `User`: both
+   * ended up in the same component, and one of the two contracts
+   * disappeared (audit 2026-12-06, §2.1).
    */
   const entregados = new Set<string>();
   return {
@@ -374,13 +374,13 @@ function responseSchemaOf(
 }
 
 /**
- * El `$ref` de un esquema.
+ * The `$ref` of a schema.
  *
- * Un solo camino para escribirlo: el nombre **asignado**, que es el
- * unico que sabe que el esquema tiene. Escribirlo por dos caminos
- * (uno con el nombre asignado y otro con el original) hacia que una
- * referencia dentro de una union apuntara al esquema equivocado
- * cuando habia un renombrado (auditoria 2026-12-06, §2.2).
+ * A single way to write it: the **assigned** name, which is the only
+ * one the schema knows it has. Writing it through two paths
+ * (one with the assigned name and another with the original) made a
+ * reference inside a union point to the wrong schema
+ * when there had been a rename (audit 2026-12-06, §2.2).
  */
 function schemaRef(state: IEmitState, node: ISchemaNode): string {
   const name = state.assigned.get(node.id) ?? node.name;

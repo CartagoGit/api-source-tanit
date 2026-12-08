@@ -57,19 +57,19 @@ function buildHonoReceiverSet(
 }
 
 /**
- * Extrae las rutas Hono del IR de un fichero ya parseado.
+ * Extracts the Hono routes from the IR of an already parsed file.
  *
- * Reconoce `app.get/post/...('/path', h)`, `app.all('/path', h)`
- * (emite `method: "ALL"`) y los mounts `app.route('/prefix', sub)`,
- * resolviendo el receiver solo contra routers Hono importados
- * (`hono`, `@hono/*`), no contra cualquier identificador. Un solo
- * pase sobre `calls` — el AST ya lo produjo el frontend; aquí solo se
- * interpreta.
+ * It recognizes `app.get/post/...('/path', h)`, `app.all('/path', h)`
+ * (it emits `method: "ALL"`) and the mounts `app.route('/prefix', sub)`,
+ * resolving the receiver only against imported Hono routers
+ * (`hono`, `@hono/*`), not against any identifier. A single
+ * pass over `calls` — the frontend already produced the AST; here it is
+ * only interpreted.
  *
- * @param calls - Route calls del LanguageIR (propagadas y resueltas).
- * @param bindings - Import bindings del mismo fichero (filtra receivers).
- * @param file - Ruta del fichero fuente, para anclar cada ruta.
- * @returns Rutas extraídas y mounts con prefijo, en orden de aparición.
+ * @param calls - Route calls of the LanguageIR (propagated and resolved).
+ * @param bindings - Import bindings of the same file (filters the receivers).
+ * @param file - Path of the source file, to anchor each route.
+ * @returns The extracted routes and the prefixed mounts, in order of appearance.
  */
 export function extractHonoRoutesFromIR(
   calls: ReadonlyArray<IRouteCallExpression>,

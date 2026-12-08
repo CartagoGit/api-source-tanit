@@ -1,85 +1,83 @@
-# El updater firmado
+# The signed updater
 
-Cómo se actualiza Tanit Desktop y por qué se puede creer.
+How Tanit Desktop updates itself and why it can be trusted.
 
-El updater no descarga: **decide si lo descargado se puede instalar**.
-Todo lo que sigue describe qué se comprueba, en qué orden, y qué
-pasa cuando algo no cuadra.
+The updater does not download: **it decides whether what was downloaded
+can be installed**. Everything below describes what is checked, in which
+order, and what happens when something does not match.
 
 ---
 
-## 1. La cadena de confianza
+## 1. The chain of trust
 
 ```
-  release (CI)                     endpoint (HTTPS)                app instalada
+  release (CI)                     endpoint (HTTPS)                installed app
        │                                  │                              │
        │  scripts/release/                │                              │
        │   build-update-manifest.mjs      │                              │
        │        │                         │                              │
-       │        ├─ firma el manifest ─────┼──► latest.json  +  .sig      │
-       │        └─ firma cada instalador  │                              │
+       │        ├─ signs the manifest ─────┼──► latest.json  +  .sig      │
+       │        └─ signs each installer    │                              │
        │                                  │                              │
        │                                  ▼                              ▼
        │                        packages/desktop/src/updater.rs
-       │                        (verifica firma, hash, versión y plataforma)
+       │                        (verifies signature, hash, version and platform)
 ```
 
-Tres implementaciones de las mismas reglas, con herramientas
-distintas:
+Three implementations of the same rules, with different tools:
 
-| Sitio | Qué hace | Con qué |
+| Place | What it does | With what |
 |---|---|---|
-| [packages/desktop/src/updater.rs](../packages/desktop/src/updater.rs) | El cliente: decide y aborta | `ring` (Ed25519), `sha2` |
-| [scripts/release/build-update-manifest.mjs](../scripts/release/build-update-manifest.mjs) | Construye y firma el manifest | `openssl` |
-| [scripts/release/verify-update.sh](../scripts/release/verify-update.sh) | Verifica, sin el cliente | `openssl`, `jq` |
+| [packages/desktop/src/updater.rs](../packages/desktop/src/updater.rs) | The client: it decides and aborts | `ring` (Ed25519), `sha2` |
+| [scripts/release/build-update-manifest.mjs](../scripts/release/build-update-manifest.mjs) | It builds and signs the manifest | `openssl` |
+| [scripts/release/verify-update.sh](../scripts/release/verify-update.sh) | It verifies, without the client | `openssl`, `jq` |
 
-No es duplicación por descuido: es lo que hace que un error en una de
-ellas no se esconda detrás de las otras dos, y lo que permite que un
-auditor verifique una release **sin la app**.
+It is not duplication by accident: it is what makes a bug in one of
+them not hide behind the other two, and what lets an auditor verify a
+release **without the app**.
 
-El contrato compartido —los nombres de los campos, los códigos de
-aborto y las constantes— vive en
+The shared contract —the field names, the abort codes and the
+constants— lives in
 [packages/contracts/interfaces/release/updater.interface.ts](../packages/contracts/interfaces/release/updater.interface.ts)
-y en
+and in
 [packages/contracts/constants/release/updater.constant.ts](../packages/contracts/constants/release/updater.constant.ts).
-El test [tests/desktop/updater-contract.rs](../tests/desktop/updater-contract.rs)
-compara el cliente con ese contrato, así que los tres no pueden
-separarse sin que el test lo diga.
+The test [tests/desktop/updater-contract.rs](../tests/desktop/updater-contract.rs)
+compares the client with that contract, so the three cannot drift apart
+without the test saying so.
 
 ---
 
-## 2. El contrato de inicialización
+## 2. The initialization contract
 
-El updater se inicializa con un contrato **explícito**. No hay valores
-implícitos escondidos en el cliente:
+The updater is initialized with an **explicit** contract. There are no
+implicit values hidden in the client:
 
-| Campo | Qué es | Por defecto |
+| Field | What it is | Default |
 |---|---|---|
-| `endpoint` | De dónde se lee el manifest | `https://updates.tanit.dev/latest.json` |
-| `publicKeyId` | Qué clave pública se espera | `tanit-updater-v1` |
-| `publicKeyPath` | Dónde vive la clave versionada | `packages/desktop/keys/tanit-updater-public-key-v1.pem` |
-| `currentVersion` | La versión instalada | la del paquete (`tauri.conf.json`) |
-| `timeoutMs` | Tiempo máximo de una petición | `15000` |
-| `retry` | Intentos, espera inicial, techo y multiplicador | `3`, `500 ms`, `4000 ms`, `2` |
+| `endpoint` | Where the manifest is read from | `https://updates.tanit.dev/latest.json` |
+| `publicKeyId` | Which public key is expected | `tanit-updater-v1` |
+| `publicKeyPath` | Where the versioned key lives | `packages/desktop/keys/tanit-updater-public-key-v1.pem` |
+| `currentVersion` | The installed version | the one of the package (`tauri.conf.json`) |
+| `timeoutMs` | Maximum time of one request | `15000` |
+| `retry` | Attempts, initial wait, ceiling and multiplier | `3`, `500 ms`, `4000 ms`, `2` |
 
-El entorno puede **acotar** el comportamiento, nunca cambiarle la
-política:
+The environment can **bound** the behaviour, never change its policy:
 
-- `TANIT_UPDATE_ENDPOINT` — otro endpoint (siempre HTTPS: el cliente
-  aborta antes de pedir nada si no lo es).
-- `TANIT_UPDATE_TIMEOUT_MS` — otro tiempo máximo.
-- `TANIT_UPDATE_MAX_ATTEMPTS` — otros intentos.
+- `TANIT_UPDATE_ENDPOINT` — another endpoint (always HTTPS: the client
+  aborts before requesting anything if it is not).
+- `TANIT_UPDATE_TIMEOUT_MS` — another maximum time.
+- `TANIT_UPDATE_MAX_ATTEMPTS` — other attempts.
 
-**La clave privada nunca entra en la app, ni en el repositorio, ni en
-los logs de build.** En el repositorio solo está la clave pública, que
-no da ningún poder: solo permite verificar.
+**The private key never enters the app, nor the repository, nor the
+build logs.** In the repository there is only the public key, which
+grants no power: it only allows verification.
 
 ---
 
-## 3. El manifest
+## 3. The manifest
 
-El manifest viaja por HTTPS y **viaja firmado**. Sin firma no hay
-manifest.
+The manifest travels over HTTPS and **travels signed**. Without a
+signature there is no manifest.
 
 ```json
 {
@@ -109,293 +107,292 @@ manifest.
 }
 ```
 
-- La **firma** del manifest va **fuera** (`latest.json.sig`, en
-  base64). Si fuera un campo dentro, el cliente tendría que parsear un
-  documento que todavía no sabe si es de fiar para decidir si es de
-  fiar.
-- La **firma** de cada instalador va **dentro** del target: es la que
-  acredita los bytes que se van a instalar.
-- El **hash** y la **firma** van juntos: un hash sin firma dice "no ha
-  cambiado", una firma sin hash dice "lo firmó alguien". Juntos dicen
-  "lo firmó alguien y no ha cambiado".
-- La **provenance** va dentro del manifest firmado, así que no es una
-  nota: es parte de lo que la firma cubre.
+- The **signature** of the manifest goes **outside** (`latest.json.sig`,
+  in base64). If it were a field inside, the client would have to parse
+  a document it does not yet know whether to trust in order to decide
+  whether to trust it.
+- The **signature** of each installer goes **inside** the target: it is
+  the one that attests the bytes that are going to be installed.
+- The **hash** and the **signature** go together: a hash without a
+  signature says "it has not changed", a signature without a hash says
+  "somebody signed it". Together they say "somebody signed it and it
+  has not changed".
+- The **provenance** goes inside the signed manifest, so it is not a
+  note: it is part of what the signature covers.
 
-### Quién produce el manifest
+### Who produces the manifest
 
-El manifest no lo escribe nadie a mano: lo escribe el pipeline de la
-release, en el job `publish` de
+Nobody writes the manifest by hand: the release pipeline writes it, in
+the `publish` job of
 [.github/workflows/release-desktop.yml](../.github/workflows/release-desktop.yml),
-después de que los instaladores de las cuatro plataformas están
-construidos, firmados y verificados:
+after the installers of the four platforms are built, signed and
+verified:
 
-1. La clave **privada** sale del secreto del CI (`TANIT_UPDATER_KEY`),
-   se materializa en un fichero temporal con permisos `600` y se
-   borra al terminar. Nunca está en el repo ni en los logs.
-2. `scripts/release/build-update-manifest.mjs` recorre los artefactos
-   que el manifest de la release ya describe, **recalcula** su SHA-256
-   y su tamaño, firma cada instalador y firma el manifest. La base de
-   las URLs es la de los assets de la release.
-3. `scripts/release/verify-update.sh` verifica el manifest con la
-   clave pública del repo, **sin** el cliente: si la clave del secreto
-   no es la del repo, o si un artefacto no cuadra, el job **falla
-   cerrado** y no se publica nada.
-4. `latest.json` y `latest.json.sig` se adjuntan a la release, al
-   lado de los instaladores.
+1. The **private** key comes out of the CI secret (`TANIT_UPDATER_KEY`),
+   is materialized in a temporary file with `600` permissions and is
+   deleted when it finishes. It is never in the repo nor in the logs.
+2. `scripts/release/build-update-manifest.mjs` walks the artifacts the
+   release manifest already describes, **recalculates** its SHA-256 and
+   its size, signs each installer and signs the manifest. The base of
+   the URLs is the one of the release assets.
+3. `scripts/release/verify-update.sh` verifies the manifest with the
+   public key of the repo, **without** the client: if the key of the
+   secret is not the one of the repo, or if an artifact does not match,
+   the job **fails closed** and nothing is published.
+4. `latest.json` and `latest.json.sig` are attached to the release,
+   next to the installers.
 
-El endpoint que el cliente lee (`https://updates.tanit.dev/latest.json`)
-es un nombre de infraestructura que **todavía no existe**: publicarlo
-es trabajo de quien monte el CDN que sirva esos adjuntos. Lo que sí
-existe y está probado es el ciclo completo de firma y verificación.
+The endpoint the client reads (`https://updates.tanit.dev/latest.json`)
+is an infrastructure name that **does not exist yet**: publishing it is
+the work of whoever mounts the CDN that serves those attachments. What
+does exist and is tested is the complete signing and verification
+cycle.
 
 ---
 
-## 4. Qué se comprueba y en qué orden
+## 4. What is checked and in which order
 
-**Antes de descargar** (el manifest):
+**Before downloading** (the manifest):
 
-1. El endpoint es HTTPS. Sin HTTPS no se pide nada.
-2. El manifest parsea y su `schema` es el esperado.
-3. El manifest declara **la misma clave** que el contrato.
-4. La **firma** del manifest verifica contra la clave pública.
-5. La versión ofrecida es **posterior** a la instalada.
-6. La app instalada todavía está soportada por el manifest.
-7. Hay un destino para **esta plataforma**, y su URL es HTTPS.
+1. The endpoint is HTTPS. Without HTTPS nothing is requested.
+2. The manifest parses and its `schema` is the expected one.
+3. The manifest declares **the same key** as the contract.
+4. The **signature** of the manifest verifies against the public key.
+5. The offered version is **later** than the installed one.
+6. The installed app is still supported by the manifest.
+7. There is a target for **this platform**, and its URL is HTTPS.
 
-**Después de descargar, antes de instalar** (el instalador):
+**After downloading, before installing** (the installer):
 
-8. El **hash** del instalador cuadra con el que dice el manifest.
-9. La **firma** del instalador verifica.
+8. The **hash** of the installer matches the one the manifest says.
+9. The **signature** of the installer verifies.
 
-Si algo falla, el updater **aborta**. No hay modo sin firma, no hay
-descarga por HTTP y no hay "instalar igual y avisar después". El
-aborto tiene tres cosas: un **código** estable, un **mensaje** que ve
-la persona, y un evento de **seguridad** cuando el motivo es un
-intento de sustitución.
+If something fails, the updater **aborts**. There is no unsigned mode,
+there is no download over HTTP and there is no "install anyway and warn
+later". The abort has three things: a stable **code**, a **message** the
+person sees, and a **security** event when the reason is a substitution
+attempt.
 
-Los contratos de escritorio comprueban que los comandos reales verifican el
-manifest firmado, fijan la versión aprobada antes de descargar y verifican hash
-y firma antes de escribir. La prueba del verificador de consola altera solo la
-firma del instalador y vuelve a firmar el manifest: un hash correcto no basta.
+The desktop contracts check that the real commands verify the signed
+manifest, pin the approved version before downloading and verify the
+hash and the signature before writing. The console verifier test alters
+only the installer signature and signs the manifest again: a correct
+hash is not enough.
 
-### Los códigos de aborto
+### The abort codes
 
-| Código | Qué pasó | ¿Evento de seguridad? |
+| Code | What happened | Security event? |
 |---|---|---|
-| `update.endpoint.missing` | No hay endpoint configurado | no |
-| `update.endpoint.not_https` | El endpoint o la URL del target no es HTTPS | no |
-| `update.endpoint.unavailable` | El endpoint no respondió | no |
-| `update.manifest.missing` | El manifest no llegó | no |
-| `update.manifest.invalid` | El manifest no es válido o le faltan campos | no |
-| `update.manifest.schema_mismatch` | El manifest es de otro esquema | no |
-| `update.public_key.invalid` | La clave pública no es una clave Ed25519 usable | **sí** |
-| `update.public_key.mismatch` | El manifest declara otra clave | **sí** |
-| `update.signature.invalid` | La firma no verifica | **sí** |
-| `update.version.not_newer` | La versión no es posterior | no |
-| `update.version.below_minimum` | La app es más vieja de lo soportado | no |
-| `update.target.unsupported` | No hay instalador para esta plataforma | no |
-| `update.download.failed` | La descarga falló | no |
-| `update.hash.mismatch` | El hash no cuadra | **sí** |
-| `update.size.mismatch` | El tamaño no cuadra | **sí** |
+| `update.endpoint.missing` | There is no configured endpoint | no |
+| `update.endpoint.not_https` | The endpoint or the target URL is not HTTPS | no |
+| `update.endpoint.unavailable` | The endpoint did not answer | no |
+| `update.manifest.missing` | The manifest did not arrive | no |
+| `update.manifest.invalid` | The manifest is not valid or fields are missing | no |
+| `update.manifest.schema_mismatch` | The manifest is of another schema | no |
+| `update.public_key.invalid` | The public key is not a usable Ed25519 key | **yes** |
+| `update.public_key.mismatch` | The manifest declares another key | **yes** |
+| `update.signature.invalid` | The signature does not verify | **yes** |
+| `update.version.not_newer` | The version is not later | no |
+| `update.version.below_minimum` | The app is older than supported | no |
+| `update.target.unsupported` | There is no installer for this platform | no |
+| `update.download.failed` | The download failed | no |
+| `update.hash.mismatch` | The hash does not match | **yes** |
+| `update.size.mismatch` | The size does not match | **yes** |
 
-#### Por qué `update.size.mismatch` es un evento de seguridad
+#### Why `update.size.mismatch` is a security event
 
-El tamaño va **dentro** del manifest firmado, así que un tamaño que no
-cuadra significa que los bytes descargados no son los que se
-firmaron. Podría parecer que ensancha el conjunto de "intentos de
-sustitución" —los mismos bytes alterados producen las dos cosas—, pero
-sacarlo de ese conjunto sería un **descuento de la alarma que el
-atacante controla**:
+The size goes **inside** the signed manifest, so a size that does not
+match means the downloaded bytes are not the ones that were signed. It
+might look like it widens the "substitution attempt" set — the same
+altered bytes produce both —, but taking it out of that set would be a
+**discount on the alarm that the attacker controls**:
 
-- `verify_artifact_hash` comprueba el tamaño **antes** que el hash. Si
-  el tamaño no cuadra, el hash no llega a comprobarse.
-- El verificador de consola (`scripts/release/verify-update.sh`) hace
-  **lo mismo, en el mismo orden**: primero el tamaño, después el
-  digest. Por eso puede emitir `update.size.mismatch` y no es un
-  código muerto: las dos implementaciones son equivalentes y un
-  instalador truncado produce el mismo código en las dos.
-- Si el desajuste de tamaño fuera "problema de operación", un atacante
-  que **truncara** el instalador provocaría un aborto clasificado
-  como operativo: la app seguiría funcionando, no habría evento de
-  seguridad y el log de seguridad no tendría nada.
-- Con los dos desajustes como evento de seguridad, el mismo truncamiento
-  deja la misma huella que un instalador de otro tamaño.
+- `verify_artifact_hash` checks the size **before** the hash. If the
+  size does not match, the hash is never checked.
+- The console verifier (`scripts/release/verify-update.sh`) does
+  **the same, in the same order**: first the size, then the digest.
+  That is why it can emit `update.size.mismatch` and it is not a dead
+  code: the two implementations are equivalent and a truncated
+  installer produces the same code in both.
+- If the size mismatch were an "operational problem", an attacker who
+  **truncated** the installer would cause an abort classified as
+  operational: the app would keep working, there would be no security
+  event and the security log would have nothing in it.
+- With both mismatches as a security event, the same truncation leaves
+  the same trace as an installer of a different size.
 
-La regla que se sigue: **la clasificación de un aborto no puede
-depender de lo que hizo el atacante**. Por eso el tamaño y el hash son
-los dos eventos de seguridad del instalador. La lista vive en
+The rule that is followed is: **the classification of an abort cannot
+depend on what the attacker did**. That is why the size and the hash
+are the two security events of the installer. The list lives in
 [updater.constant.ts](../packages/contracts/constants/release/updater.constant.ts)
-(`UPDATE_SECURITY_EVENT_CODES`) y en
+(`UPDATE_SECURITY_EVENT_CODES`) and in
 [`UpdateRejection::is_security_event`](../packages/desktop/src/updater.rs),
-y
+and
 [tests/desktop/updater-contract.rs](../tests/desktop/updater-contract.rs)
-fija que los dos lados dicen lo mismo.
+pins that both sides say the same thing.
 
-### Quién llama al updater y quién ve el evento
+### Who calls the updater and who sees the event
 
-Tres piezas, y las tres existen:
+Three pieces, and all three exist:
 
-| Pieza | Qué hace | Dónde |
+| Piece | What it does | Where |
 |---|---|---|
-| La comprobación de arranque | Al arrancar, la app pregunta si hay actualización, en segundo plano y sin bloquear la ventana | [main.rs](../packages/desktop/src/main.rs) (`setup`) |
-| El comando | El webview puede pedirla otra vez | `check_for_updates`, `download_update`, `update_status` |
-| El consumidor del evento de seguridad | Escribe el evento en el log de la app | [update_log.rs](../packages/desktop/src/update_log.rs) |
+| The boot check | On boot, the app asks whether there is an update, in the background and without blocking the window | [main.rs](../packages/desktop/src/main.rs) (`setup`) |
+| The command | The webview can ask for it again | `check_for_updates`, `download_update`, `update_status` |
+| The security event consumer | It writes the event in the app log | [update_log.rs](../packages/desktop/src/update_log.rs) |
 
-La app emite dos eventos de Tauri:
+The app emits two Tauri events:
 
-- `tanit://update-status` — el resultado de la comprobación, lo que ve
-  la interfaz.
-- `tanit://update-security-event` — **solo** cuando el motivo es un
-  intento de sustitución.
+- `tanit://update-status` — the result of the check, what the interface
+  sees.
+- `tanit://update-security-event` — **only** when the reason is a
+  substitution attempt.
 
-El evento de seguridad **no se queda en el evento**: se escribe en un
-fichero, una línea por evento, en JSON, en el directorio de logs de la
-app (`update-security.log`). El formato es JSON porque lo que se lee
-después lo lee una máquina:
+The security event **does not stay in the event**: it is written to a
+file, one line per event, in JSON, in the app's log directory
+(`update-security.log`). The format is JSON because what is read later
+is read by a machine:
 
 ```json
-{"timestamp":"2026-10-29T10:15:00Z","event":"update.security","code":"update.signature.invalid","message":"La firma del manifest de actualización no verifica. No se descarga ni se instala nada.","version":"0.1.0","endpoint":"https://updates.tanit.dev/latest.json"}
+{"timestamp":"2026-10-29T10:15:00Z","event":"update.security","code":"update.signature.invalid","message":"The update manifest signature does not verify. Nothing is downloaded and nothing is installed.","version":"0.1.0","endpoint":"https://updates.tanit.dev/latest.json"}
 ```
 
-Lo que **no** hay todavía: una superficie en la interfaz Angular que
-muestre el mensaje a la persona. El evento y el mensaje llegan al
-webview, y el evento queda persistido en el log; pintarlo en la
-ventana es trabajo de la app, no de esta pieza. Está anotado como
-tal en la propuesta de la slice.
+What is **not** there yet: a surface in the Angular interface that
+shows the message to the person. The event and the message reach the
+webview, and the event is persisted in the log; painting it in the
+window is the app's work, not this piece's. It is noted as such in the
+proposal of the slice.
 
 ---
 
-## 5. Rotación de claves
+## 5. Key rotation
 
-La clave pública está **versionada**: el identificador va en el nombre
-del fichero (`tanit-updater-public-key-v1.pem`) y el manifest declara
-con qué clave lo firmaron.
+The public key is **versioned**: the identifier goes in the file name
+(`tanit-updater-public-key-v1.pem`) and the manifest declares with
+which key it was signed.
 
-### Rotar
+### Rotating
 
-> **Lo que el código soporta hoy es una rotación *cortante*.** No hay
-> modo compatible: el cliente tiene **una** clave y **un**
-> identificador (`UpdaterContract.public_key_id` y
-> `UpdaterContract.public_key_pem`), y aborta con
-> `update.public_key.mismatch` en cuanto el manifest declara otro
-> identificador. Lo que sigue es el procedimiento real, con el orden
-> exacto; §5.1 explica por qué el corte es inevitable y cómo se
-> minimiza.
+> **What the code supports today is a *cutting* rotation.** There is no
+> compatible mode: the client has **one** key and **one** identifier
+> (`UpdaterContract.public_key_id` and `UpdaterContract.public_key_pem`),
+> and it aborts with `update.public_key.mismatch` as soon as the
+> manifest declares another identifier. What follows is the real
+> procedure, with the exact order; §5.1 explains why the cut is
+> unavoidable and how it is minimized.
 
-1. Generar el par nuevo **fuera del repositorio**:
+1. Generate the new pair **outside the repository**:
    ```bash
    openssl genpkey -algorithm ed25519 -out updater-v2.pem
    openssl pkey -in updater-v2.pem -pubout -out tanit-updater-public-key-v2.pem
    ```
-2. Publicar la clave nueva en el repo como
-   `packages/desktop/keys/tanit-updater-public-key-v2.pem`. Publicar
-   la clave **no** cambia nada del cliente: sólo añade un fichero.
-3. Meter la clave **privada** en el almacén de secretos del CI
-   (`TANIT_UPDATER_KEY`). Nunca en el repositorio.
-4. Cambiar el `publicKeyId` por defecto y el `publicKeyPath` en
+2. Publish the new key in the repo as
+   `packages/desktop/keys/tanit-updater-public-key-v2.pem`. Publishing
+   the key changes **nothing** in the client: it only adds a file.
+3. Put the **private** key in the CI secret store
+   (`TANIT_UPDATER_KEY`). Never in the repository.
+4. Change the default `publicKeyId` and the `publicKeyPath` in
    [updater.constant.ts](../packages/contracts/constants/release/updater.constant.ts)
-   y en `packages/desktop/src/updater.rs`, y publicar una release de
-   la app con ese cambio. **Esta release se descarga a mano**: el
-   updater de la versión anterior sólo acepta manifests firmados con
-   la clave vieja, y esta build nueva sólo acepta la nueva.
-5. Esperar a que la flota esté en esa release (el canal automático
-   sigue sirviendo el manifest de la clave vieja, y es el que la
-   lleva hasta allí).
-6. Publicar un manifest nuevo firmado con la clave **nueva** a partir
-   de ese momento. Los clientes que aún no se han actualizado dejan de
-   poder actualizarse solos y reciben `update.public_key.mismatch`.
+   and in `packages/desktop/src/updater.rs`, and publish a release of
+   the app with that change. **That release is downloaded by hand**: the
+   updater of the previous version only accepts manifests signed with
+   the old key, and this new build only accepts the new one.
+5. Wait for the fleet to be on that release (the automatic channel
+   keeps serving the manifest of the old key, and it is the one that
+   carries it there).
+6. Publish a new manifest signed with the **new** key from that moment
+   on. The clients that have not updated yet stop being able to update
+   themselves and get `update.public_key.mismatch`.
 
-La regla que no se puede saltar: **la clave activa no se sobrescribe
-en silencio**. Cambiar el fichero de la clave sin cambiar el
-identificador rompe las actualizaciones en curso sin que nadie lo
-note.
+The rule that cannot be skipped: **the active key is not overwritten
+in silence**. Changing the key file without changing the identifier
+breaks the updates in flight without anybody noticing.
 
-### 5.1 Por qué el corte es inevitable
+### 5.1 Why the cut is unavoidable
 
-El manifest se firma con **una** clave y el cliente verifica con
-**una** clave. En todo momento las dos tienen que ser la misma, o el
-cliente aborta. De ahí sale la aritmética:
+The manifest is signed with **one** key and the client verifies with
+**one** key. At every moment the two have to be the same, or the client
+aborts. Hence the arithmetic:
 
-| Momento | Manifest firmado con | Cliente v1 | Cliente v2 |
+| Moment | Manifest signed with | Client v1 | Client v2 |
 |---|---|---|---|
-| Antes de rotar | v1 | funciona | no existe |
-| Release con la clave v2, manifest aún en v1 | v1 | funciona | **aborta** (`mismatch`) |
-| Manifest en v2 | v2 | **aborta** (`mismatch`) | funciona |
+| Before rotating | v1 | works | does not exist |
+| Release with the v2 key, manifest still on v1 | v1 | works | **aborts** (`mismatch`) |
+| Manifest on v2 | v2 | **aborts** (`mismatch`) | works |
 
-La fila del medio es la que hace el corte inevitable: en algún
-momento hay clientes con la clave vieja y clientes con la nueva, y
-sólo uno de los dos grupos puede hablar con el canal. Aceptar
-las dos claves a la vez —una lista de claves en el contrato, y que el
-cliente pruebe con cada una— es lo que haría el cambio transparente,
-y **no está implementado**: el contrato tiene un `publicKeyId` y un
-`publicKeyPem`, no una lista.
+The middle row is what makes the cut unavoidable: at some point there
+are clients with the old key and clients with the new one, and only one
+of the two groups can talk to the channel. Accepting both keys at once
+—a list of keys in the contract, and the client trying each one— is
+what would make the change transparent, and **it is not implemented**:
+the contract has a `publicKeyId` and a `publicKeyPem`, not a list.
 
-El orden del §5 (publicar la clave, sacar la release con la clave
-nueva, **esperar** a la migración, y sólo entonces cambiar el
-manifest) es el que minimiza el corte: mientras el manifest siga en
-la clave vieja, el grupo viejo sigue actualizándose; cuando cambia,
-sólo se quedan sin canal los que no llegaron a la release nueva, y
-esos se avisan o se atienden a mano.
+The order of §5 (publish the key, cut the release with the new key,
+**wait** for the migration, and only then change the manifest) is the
+one that minimizes the cut: while the manifest stays on the old key,
+the old group keeps updating; when it changes, only the ones that did
+not reach the new release are left without a channel, and those are
+warned about or attended by hand.
 
-> **Aviso de operación:** la clave pública `tanit-updater-v1` que hay
-> hoy en el repositorio **no tiene mitad privada en ningún sitio**: la
-> que se usó para generarla se destruyó. Con el estado actual del
-> repositorio, el primer manifest publicable es el que se firme con
-> una clave **nueva** — es decir, la primera rotación de la historia
-> — o con la mitad privada de `v1`, que hay que provisionar en el
-> almacén de secretos del CI. Ver §3 ("Quién produce el manifest").
+> **Operational notice:** the public key `tanit-updater-v1` that is in
+> the repository today **has no private half anywhere**: the one used to
+> generate it was destroyed. With the current state of the repository,
+> the first publishable manifest is the one signed with a **new** key —
+> that is, the first rotation in history — or with the private half of
+> `v1`, which has to be provisioned in the CI secret store. See §3
+> ("Who produces the manifest").
 
-### Si la clave se compromete
+### If the key is compromised
 
-1. Publicar una clave nueva (v2) y actualizar el cliente.
-2. Publicar un manifest nuevo firmado con la v2.
-3. Revocar la v2 en cuanto toda la flota haya pasado a la v3.
-4. Los manifests firmados con la clave compromised se rechazan a
-   partir de ese momento: es exactamente el comportamiento que quiere
-   un atacante que no tener.
+1. Publish a new key (v2) and update the client.
+2. Publish a new manifest signed with v2.
+3. Revoke v2 as soon as the whole fleet has moved to v3.
+4. The manifests signed with the compromised key are rejected from that
+   moment on: it is exactly the behaviour an attacker wants not to have.
 
 ---
 
-## 6. Compatibilidad de manifests
+## 6. Manifest compatibility
 
-- El `schema` (`tanit.update.manifest/v1`) cambia **cuando cambia la
-  forma**. Un cliente que ve otro esquema aborta con
-  `update.manifest.schema_mismatch`: no intenta entenderlo a medias.
-- El `signatureAlgorithm` sólo admite `ed25519`. Si algún día se
-  añade otro, se añade como valor nuevo y el cliente viejo aborta.
-- `minimumSupportedVersion` es la **política del manifest**, no del
-  cliente: dice desde qué versión el manifest todavía sabe hablar con
-  los clientes. Si la app instalada es más vieja, el updater aborta
-  con `update.version.below_minimum` y dice que hay que descargar la
-  release a mano.
-- Los campos nuevos se **añaden**; los viejos no se quitan dentro de
-  un mismo esquema. Quitar un campo es un cambio de esquema.
+- The `schema` (`tanit.update.manifest/v1`) changes **when the shape
+  changes**. A client that sees another schema aborts with
+  `update.manifest.schema_mismatch`: it does not try to understand it
+  halfway.
+- The `signatureAlgorithm` only admits `ed25519`. If another one is
+  added someday, it is added as a new value and the old client aborts.
+- `minimumSupportedVersion` is the **policy of the manifest**, not of
+  the client: it says from which version the manifest still knows how to
+  talk to the clients. If the installed app is older, the updater aborts
+  with `update.version.below_minimum` and says that the release has to
+  be downloaded by hand.
+- New fields are **added**; old ones are not removed within the same
+  schema. Removing a field is a schema change.
 
 ---
 
-## 7. Verificación independiente
+## 7. Independent verification
 
-Un auditor no necesita la app. Con `openssl` y `jq`:
+An auditor does not need the app. With `openssl` and `jq`:
 
 ```bash
-# 1. La firma del manifest
+# 1. The signature of the manifest
 base64 -d latest.json.sig > /tmp/manifest.sig
 openssl pkeyutl -verify -pubin -inkey tanit-updater-public-key-v1.pem \
   -rawin -in latest.json -sigfile /tmp/manifest.sig
 
-# 2. El hash del instalador
+# 2. The hash of the installer
 sha256sum Tanit_0.2.0_amd64.deb
-# y comparar con el .sha256 del target del manifest
+# and compare it with the .sha256 of the manifest target
 
-# 3. La firma del instalador
+# 3. The signature of the installer
 jq -r '.targets[] | select(.os=="linux" and .arch=="x64" and .bundle=="deb") | .signature' \
   latest.json | base64 -d > /tmp/artifact.sig
 openssl pkeyutl -verify -pubin -inkey tanit-updater-public-key-v1.pem \
   -rawin -in Tanit_0.2.0_amd64.deb -sigfile /tmp/artifact.sig
 ```
 
-O, con el verificador del repo, que hace lo mismo y además comprueba
-la versión, la plataforma y que la URL sea HTTPS:
+Or, with the verifier of the repo, which does the same and also checks
+the version, the platform and that the URL is HTTPS:
 
 ```bash
 scripts/release/verify-update.sh \
@@ -408,97 +405,98 @@ scripts/release/verify-update.sh \
   --stage <staging>
 ```
 
-Sale con `0` si todo cuadra y con `1` si algo no cuadra, diciendo **qué**
-no cuadró.
+It exits with `0` if everything matches and with `1` if something does
+not match, saying **what** did not match.
 
 ---
 
 ## 8. Rollback
 
-### Qué significa aquí
+### What it means here
 
-El updater **no baja de versión**. Un manifest que ofrece una versión
-anterior o igual se rechaza con `update.version.not_newer`, siempre y
-de forma determinista. No hay un interruptor de "dejarme atrás": esa
-decisión no está en el cliente, porque un cliente que puede volver
-atrás es un cliente que un atacante puede usar para volver atrás.
+The updater **does not downgrade**. A manifest that offers an older or
+equal version is rejected with `update.version.not_newer`, always and
+deterministically. There is no "leave me behind" switch: that decision
+is not in the client, because a client that can go back is a client an
+attacker can use to go back.
 
-### Si una release sale mal
+### If a release goes wrong
 
-Un rollback **de la release** se hace publicando otra release, con una
-versión **mayor** y el contenido arreglado. El manifest nuevo es el
-que se sirve, y los clientes que lo comprueban pasan a esa versión.
+A rollback **of the release** is done by publishing another release,
+with a **higher** version and the content fixed. The new manifest is
+the one that is served, and the clients that check for updates move to
+that version.
 
-Procedimiento:
+Procedure:
 
-1. Corregir el problema y construir una release nueva con una
-   versión mayor (`0.2.1`, por ejemplo). **No** se republica la misma
-   versión: el manifest actual ya está firmado y publicado, y los
-   clientes que lo han descargado no lo vuelto a leer.
-2. Volver a firmar el manifest con la clave activa.
-3. Verificar con `verify-update.sh` antes de publicar.
-4. Publicar. Los clientes que comprueban actualizaciones verán la
-   versión nueva.
+1. Fix the problem and build a new release with a higher version
+   (`0.2.1`, for example). The same version is **not** republished: the
+   current manifest is already signed and published, and the clients
+   that downloaded it do not read it again.
+2. Sign the manifest again with the active key.
+3. Verify with `verify-update.sh` before publishing.
+4. Publish. The clients that check for updates will see the new version.
 
-### Si el manifest está mal
+### If the manifest is wrong
 
-- **Firma inválida**: el cliente aborta y no instala nada. Publicar
-  un manifest nuevo firmado correctamente; el malo se puede retirar
-  del endpoint, pero no hace falta: el cliente ya lo rechaza.
-- **Hash que no cuadra**: igual que arriba. Es además un evento de
-  seguridad: hay que mirar **qué** se publicó.
-- **Clave equivocada**: `update.public_key.mismatch`. O se publica con
-  la clave que el cliente espera, o se actualiza el cliente (ver
-  §5).
+- **Invalid signature**: the client aborts and installs nothing.
+  Publish a new manifest signed correctly; the bad one can be taken
+  off the endpoint, but it is not needed: the client already rejects
+  it.
+- **Hash that does not match**: same as above. It is also a security
+  event: you have to look at **what** was published.
+- **Wrong key**: `update.public_key.mismatch`. Either it is published
+  with the key the client expects, or the client is updated (see §5).
 
-### Si el endpoint se cae
+### If the endpoint goes down
 
-La app se queda con la versión instalada y lo dice. Los reintentos
-(3 por defecto, con espera creciente) absorben un fallo pasajero; a
-partir de ahí, el mensaje es "no se pudo contactar con el servidor de
-actualizaciones" y se puede reintentar a mano. **Nunca** se descarga
-sin firma para "ir mientras tanto".
+The app stays on the installed version and says so. The retries
+(3 by default, with a growing wait) absorb a transient failure; from
+then on, the message is "the update server could not be contacted" and
+it can be retried by hand. It **never** downloads without a signature to
+"carry on in the meantime".
 
 ---
 
-## 9. Reproducirlo en local
+## 9. Reproducing it locally
 
-Sin red, sin cuenta y sin claves privadas en el repositorio:
+Without network, without an account and without private keys in the
+repository:
 
 ```bash
-# El contrato del cliente, con fixtures locales
+# The client contract, with local fixtures
 cargo test --test updater_contract --manifest-path packages/desktop/Cargo.toml
 
-# El ciclo completo: construir, firmar y verificar
+# The complete cycle: build, sign and verify
 bunx vitest run --project cli tests/release/updater.spec.ts
 ```
 
-La clave que usan las pruebas se genera en el propio test con
-`openssl` y su mitad privada se borra con el directorio temporal. Lo
-único versionado es la clave pública.
+The key the tests use is generated in the test itself with `openssl`
+and its private half is deleted with the temporary directory. The only
+versioned thing is the public key.
 
 ---
 
-## 10. Lo que este documento no cubre
+## 10. What this document does not cover
 
-- **La instalación en sí**: el updater deja el instalador verificado en
-  la carpeta de descargas. Que el sistema lo instale, y con qué
-  permisos, es cosa del sistema operativo.
-- **Los canales**: no hay alpha, ni beta, ni staged rollout. El
-  contrato es stable semver.
-- **La firma de la release**: la firma por plataforma (codesign,
-  Authenticode, GPG) es de [i00003 S2](RELEASE.md) y es
-  distinta de la firma del updater. Son dos capas: la del sistema
-  operativo y la del canal de actualización.
-- **La superficie de la interfaz**: el mensaje del aborted llega al
-  webview y el evento de seguridad queda en el log, pero **no hay**
-  todavía una pantalla en la app Angular que lo muestre a la persona.
-  Ese consumidor es trabajo de la app, no de esta pieza.
-- **La publicación del endpoint**: el nombre
-  `https://updates.tanit.dev/latest.json` es el destino acordado;
-  servirlo (el CDN, el `latest.json` y su `.sig` en la raíz) es
-  infraestructura que todavía no está montada.
-- **La clave privada de `tanit-updater-v1`**: no existe en ninguna
-  parte (ver el aviso de §5). El pipeline está cableado y probado, pero
-  el primer manifest real exige provisionar la clave en el almacén de
-  secretos del CI o rotar la clave.
+- **The installation itself**: the updater leaves the verified installer
+  in the downloads folder. That the system installs it, and with which
+  permissions, is up to the operating system.
+- **The channels**: there is no alpha, no beta, no staged rollout. The
+  contract is stable semver.
+- **The release signature**: the per-platform signature (codesign,
+  Authenticode, GPG) belongs to [i00003 S2](RELEASE.md) and is
+  different from the updater signature. They are two layers: the one of
+  the operating system and the one of the update channel.
+- **The interface surface**: the abort message reaches the webview and
+  the security event stays in the log, but there is **no** screen yet in
+  the Angular app that shows it to the person. That consumer is the
+  app's work, not this piece's.
+- **The publishing of the endpoint**: the name
+  `https://updates.tanit.dev/latest.json` is the agreed destination;
+  serving it (the CDN, the `latest.json` and its `.sig` at the root) is
+  infrastructure that is not mounted yet.
+- **The private key of `tanit-updater-v1`**: it does not exist anywhere
+  (see the notice in §5). The pipeline is wired and tested, but the
+  first real manifest requires provisioning the key in the CI secret
+  store or rotating the key.

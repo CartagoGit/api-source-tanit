@@ -12,7 +12,7 @@ import type { IStateDatabaseConnection } from "../../../contracts/interfaces/cor
 
 export type { IStateDatabaseConnection } from "../../../contracts/interfaces/core/state-persistence.interface.js";
 
-/** Abre la base de estado, aplica migraciones y configura SQLite. */
+/** Opens the state database, applies the migrations and configures SQLite. */
 export function openStateDatabase(path = resolveStateDatabasePath()): IStateDatabaseConnection<Database> {
   mkdirSync(dirname(path), { recursive: true });
   const database = new Database(path, { create: true, strict: true });

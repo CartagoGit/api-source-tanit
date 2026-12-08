@@ -11,7 +11,7 @@ export type {
   IShadowWriteDiagnostic,
 } from "../../contracts/interfaces/core/state-persistence.interface.js";
 
-/** Persiste snapshots opcionalmente sin activar autoridad durable. */
+/** Persists snapshots optionally without activating durable authority. */
 export class ShadowStateWriterService {
   public constructor(
     private readonly transactions: IShadowTransactionService,

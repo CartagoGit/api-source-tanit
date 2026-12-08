@@ -25,11 +25,11 @@ import { resolveExportDestination, writeExport } from "./export-artifacts.helper
 import { collectExportConsumerCounts } from "./export-consumers.helper.js";
 import { apiError } from "./error.js";
 
-/** Resultado de escribir los artefactos de un formato. */
+/** The result of writing the artifacts of a format. */
 import type { ExportOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 export type { ExportOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 
-/** Crea el handler que escribe los artefactos del formato pedido. */
+/** Creates the handler that writes the artifacts of the requested format. */
 export function createExportHandler(): IHandler<ExportInput, ExportOutput> {
   const history = new ProjectHistoryService();
   return {

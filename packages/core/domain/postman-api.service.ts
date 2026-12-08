@@ -16,7 +16,14 @@
  *
  * @see https://learning.postman.com/docs/developer/postman-api/intro-api/
  */
-import type { PostmanCollection } from "../../contracts/interfaces/core/postman.interface.js";
+import type {
+  IPostmanCallOptions,
+  IPostmanFetchInit,
+  IPostmanFetchLike,
+  IPostmanFetchResponse,
+  PostmanApiErrorCode,
+  PostmanCollection,
+} from "../../contracts/interfaces/core/postman.interface.js";
 import type {
   IPostmanApiOptions,
   IPostmanEnvironmentLink,
@@ -27,6 +34,16 @@ import type {
 const API_BASE = "https://api.getpostman.com";
 const COLLECTION_PAGE_SIZE = 100;
 
+/**
+ * How long a call to Postman may take before it is abandoned.
+ *
+ * Thirty seconds: long enough for a slow link and a big collection,
+ * short enough that a stuck connection does not leave the user
+ * looking at a spinner that never stops. A caller that knows better
+ * says so with `IPostmanCallOptions.timeoutMs`.
+ */
+const DEFAULT_TIMEOUT_MS = 30_000;
+
 /** An API error with the detail returned by Postman. */
 export class PostmanApiError extends Error {
   constructor(
@@ -35,6 +52,12 @@ export class PostmanApiError extends Error {
     readonly detail?: string,
     /** What the person in front of the screen can do about it. */
     readonly nextAction?: string,
+    /**
+     * Why the call failed, so the caller can tell a deadline from a
+     * broken connection and from a cancellation. An HTTP status
+     * failure unless the caller says otherwise.
+     */
+    readonly code: PostmanApiErrorCode = "HTTP",
   ) {
     super(message);
     this.name = "PostmanApiError";
@@ -351,46 +374,184 @@ interface IRequestOptions {
   readonly method: "GET" | "POST" | "PUT";
   readonly body?: unknown;
   readonly query?: Record<string, string> | undefined;
-  readonly options: IPostmanApiOptions;
+  readonly options: IPostmanCallOptions;
 }
 
+/**
+ * One call to the Postman API, under a deadline.
+ *
+ * ## Why there is a deadline
+ *
+ * The call used to be a bare `fetch`: no signal, no timer. A request
+ * that never got an answer never came back, so the push waited
+ * forever and the user had to kill the process.
+ *
+ * Now the call runs under a deadline — the `timeoutMs` of the options
+ * it is given (`IPostmanCallOptions`), and the default when the
+ * options do not say otherwise — and the deadline aborts it. Two
+ * waits are bounded, because they are two different waits:
+ *
+ *   · **the connection** — the deadline aborts the request, and a
+ *     `fetch` that honours the signal stops waiting.
+ *   · **the body** — a server can send the headers and then keep the
+ *     connection open forever, so the read of the body carries its
+ *     own deadline, of the same length.
+ *
+ * The `fetch` is still injectable (`fetchImpl`), so the whole failure
+ * is reproducible without a network.
+ */
 async function request<T = unknown>(path: string, config: IRequestOptions): Promise<T> {
-  const doFetch = config.options.fetchImpl ?? fetch;
+  // The seam. The platform's `fetch` and the one this repo declares by
+  // hand are not the same type: the repo's declaration knows nothing
+  // about `signal`, and the `AbortController` it declares hands out a
+  // signal that is not the platform's `AbortSignal`. The deadline
+  // needs a signal, and a signal is what the platform's `fetch`
+  // understands at runtime — so the call goes through the shape this
+  // service declares, and the response is read through the same one.
+  const doFetch = (config.options.fetchImpl ?? fetch) as IPostmanFetchLike;
+  const timeoutMs = deadlineOf(config.options);
   const query = config.query
     ? `?${Object.entries(config.query)
         .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
         .join("&")}`
     : "";
 
-  // The type is derived from `doFetch` instead of naming the global
-  // `FetchResponse`. That global is declared by `runtime.d.ts`, the hand-written
-  // replacement for `@types/node` used by this repo; the plugin compiles with
-  // real types and does not have it, so naming it broke its typecheck as soon
-  // as the plugin imported this module.
-  let response: Awaited<ReturnType<typeof doFetch>>;
+  // The response is read through the shape the service declares, not
+  // through the global `FetchResponse`: that global is declared by
+  // `runtime.d.ts`, the hand-written replacement for `@types/node`
+  // used by this repo; the plugin compiles with real types and does
+  // not have it, so naming it broke its typecheck as soon as the
+  // plugin imported this module.
+  let response: IPostmanFetchResponse;
+  const controller = new AbortController();
+  // The flag says that *this* deadline fired, not that the failure
+  // looked like one: an abort anybody else caused is a cancellation,
+  // and the two are told apart by who aborted, not by how it failed.
+  let expired = false;
+  const timer = setTimeout(() => {
+    expired = true;
+    controller.abort();
+  }, timeoutMs);
+
   try {
-    response = await doFetch(`${API_BASE}${path}${query}`, {
+    const init: IPostmanFetchInit = {
       method: config.method,
       headers: {
         "X-Api-Key": config.options.apiKey,
         "Content-Type": "application/json",
       },
       ...(config.body ? { body: JSON.stringify(config.body) } : {}),
-    });
-  } catch (err) {
-    throw new PostmanApiError(
-      "Could not reach api.getpostman.com. Check your network connection.",
-      0,
-      err instanceof Error ? err.message : String(err),
-    );
+      signal: controller.signal,
+    };
+    response = await doFetch(`${API_BASE}${path}${query}`, init);
+  } catch (failure) {
+    throw failureOf(failure, expired, timeoutMs);
+  } finally {
+    clearTimeout(timer);
   }
 
   if (!response.ok) {
-    const detail = await response.text().catch(() => "");
+    // The body of an error response is a courtesy: the status is what
+    // the caller acts on, so a body that never arrives does not
+    // replace the answer Postman already gave.
+    const detail = await readBounded(() => response.text(), timeoutMs).catch(() => "");
     throw new PostmanApiError(explainStatus(response.status), response.status, detail.slice(0, 400));
   }
 
-  return (await response.json()) as T;
+  return (await readBounded(() => response.json(), timeoutMs)) as T;
+}
+
+/**
+ * The deadline a call runs under.
+ *
+ * A value that is not a positive number is not a deadline anybody
+ * asked for, so the default answers for it.
+ */
+function deadlineOf(options: IPostmanCallOptions): number {
+  const asked = options.timeoutMs;
+  if (asked === undefined || !Number.isFinite(asked) || asked <= 0) {
+    return DEFAULT_TIMEOUT_MS;
+  }
+  return asked;
+}
+
+/**
+ * Reads the body of a response under a deadline.
+ *
+ * The body arrives after the headers, and a server that already
+ * answered can keep the connection open forever. The read gets its
+ * own deadline — the same length as the connection's — and gives up
+ * when it passes.
+ */
+async function readBounded<T>(read: () => Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(
+        new PostmanApiError(
+          `The Postman API answered but its body did not arrive within ${timeoutMs} ms.`,
+          0,
+          undefined,
+          "Try again; if it keeps happening, the answer does not fit the connection.",
+          "TIMEOUT",
+        ),
+      );
+    }, timeoutMs);
+  });
+
+  try {
+    return await Promise.race([read(), expired]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+/**
+ * Turns a failed call into the error the caller sees.
+ *
+ * Three failures look the same from the outside and mean different
+ * things: the deadline passed, the connection broke, or somebody
+ * aborted the call on purpose. The caller has to be able to tell
+ * them apart, because a timeout is worth retrying, a broken
+ * connection is worth reporting, and a cancellation was asked for.
+ */
+function failureOf(
+  failure: unknown,
+  expired: boolean,
+  timeoutMs: number,
+): PostmanApiError {
+  if (expired) {
+    return new PostmanApiError(
+      `The Postman API did not answer within ${timeoutMs} ms.`,
+      0,
+      undefined,
+      "Check the network connection and push again, or raise the timeout if the link is slow.",
+      "TIMEOUT",
+    );
+  }
+  if (isAbort(failure)) {
+    return new PostmanApiError(
+      "The Postman request was cancelled before it finished.",
+      0,
+      failure instanceof Error ? failure.message : String(failure),
+      undefined,
+      "CANCELED",
+    );
+  }
+  return new PostmanApiError(
+    "Could not reach api.getpostman.com. Check your network connection.",
+    0,
+    failure instanceof Error ? failure.message : String(failure),
+    undefined,
+    "NETWORK",
+  );
+}
+
+/** Whether the failure is an abort — from anybody but the deadline. */
+function isAbort(failure: unknown): boolean {
+  if (typeof failure !== "object" || failure === null) return false;
+  if (!("name" in failure)) return false;
+  return failure.name === "AbortError";
 }
 
 /** Translates the HTTP status code into something actionable. */

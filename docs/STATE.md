@@ -1,15 +1,13 @@
-# Estado durable
+# Durable state
 
-La persistencia durable de Tanit se mantiene detrás de contratos runtime-neutral. SQLite es infraestructura: `bun:sqlite` sólo se importa en `packages/core/state/sqlite/sqlite-connection.adapter.ts`; contratos y dominio no dependen de él.
+Tanit's durable persistence stays behind runtime-neutral contracts. SQLite is infrastructure: `bun:sqlite` is only imported in `packages/core/state/sqlite/sqlite-connection.adapter.ts`; the contracts and the domain do not depend on it.
 
-## Base de datos
+## Database
 
-La base usa `PRAGMA user_version` y migraciones forward-only reproducibles. La versión actual es `2`. Las migraciones se ejecutan dentro del límite transaccional del adapter y rechazan versiones futuras desconocidas. Un esquema corrupto no se repara silenciosamente.
+The database uses `PRAGMA user_version` and reproducible forward-only migrations. The current version is `2`. The migrations run inside the adapter's transactional boundary and reject unknown future versions. A corrupt schema is not silently repaired.
 
-El esquema separa `projects`, `snapshots`, `services`, `operations`, `servers`, `auth_profiles`, `schemas`, `diagnostics`, `provenance` y `source_files`. Los campos variables se almacenan como JSON únicamente en columnas `*_json`; secretos no forman parte del modelo de conexión.
+The schema separates `projects`, `snapshots`, `services`, `operations`, `servers`, `auth_profiles`, `schemas`, `diagnostics`, `provenance` and `source_files`. Variable fields are stored as JSON only in `*_json` columns; secrets are not part of the connection model.
 
-## Ubicación y conexión
+## Location and connection
 
-Por defecto, la base global del usuario vive en `~/.tanit/state.sqlite`. `TANIT_STATE_DB` permite sustituir la ruta para tests, CI, Docker y modo portable. Cada conexión activa foreign keys, WAL y `busy_timeout` de 5 segundos.
-
-La creación de la carpeta padre es responsabilidad de la infraestructura. Los consumidores futuros deben cerrar la conexión y mantener las escrituras dentro de transacciones explícitas.
+By default, the user's global database lives in `~/.tanit/state.sqlite`. `TANIT_STATE_DB` lets you replace the path for tests, CI, Docker and portable mode. Every connection enables foreign keys, WAL and a 5 second `busy_timeout`.

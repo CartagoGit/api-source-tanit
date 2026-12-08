@@ -29,7 +29,7 @@ import { computeCollectionStats } from "../domain/collection-stats.service.js";
 import type { StatsOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 export type { StatsOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 
-/** Crea el handler que mide la colección. */
+/** Creates the handler that measures the collection. */
 export function createStatsHandler(): IHandler<StatsInput, StatsOutput> {
   return {
     name: "stats",

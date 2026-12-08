@@ -281,7 +281,7 @@ async function routeToSpec(
 }
 
 /**
- * Descubre todos los endpoints del proyecto.
+ * Discovers all the endpoints of the project.
  *
  * @param config ProjectConfig (filePrefixes, uriGroupOverrides…).
  * @param manualOverrides Optional manual catalog (wins on conflicts).

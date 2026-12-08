@@ -30,7 +30,7 @@ import { validatePostmanCollection } from "../domain/collection-validator.servic
 import type { ValidateOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 export type { ValidateOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 
-/** Crea el handler que valida la colección. */
+/** Creates the handler that validates the collection. */
 export function createValidateHandler(): IHandler<ValidateInput, ValidateOutput> {
   return {
     name: "validate",
