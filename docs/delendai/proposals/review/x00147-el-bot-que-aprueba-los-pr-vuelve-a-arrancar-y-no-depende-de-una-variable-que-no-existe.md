@@ -2,10 +2,14 @@
 id: x00147
 title: "El bot que aprueba los PR vuelve a arrancar y no depende de una variable que no existe"
 kind: fix
-status: ready
+status: review
 type: proposal
 track: general
 date: 2026-12-06
+last-transition-id: dd9eae5e-7b02-4ddf-89f5-3a880008d1b7
+last-correlation-id: dd9eae5e-7b02-4ddf-89f5-3a880008d1b7
+last-transition-from: in-progress
+last-transition-at: 2026-12-08T01:57:30.536Z
 ---
 
 # x00147 — El bot que aprueba los PR vuelve a arrancar y no depende de una variable que no existe
@@ -43,15 +47,38 @@ De paso, el disparador no incluía `edited`. Un PR al que se le cambia la rama b
 - global_gate: none
 
 ### S1 — El bot arranca, no depende de una variable inexistente y se re-arma al cambiar la base
-- **Status**: ready
-- **Files**: `.github/workflows/auto-approve.yml`, `docs/delendai/proposals/ready/fixes/x00147-el-bot-que-aprueba-los-pr-vuelve-a-arrancar-y-no-depende-de-una-variable-que-no-existe.md`
+- **Status**: review
+- **Files**: `.github/workflows/auto-approve.yml`, `docs/delendai/proposals/review/x00147-el-bot-que-aprueba-los-pr-vuelve-a-arrancar-y-no-depende-de-una-variable-que-no-existe.md`
 - **Gate**: lint
 - **Decisions**: El dueño se lee con `github.repository_owner`, que es el context de GitHub y siempre esta disponible; la variable `vars.OWNER` desaparece. El disparador suma `edited`, para que cambiar la rama base de un PR vuelva a armar el bot. El resto del workflow —esperar a `ci-summary`, aprobar como `github-actions[bot]`, activar el auto-merge con merge commit— se conserva: la aprobacion sigue siendo la red de seguridad por si la proteccion vuelve a pedir una revision, y el auto-merge es lo que hace que un PR verde aterrice solo.
+- **Evidencia del cuarto criterio (medida el 2026-12-07)**: el bot dejó de
+  morir en `startup_failure` **por una causa que no era esta**: GitHub
+  bloquea `pull_request_target` en los repositorios públicos por
+  defecto, y la anotación del run lo decía literal (*"GitHub restricts
+  `pull_request_target` on public repositories by default"*). Con la
+  política de eventos aplicada (propuesta x-e1ad74d9, id `25144`), el
+  run de `auto-approve` **arrancó**: en el PR #366 el job terminó en
+  `success` y dejó la revisión `github-actions APPROVED`, y el check
+  *"aprobar y activar el auto-merge"* apareció en la lista de checks
+  del PR. Ese PR se fusionó solo con el auto-merge que el propio bot
+  activó.
+  - El workflow que se ejecuta de verdad es el de la **rama por
+    defecto** (`main`), no el de la base del PR: el log del run dice
+    `Download action repository 'actions/github-script@v7'`, y `v7`
+    solo existía en la copia de `main`. Por eso hacía falta además la
+    promoción a `main` de la 0.4.0 (PR #380), que lleva la copia
+    vigente con el guard que captura el refusal `is in unstable
+    status`. Sin ese guard el bot aprobaba el PR y su paso de
+    auto-merge moría en rojo.
 - acceptance:
   - ".github/workflows/auto-approve.yml: el `if:` del job no menciona ninguna variable de repositorio y lee el dueno con `github.repository_owner`."
   - ".github/workflows/auto-approve.yml: el disparador incluye `edited`, de modo que cambiar la rama base de un PR vuelve a lanzar el bot."
   - ".github/workflows/auto-approve.yml: el workflow sigue unificado con `lint:workflows`, que sale 0."
   - "Un PR abierto del dueno produce un run de `auto-approve` que no termina en `startup_failure`, y el check del bot aparece en la lista de checks del PR."
+- ledger: {"activeMs":409570,"agent":"minimax-m3","at":"2026-12-08T01:57:28.570Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3/implement/x00147-S1-g1/auto-approve-restart","wallMs":409570}
+- shipped-in: `cbb603600c55`
+- review-state: in_review
+- review-implementer: minimax-m3
 
 ## acceptance
 
