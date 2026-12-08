@@ -245,6 +245,30 @@ describe("gate de componentes muertos", () => {
     }
   });
 
+  test("un componente que el código nombra por su clase no es código muerto", async () => {
+    const dir = await tmpDir("mounted-");
+    try {
+      await writeComponent(dir, "dynamic", "DynamicComponent", "tanit-dynamic", "<p>dynamic</p>");
+      await writeComponent(dir, "host", "HostComponent", "tanit-host", "<p>host</p>");
+      // El shell monta las secciones con `ngComponentOutlet`: el
+      // módulo que las registra las nombra por su clase, y ninguna
+      // plantilla las nombra.
+      await writeFile(
+        join(dir, "registry.constant.ts"),
+        'import { DynamicComponent } from "./dynamic.component";\n\nexport const mounted = [DynamicComponent];\n',
+      );
+
+      const dead = await findDeadComponents(dir);
+      const selectors = dead.map((component) => component.selector);
+      expect(selectors).not.toContain("tanit-dynamic");
+      // El que nadie nombra sigue muerto: la regla no resucita a
+      // todos.
+      expect(selectors).toContain("tanit-host");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   test("ni la plantilla propia ni el spec propio cuentan como uso", async () => {
     const dir = await tmpDir("self-usage-");
     try {

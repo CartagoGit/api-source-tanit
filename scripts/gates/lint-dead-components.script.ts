@@ -29,6 +29,18 @@
  *   aparece en la plantilla.
  * - Un selector de clase (`.mi-clase`) cuenta cuando la clase aparece
  *   dentro de un `class="..."`.
+ * - **Una clase que el código importa**: un componente del que otro
+ *   fichero de la app —uno que no sea su propio `.ts` ni un
+ *   `.spec.ts`— **importa** por su clase cuenta como usado. La app
+ *   no siempre monta un componente desde una plantilla: las
+ *   secciones de la navegación se montan con `ngComponentOutlet`, y
+ *   el módulo que las registra las importa por su clase. Sin esta
+ *   regla, el gate llamaría "código muerto" a quince componentes que
+ *   la app monta delante de quien la usa.
+ *
+ *   El uso se resuelve por el **fichero** que se importa, no por el
+ *   nombre de la clase: dos componentes distintos pueden llamarse
+ *   igual, y el que se importa es el que cuenta.
  *
  * ## Qué cuenta como plantilla
  *
@@ -77,6 +89,8 @@ interface IComponent {
   readonly file: string;
   /** Los selectores que declara el decorador. */
   readonly selectors: readonly string[];
+  /** El nombre de la clase que declara, si lo declara. */
+  readonly className: string | undefined;
   /**
    * Las plantillas que le pertenecen y que, por tanto, no cuentan
    * como uso de sus propios selectores.
@@ -243,6 +257,17 @@ async function collectTemplates(appSrc: string): Promise<Map<string, ITemplateUs
 }
 
 /**
+ * El nombre de la clase que declara un componente.
+ *
+ * Es lo que el código nombra cuando monta un componente sin
+ * plantilla: `ngComponentOutlet` pide una clase, no una etiqueta.
+ */
+export function parseClassName(source: string): string | undefined {
+  const match = /export\s+class\s+(\w+)/.exec(source);
+  return match?.[1];
+}
+
+/**
  * Los componentes de la app, con sus selectores y sus plantillas propias.
  */
 async function collectComponents(appSrc: string): Promise<IComponent[]> {
@@ -257,10 +282,59 @@ async function collectComponents(appSrc: string): Promise<IComponent[]> {
     const templateUrl = /^[ \t]*templateUrl[ \t]*:[ \t]*"([^"]+)"/m.exec(source);
     if (templateUrl) ownTemplates.add(join(dirname(file), templateUrl[1] ?? ""));
 
-    components.push({ file, selectors, ownTemplates });
+    components.push({ file, selectors, className: parseClassName(source), ownTemplates });
   }
 
   return components;
+}
+
+/**
+ * Los componentes que el código de la app importa por su clase.
+ *
+ * Una plantilla no es la única forma de usar un componente: el shell
+ * monta las secciones de la navegación con `ngComponentOutlet`, y el
+ * módulo que las registra las importa por su clase. Un componente así
+ * está vivo, y el gate tiene que verlo.
+ *
+ * El uso se resuelve por el **fichero** importado, no por el nombre
+ * de la clase: dos componentes distintos pueden llamarse igual, y el
+ * que se importa es el que cuenta.
+ *
+ * El propio `.ts` del componente no cuenta —un componente no se usa a
+ * sí mismo— y los `.spec.ts` tampoco: un test que monta un
+ * componente en su `TestBed` no lo convierte en código de producto.
+ */
+async function collectCodeUsages(
+  appSrc: string,
+  components: readonly IComponent[],
+): Promise<ReadonlySet<string>> {
+  const alive = new Set<string>();
+  const byFile = new Map<string, IComponent>();
+  for (const component of components) byFile.set(component.file, component);
+  if (byFile.size === 0) return alive;
+
+  for (const file of await collectFiles(appSrc, [".ts"])) {
+    if (file.endsWith(".spec.ts")) continue;
+    const source = await readFile(file, "utf8");
+    // `import { X } from "./x.component"`: sólo las importaciones con
+    // nombre. Un `import type` no monta nada.
+    for (const match of source.matchAll(/import\s+\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)) {
+      const specifier = match[2] ?? "";
+      if (!specifier.startsWith(".")) continue;
+      const target = `${resolve(dirname(file), specifier.replace(/\.js$/, ""))}.ts`;
+      const component = byFile.get(target);
+      if (component === undefined || component.file === file) continue;
+      const imported = (match[1] ?? "")
+        .split(",")
+        .map((name) => name.trim().split(/\s+as\s+/)[0]?.trim() ?? "")
+        .filter((name) => name.length > 0);
+      if (component.className !== undefined && imported.includes(component.className)) {
+        alive.add(component.file);
+      }
+    }
+  }
+
+  return alive;
 }
 
 /**
@@ -291,6 +365,7 @@ export async function findDeadComponents(appSrc: string): Promise<IDeadComponent
 async function scan(appSrc: string): Promise<IScan> {
   const components = await collectComponents(appSrc);
   const templates = await collectTemplates(appSrc);
+  const usedByCode = await collectCodeUsages(appSrc, components);
   const dead: IDeadComponent[] = [];
 
   for (const component of components) {
@@ -300,6 +375,7 @@ async function scan(appSrc: string): Promise<IScan> {
         component.selectors.some((selector) => isSelectorUsed(selector, usage)),
     );
     if (used) continue;
+    if (usedByCode.has(component.file)) continue;
 
     dead.push({
       file: displayPath(component.file),
