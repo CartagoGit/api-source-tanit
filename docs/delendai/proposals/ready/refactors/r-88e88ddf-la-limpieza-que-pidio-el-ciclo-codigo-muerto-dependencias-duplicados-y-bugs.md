@@ -91,4 +91,4 @@ Auditoria del 2026-12-08 sobre el repo recien released. Lo que salio, medido: do
 ## Ledger
 
 Contributions to the proposal as a whole, one record per line.
-- ledger: {"agent":"minimax-m3","at":"2026-12-08T01:54:24.547Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"phase":"create","unit":"wip/minimax-m3/create/r-88e88ddf-all-g1/standards-cleanup"}
+- ledger: {"activeMs":24000,"agent":"minimax-m3","at":"2026-12-08T01:54:24.547Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3/create/r-88e88ddf-all-g1/standards-cleanup","wallMs":24000}
