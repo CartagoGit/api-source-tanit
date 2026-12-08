@@ -40,6 +40,12 @@ jobs:
           bun run --cwd "$DELENDAI_RUNTIME_DIR/packages/core" build
       - name: Install plugin dependencies
         run: bun install --frozen-lockfile --ignore-scripts --cwd integrations/delendai
+      - name: Audit the plugin lockfile
+        # The integration has its own lockfile, so the root audit never
+        # sees it: a vulnerable dependency only the plugin pulls would
+        # ship without anybody looking at it.
+        working-directory: integrations/delendai
+        run: bun audit --audit-level=high
       - name: Resolve the core the plugin imports
         run: |
           mkdir -p integrations/delendai/node_modules/@delendai
