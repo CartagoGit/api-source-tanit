@@ -2,12 +2,16 @@
 id: r-88e88ddf
 title: "La limpieza que pidio el ciclo: codigo muerto, dependencias, duplicados y bugs"
 kind: refactor
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-08
 delendai-version: 0.4.7
 createdAt: 2026-12-08T01:54:19.377Z
+last-transition-id: d7285d8a-ba91-4708-bf56-95310f7048de
+last-correlation-id: d7285d8a-ba91-4708-bf56-95310f7048de
+last-transition-from: ready
+last-transition-at: 2026-12-08T08:55:29.288Z
 ---
 
 # r-88e88ddf — La limpieza que pidio el ciclo: codigo muerto, dependencias, duplicados y bugs
@@ -38,6 +42,7 @@ Auditoria del 2026-12-08 sobre el repo recien released. Lo que salio, medido: do
 - acceptance:
   - "tests/scripts-gates/lint-dead-components.spec.ts: el gate de componentes muertos lista los componentes que ninguna plantilla usa y falla si queda alguno."
   - "tests/scripts-gates/lint-dead-components.spec.ts: un componente que una plantilla usa no aparece en la lista, aunque se llame igual que otro huerfano."
+- ledger: {"activeMs":637000,"agent":"minimax-m3","at":"2026-12-08T13:24:43.471Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3/implement/r-88e88ddf-S1-g1/la-limpieza-que-pidio-el-ciclo-codigo-muerto","wallMs":23351471}
 
 ### S2 — S2
 - **Status**: pending
