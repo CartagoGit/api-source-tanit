@@ -47,6 +47,25 @@ De paso, el disparador no incluía `edited`. Un PR al que se le cambia la rama b
 - **Files**: `.github/workflows/auto-approve.yml`, `docs/delendai/proposals/ready/fixes/x00147-el-bot-que-aprueba-los-pr-vuelve-a-arrancar-y-no-depende-de-una-variable-que-no-existe.md`
 - **Gate**: lint
 - **Decisions**: El dueño se lee con `github.repository_owner`, que es el context de GitHub y siempre esta disponible; la variable `vars.OWNER` desaparece. El disparador suma `edited`, para que cambiar la rama base de un PR vuelva a armar el bot. El resto del workflow —esperar a `ci-summary`, aprobar como `github-actions[bot]`, activar el auto-merge con merge commit— se conserva: la aprobacion sigue siendo la red de seguridad por si la proteccion vuelve a pedir una revision, y el auto-merge es lo que hace que un PR verde aterrice solo.
+- **Evidencia del cuarto criterio (medida el 2026-12-07)**: el bot dejó de
+  morir en `startup_failure` **por una causa que no era esta**: GitHub
+  bloquea `pull_request_target` en los repositorios públicos por
+  defecto, y la anotación del run lo decía literal (*"GitHub restricts
+  `pull_request_target` on public repositories by default"*). Con la
+  política de eventos aplicada (propuesta x-e1ad74d9, id `25144`), el
+  run de `auto-approve` **arrancó**: en el PR #366 el job terminó en
+  `success` y dejó la revisión `github-actions APPROVED`, y el check
+  *"aprobar y activar el auto-merge"* apareció en la lista de checks
+  del PR. Ese PR se fusionó solo con el auto-merge que el propio bot
+  activó.
+  - El workflow que se ejecuta de verdad es el de la **rama por
+    defecto** (`main`), no el de la base del PR: el log del run dice
+    `Download action repository 'actions/github-script@v7'`, y `v7`
+    solo existía en la copia de `main`. Por eso hacía falta además la
+    promoción a `main` de la 0.4.0 (PR #380), que lleva la copia
+    vigente con el guard que captura el refusal `is in unstable
+    status`. Sin ese guard el bot aprobaba el PR y su paso de
+    auto-merge moría en rojo.
 - acceptance:
   - ".github/workflows/auto-approve.yml: el `if:` del job no menciona ninguna variable de repositorio y lee el dueno con `github.repository_owner`."
   - ".github/workflows/auto-approve.yml: el disparador incluye `edited`, de modo que cambiar la rama base de un PR vuelve a lanzar el bot."
