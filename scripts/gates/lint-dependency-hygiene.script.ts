@@ -342,7 +342,7 @@ export function packageNameOf(specifier: string): string | null {
 /**
  * Los especificadores que un fichero importa.
  *
- * Las líneas de comentario se saltan: un comentario que mentiona un
+ * Las líneas de comentario se saltan: un comentario que menciona un
  * paquete no lo importa. El resto se lee con los patrones de
  * {@link IMPORT_PATTERNS}.
  */
