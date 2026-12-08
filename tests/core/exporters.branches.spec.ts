@@ -303,7 +303,11 @@ describe("colecciones en los bordes", () => {
     expect(props.cuenta.type).toBe("integer");
     expect(props.ratio.type).toBe("number");
     expect(props.vivo.type).toBe("boolean");
-    expect(props.etiquetas).toMatchObject({ type: "array", items: { type: "string" } });
+    // An array whose elements nobody described declares an empty
+    // `items` ("no restriction"), not an invented `string`: the flat
+    // field does not say what the elements are (x-6356d52e S3).
+    expect(props.etiquetas.type).toBe("array");
+    expect(props.etiquetas.items).toEqual({});
     expect(props.casa.type).toBe("object");
     expect(props.modo).toMatchObject({ type: "string", enum: ["a", "b"] });
     expect(props.cuando.format).toBe("date");
