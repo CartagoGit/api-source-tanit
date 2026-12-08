@@ -1,0 +1,1216 @@
+/**
+ * Fuentes remotas de Git: resolver una rama y preparar el árbol.
+ *
+ * Propuesta `f00026`, slice S1.
+ *
+ * ## Qué hace este módulo
+ *
+ * Dos cosas, y solo dos:
+ *
+ *   1. **Resolver** una URL de Git y un nombre literal de rama. La
+ *      rama se busca en `refs/heads`; si no se indica ninguna, se usa
+ *      la rama por defecto que anuncia el remoto. Del resultado
+ *      importa el **SHA exacto**: una rama se mueve, y un resultado
+ *      que no dice de qué commit salió no se puede reproducir.
+ *
+ *   2. **Preparar** el árbol en un directorio gestionado, con límites
+ *      de tiempo y de tamaño, cancelación y limpieza.
+ *
+ * ## Qué no hace, y por qué
+ *
+ * Del repositorio descargado no se ejecuta **nada**: ni código, ni
+ * hooks, ni submódulos, ni filtros del repositorio. Un repositorio
+ * ajeno es código de otra persona, y el único trabajo de esta
+ * herramienta es **leerlo**.
+ *
+ * Eso no es una promesa, son cuatro medidas concretas:
+ *
+ *   · El clon nunca lleva `--recurse-submodules`, y se anula
+ *     `submodule.recurse` por si el repositorio trae un
+ *     `.gitmodules`.
+ *   · `core.hooksPath` se apunta a un directorio sin hooks: git
+ *     **sí** ejecuta `post-checkout` al clonar (comprobado), y un
+ *     `core.hooksPath` en la configuración del usuario es un hook
+ *     esperando a que alguien clonee.
+ *   · La configuración del sistema y la global del usuario se
+ *     ignoran: de ahí vienen los filtros LFS, que ejecutan un
+ *     binario, y las reescrituras de URL (`insteadOf`), que destino
+ *     moverían la descarga sin que nadie lo pidiera.
+ *   · `--filter` no se pasa nunca, y `--sparse` tampoco: el clon es
+ *     del árbol entero, con una profundidad de 1 y una sola rama,
+ *     que recorta la **historia**, no los ficheros.
+ *
+ * ## Los errores
+ *
+ * Se distinguen cinco cosas, que son las que el usuario distingue:
+ * una **URL** que no sirve, una **rama** que no existe, una **red**
+ * que no llega, una **cancelación** y un **acceso denegado**. El
+ * resto de códigos son los límites de la operación (tiempo, tamaño,
+ * ruta) y el fallo que no encaja en ninguno.
+ *
+ * ## Dónde viven los tipos
+ *
+ * En `packages/contracts/`, no aquí. Un contrato al lado de su
+ * implementación obliga a importar la implementación para poder
+ * tipar el contrato, y el gate `lint:contracts` lo vigila.
+ *
+ * ## Dónde está el límite de seguridad
+ *
+ * Este módulo **valida** lo que se le pide: una URL que no sea un
+ * remoto, una rama que sea una opción, una ruta que se salga del
+ * árbol. Lo que **no** hace es decidir a qué red se puede llegar.
+ *
+ * Eso es una decisión del servicio que expone la función al usuario: la
+ * lista de transportes (`https`, `ssh`, `file`) no es una frontera
+ * de red. Un servicio web que acepte URLs de usuario tiene que
+ * decidir, **antes** de habilitarlas, a qué destinos puede llegar y
+ * si puede tocar redes privadas —un `127.0.0.1` o un `10.0.0.0/8`
+ * desde un servidor son la red interna de quien lo aloja—. Ese
+ * control pertenece al servicio, no a este módulo.
+ */
+import { spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
+import { mkdir, mkdtemp, readdir, realpath, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { ensureInside } from "../helpers/path-containment.helper.js";
+import {
+  DEFAULT_GIT_MAX_BYTES,
+  DEFAULT_GIT_TIMEOUT_MS,
+  GIT_KILL_GRACE_MS,
+  GIT_OUTPUT_LIMIT_BYTES,
+  GIT_REMOTE_SOURCES_DIR,
+  GIT_SIZE_CHECK_INTERVAL_MS,
+} from "../../contracts/constants/core/git-remote.constant.js";
+import type {
+  GitCommandFailure,
+  GitRemoteErrorCode,
+  GitRemoteRevisionResult,
+  GitRemoteTransport,
+  GitRemoteTreeResult,
+  IGitAbortSignal,
+  IGitCommandContext,
+  IGitCommandResult,
+  IGitCommandRunner,
+  IGitCredential,
+  IGitFailureContext,
+  IGitRemoteError,
+  IGitRemoteOptions,
+  IGitRemotePrepareOptions,
+  IGitRemoteRevision,
+  IPreparedGitTree,
+} from "../../contracts/interfaces/core/git-remote-source.interface.js";
+
+/** La URL parseada, tal y como la declara el runtime. */
+type ParsedUrl = InstanceType<typeof URL>;
+
+/** Los transportes que este módulo entiende, indexados por protocolo. */
+const TRANSPORTS: Readonly<Record<string, GitRemoteTransport>> = {
+  "https:": "https",
+  "ssh:": "ssh",
+  "git+ssh:": "ssh",
+  "file:": "file",
+};
+
+/** Los caracteres que git no admite en un nombre de rama. */
+const FORBIDDEN_BRANCH_CHARS = /[\s~^:?*[\]\\]/;
+
+/**
+ * Las variables de git que apuntan a otro repositorio.
+ *
+ * Si el proceso que llama ya estaba dentro de un `GIT_DIR`, el clon
+ * escribiría dentro de ese repositorio en lugar del directorio
+ * gestionado. Por eso se quitan.
+ */
+const AMBIENT_GIT_VARS: ReadonlyArray<string> = [
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_INDEX_FILE",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_COMMON_DIR",
+  "GIT_NAMESPACE",
+  "GIT_CEILING_DIRECTORIES",
+  "GIT_CONFIG",
+  "GIT_CONFIG_PARAMETERS",
+  "GIT_CONFIG_COUNT",
+  "GIT_QUARANTINE_PATH",
+  "GIT_SHALLOW_FILE",
+  // El askpass es otro programa que responde por la contraseña. Las
+  // credenciales entran por la interfaz explícita, no por un programa
+  // que el usuario tenga configurado en su configuración global.
+  "GIT_ASKPASS",
+];
+
+/**
+ * El archivo de configuración global que git va a leer.
+ *
+ * No existe, y no se crea nunca: es la forma portable de decir «sin
+ * configuración global». En POSIX bastaría `/dev/null`, pero en
+ * Windows ese nombre no existe. El identificador del proceso entra
+ * en el nombre para que dos procesos distintos no compartan el
+ * camino.
+ */
+const ISOLATED_GIT_CONFIG = join(tmpdir(), `tanit-git-isolated-config-${process.pid}`);
+
+/** Las marcas con las que git dice que no dejó entrar. */
+const ACCESS_DENIED_MARKERS: ReadonlyArray<string> = [
+  "authentication failed",
+  "could not read username",
+  "could not read password",
+  "terminal prompts disabled",
+  "permission denied",
+  "access denied",
+  "authentication required",
+  "invalid username or password",
+  "403 forbidden",
+  "401 unauthorized",
+];
+
+/** Las marcas con las que git dice que ese repositorio no está. */
+const REPOSITORY_NOT_FOUND_MARKERS: ReadonlyArray<string> = [
+  "does not appear to be a git repository",
+  "could not read from remote repository",
+  "repository not found",
+  "repository '",
+  "no such file or directory",
+  "404 not found",
+  "error: 404",
+];
+
+/** Las marcas con las que git dice que no llegó al remoto. */
+const NETWORK_MARKERS: ReadonlyArray<string> = [
+  "could not resolve host",
+  "temporary failure in name resolution",
+  "failed to connect",
+  "connection refused",
+  "connection reset",
+  "connection timed out",
+  "network is unreachable",
+  "no route to host",
+  "unable to access",
+  "timed out",
+  "timeout",
+  "unexpected disconnect",
+  "early eof",
+  "the remote end hung up",
+  "empty reply from server",
+  "ssl",
+  "tls",
+];
+
+/** El remoto ya preparado, con todo lo que hace falta para usarlo. */
+interface ITarget {
+  /** La URL, sin ninguna credencial dentro. */
+  readonly url: string;
+  /** El transporte que corresponde a la URL. */
+  readonly transport: GitRemoteTransport;
+  /** La rama validada, cuando se indicó alguna. */
+  readonly branch?: string;
+}
+
+/** Lo que se necesita para hablar con el remoto. */
+interface IRemoteContext {
+  readonly target: ITarget;
+  readonly runner: IGitCommandRunner;
+  readonly env: Record<string, string | undefined>;
+  readonly credential?: IGitCredential;
+  readonly timeoutMs: number;
+  readonly signal?: IGitAbortSignal;
+}
+
+/** Las referencias que anuncia el remoto. */
+interface IRemoteRefs {
+  /** La rama por defecto que anuncia el remoto, si la anuncia. */
+  readonly defaultBranch: string;
+  /** Las ramas publicadas, con su SHA. */
+  readonly branches: ReadonlyMap<string, string>;
+}
+
+/** Lo que se ha encontrado al mirar el árbol preparado. */
+interface ITreeInspection {
+  readonly bytes: number;
+  readonly files: number;
+  readonly safe: boolean;
+  readonly unsafePath?: string;
+}
+
+/* ------------------------------------------------------------------ *
+ * La URL
+ * ------------------------------------------------------------------ */
+
+/**
+ * Quita la contraseña de una URL.
+ *
+ * Una URL con contraseña dentro no se acepta, pero un error la
+ * menciona y ese error acaba en un log. La contraseña se va de ahí
+ * también.
+ */
+function sanitizeGitRemoteUrl(raw: string): string {
+  const schemeEnd = raw.indexOf("://");
+  if (schemeEnd < 0) return raw;
+  const authorityStart = schemeEnd + 3;
+  const slash = raw.indexOf("/", authorityStart);
+  const authority = slash < 0 ? raw.slice(authorityStart) : raw.slice(authorityStart, slash);
+  const at = authority.lastIndexOf("@");
+  if (at < 0) return raw;
+  const userinfo = authority.slice(0, at);
+  const colon = userinfo.indexOf(":");
+  if (colon < 0) return raw;
+  const user = userinfo.slice(0, colon);
+  const rest = raw.slice(authorityStart + at + 1);
+  return `${raw.slice(0, authorityStart)}${user}@${rest}`;
+}
+
+/**
+ * Quita las credenciales que git pueda haber impreso.
+ *
+ * `git` repite la URL en su error, y esa URL puede llevar un
+ * `usuario:contraseña@`. En el log eso no puede estar.
+ */
+function redactUserInfo(text: string): string {
+  return text.replace(/([^/\s]+)@(\S+)/g, (match, user: string, host: string) =>
+    user.includes(":") ? `***@${host}` : match,
+  );
+}
+
+/** Comprueba que la URL sea un remoto de Git usable. */
+function validateRemoteUrl(
+  raw: string,
+): { ok: true; url: string; transport: GitRemoteTransport } | { ok: false; reason: string } {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) return { ok: false, reason: "the URL is empty" };
+  if (/\s/.test(trimmed)) return { ok: false, reason: "the URL contains whitespace" };
+  if (trimmed.includes("#")) return { ok: false, reason: "the URL contains a fragment" };
+  if (trimmed.includes("?")) return { ok: false, reason: "the URL contains a query" };
+
+  let parsed: ParsedUrl;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { ok: false, reason: "the URL cannot be parsed" };
+  }
+
+  if (parsed.password !== "") {
+    return { ok: false, reason: "the URL carries a password" };
+  }
+
+  const transport = TRANSPORTS[parsed.protocol];
+  if (transport === undefined) {
+    const scheme = parsed.protocol.replace(":", "");
+    return { ok: false, reason: `the transport '${scheme}' is not supported` };
+  }
+
+  if (transport === "file") {
+    // `file://algo/ruta` es una URL con host, y en POSIX el host
+    // no significa nada: el repositorio está en la máquina, en la
+    // ruta. Un file URL con host no dice qué repositorio es.
+    if (parsed.hostname !== "") {
+      return { ok: false, reason: "a file URL cannot have a host" };
+    }
+    if (!parsed.pathname.startsWith("/")) {
+      return { ok: false, reason: "a file URL needs an absolute path" };
+    }
+    return { ok: true, url: trimmed, transport };
+  }
+
+  if (parsed.hostname === "") return { ok: false, reason: "the URL has no host" };
+  if (parsed.pathname === "" || parsed.pathname === "/") {
+    return { ok: false, reason: "the URL has no repository path" };
+  }
+
+  return { ok: true, url: trimmed, transport };
+}
+
+/**
+ * Comprueba que el nombre de la rama sea un nombre de rama.
+ *
+ * El nombre va a parar a la línea de órdenes de git, así que tiene que
+ * ser un nombre y no una opción: un `--upload-pack=...` colado de
+ * sombra sería ejecución de código.
+ */
+function validateBranchName(raw: string): { ok: true; branch: string } | { ok: false; reason: string } {
+  let name = raw.trim();
+  if (name.startsWith("refs/heads/")) name = name.slice("refs/heads/".length);
+
+  if (name.length === 0) return { ok: false, reason: "the branch name is empty" };
+  if (name.length > 255) return { ok: false, reason: "the branch name is too long" };
+  if (name.startsWith("-")) {
+    return { ok: false, reason: "a branch name cannot start with a dash" };
+  }
+  if (name.startsWith("/") || name.endsWith("/")) {
+    return { ok: false, reason: "a branch name cannot start or end with a slash" };
+  }
+  if (name.includes("//")) {
+    return { ok: false, reason: "a branch name cannot contain an empty segment" };
+  }
+  if (name.includes("..")) {
+    return { ok: false, reason: "a branch name cannot contain two dots in a row" };
+  }
+  if (name.includes("@{")) {
+    return { ok: false, reason: "a branch name cannot contain the sequence '@{' " };
+  }
+  if (name.endsWith(".lock")) {
+    return { ok: false, reason: "a branch name cannot end with '.lock'" };
+  }
+  if (FORBIDDEN_BRANCH_CHARS.test(name)) {
+    return { ok: false, reason: "the branch name has a character git does not admit" };
+  }
+  if (name.split("/").some((segment) => segment.startsWith("."))) {
+    return { ok: false, reason: "a branch segment cannot start with a dot" };
+  }
+
+  return { ok: true, branch: name };
+}
+
+/* ------------------------------------------------------------------ *
+ * Los errores
+ * ------------------------------------------------------------------ */
+
+/** La razón y el consejo de cada código de error. */
+function describeError(
+  code: GitRemoteErrorCode,
+  context: { readonly url: string; readonly branch?: string; readonly detail?: string },
+): { readonly reason: string; readonly nextAction: string } {
+  const detail = context.detail === undefined ? "" : ` ${context.detail}`;
+  const branch = context.branch === undefined ? "that branch" : `'${context.branch}'`;
+
+  switch (code) {
+    case "INVALID_URL":
+      return {
+        reason: `'${sanitizeGitRemoteUrl(context.url)}' is not a usable Git remote.`,
+        nextAction: "Use an https:// or ssh:// URL, without a password inside it.",
+      };
+    case "INVALID_BRANCH":
+      return {
+        reason: `'${context.branch ?? ""}' is not a branch name git admits.`,
+        nextAction: "Use a literal branch name, such as 'main'.",
+      };
+    case "BRANCH_NOT_FOUND":
+      return {
+        reason: `The remote does not publish ${branch}.`,
+        nextAction: "Pick one of the branches the remote publishes, or leave the branch empty to use the one it announces.",
+      };
+    case "NETWORK":
+      return {
+        reason: `The remote could not be reached.${detail}`,
+        nextAction: "Check the host and the network, and try again.",
+      };
+    case "CANCELLED":
+      return {
+        reason: "The operation was cancelled.",
+        nextAction: "Start it again if the tree is still needed.",
+      };
+    case "ACCESS_DENIED":
+      return {
+        reason: `The remote refused the access to '${sanitizeGitRemoteUrl(context.url)}'.${detail}`,
+        nextAction: "Provide an authorised credential for that host.",
+      };
+    case "REPOSITORY_NOT_FOUND":
+      return {
+        reason: `The remote does not publish '${sanitizeGitRemoteUrl(context.url)}'.${detail}`,
+        nextAction: "Check the URL, or provide a credential if the repository is private.",
+      };
+    case "TIMEOUT":
+      return {
+        reason: `The remote did not answer in time.${detail}`,
+        nextAction: "Raise the time limit, or try again when the network is calmer.",
+      };
+    case "SIZE_LIMIT":
+      return {
+        reason: `The repository did not fit in the size budget.${detail}`,
+        nextAction: "Raise the size budget, or point at a smaller repository.",
+      };
+    case "INVALID_PATH":
+      return {
+        reason: `The requested path is not inside the prepared tree.${detail}`,
+        nextAction: "Use a relative path inside the repository.",
+      };
+    case "UNSAFE_TREE":
+      return {
+        reason: `The prepared tree contains a link that leaves it.${detail}`,
+        nextAction: "Do not read that tree: it is not safe to read.",
+      };
+    case "GIT_FAILED":
+      return {
+        reason: `Git could not finish the operation.${detail}`,
+        nextAction: "Run git by hand with the same arguments to see what it says.",
+      };
+    default:
+      return {
+        reason: "The remote source could not be prepared.",
+        nextAction: "Run git by hand with the same arguments to see what it says.",
+      };
+  }
+}
+
+/** Monta el error de un código, con la URL y la rama que los tessieron. */
+function buildError(
+  code: GitRemoteErrorCode,
+  context: { readonly url: string; readonly branch?: string; readonly detail?: string },
+): IGitRemoteError {
+  const described = describeError(code, context);
+  const base = {
+    code,
+    reason: described.reason,
+    nextAction: described.nextAction,
+    url: sanitizeGitRemoteUrl(context.url),
+  };
+  return context.branch === undefined ? base : { ...base, branch: context.branch };
+}
+
+/**
+ * Dice en qué fallo de git se está.
+ *
+ * Es la única manera de que un caller distinga **por qué** el remoto
+ * falló sin tener que repetir el análisis del mensaje de git, que
+ * cambia entre versiones y entre proveedores.
+ *
+ * @param stderr Lo que git escribió en su error.
+ * @param context Lo que se sabe del intento.
+ */
+export function classifyGitFailure(
+  stderr: string,
+  context: IGitFailureContext,
+): GitRemoteErrorCode {
+  const text = stderr.toLowerCase();
+
+  if (ACCESS_DENIED_MARKERS.some((marker) => text.includes(marker))) {
+    return "ACCESS_DENIED";
+  }
+
+  if (REPOSITORY_NOT_FOUND_MARKERS.some((marker) => text.includes(marker))) {
+    // Git contesta «repository not found» tanto si el repositorio no
+    // existe como si se lo esconde. Cuando se le ofreció una
+    // credencial y aun así lo esconde, lo que se denegó fue el acceso.
+    return context.attemptedCredential ? "ACCESS_DENIED" : "REPOSITORY_NOT_FOUND";
+  }
+
+  if (NETWORK_MARKERS.some((marker) => text.includes(marker))) {
+    return "NETWORK";
+  }
+
+  return "GIT_FAILED";
+}
+
+/* ------------------------------------------------------------------ *
+ * El proceso de git
+ * ------------------------------------------------------------------ */
+
+/**
+ * Ejecuta una orden de git.
+ *
+ * Sin shell: los argumentos van en un array, así que una URL con un
+ * `;` no puede convertirse en otra orden. El proceso se mata cuando
+ * se acaba el tiempo, cuando el llamante cancela, o cuando el
+ * control del tamaño dice que pare.
+ */
+function runGitCommand(
+  binary: string,
+  args: ReadonlyArray<string>,
+  context: IGitCommandContext,
+): Promise<IGitCommandResult> {
+  return new Promise<IGitCommandResult>((resolve) => {
+    const stdoutDecoder = new TextDecoder("utf-8");
+    const stderrDecoder = new TextDecoder("utf-8");
+    let stdout = "";
+    let stderr = "";
+    let captured = 0;
+    let failure: GitCommandFailure | undefined;
+    let settled = false;
+    let ticking = false;
+    let spawned = false;
+    let killRequested = false;
+    let ticker: ReturnType<typeof setInterval> | undefined;
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
+
+    const child: ChildProcess = spawn(binary, [...args], {
+      stdio: ["ignore", "pipe", "pipe"],
+      cwd: context.cwd,
+      env: context.env,
+    });
+
+    const settle = (result: IGitCommandResult): void => {
+      if (settled) return;
+      settled = true;
+      for (const timer of timers) clearTimeout(timer);
+      if (ticker !== undefined) clearInterval(ticker);
+      resolve(result);
+    };
+
+    const stop = (why: GitCommandFailure): void => {
+      if (failure === undefined) failure = why;
+      killRequested = true;
+      // Un proceso que todavía no ha arrancado no se puede matar: la
+      // señal se perdería y el clon seguiría bajando sin que nadie
+      // lo supiera. Por eso la muerte se pide dos veces.
+      if (spawned) child.kill("SIGTERM");
+      const hard = setTimeout(() => {
+        child.kill("SIGKILL");
+      }, GIT_KILL_GRACE_MS);
+      timers.push(hard);
+    };
+
+    child.once("spawn", () => {
+      spawned = true;
+      if (killRequested) child.kill("SIGTERM");
+    });
+
+    child.stdout?.on("data", (chunk) => {
+      if (captured + chunk.length > context.outputLimitBytes) {
+        captured = context.outputLimitBytes;
+        stop("output");
+        return;
+      }
+      captured += chunk.length;
+      stdout += stdoutDecoder.decode(chunk, { stream: true });
+    });
+
+    child.stderr?.on("data", (chunk) => {
+      if (captured + chunk.length > context.outputLimitBytes) {
+        captured = context.outputLimitBytes;
+        stop("output");
+        return;
+      }
+      captured += chunk.length;
+      stderr += stderrDecoder.decode(chunk, { stream: true });
+    });
+
+    child.on("close", (code: number | null) => {
+      stdout += stdoutDecoder.decode();
+      stderr += stderrDecoder.decode();
+      settle({ code: code ?? -1, stdout, stderr, failure });
+    });
+
+    child.once("error", () => {
+      settle({ code: -1, stdout, stderr, failure: failure ?? "spawn" });
+    });
+
+    if (context.signal !== undefined) {
+      if (context.signal.aborted) {
+        stop("cancelled");
+      } else {
+        context.signal.addEventListener(
+          "abort",
+          () => {
+            stop("cancelled");
+          },
+          { once: true },
+        );
+      }
+    }
+
+    timers.push(
+      setTimeout(() => {
+        stop("timeout");
+      }, context.timeoutMs),
+    );
+
+    if (context.onTick !== undefined) {
+      ticker = setInterval(() => {
+        if (ticking || settled) return;
+        ticking = true;
+        void (async () => {
+          try {
+            const keep = await context.onTick?.();
+            if (keep === false) stop("limit");
+          } catch {
+            // El control del tamaño no puede tumbar la operación.
+          } finally {
+            ticking = false;
+          }
+        })();
+      }, GIT_SIZE_CHECK_INTERVAL_MS);
+    }
+  });
+}
+
+/**
+ * El ejecutor de órdenes de git que se usa por defecto.
+ *
+ * El binario lo dice el llamante: el de por defecto es el `git` del
+ * `PATH`.
+ */
+function createStandardRunner(binary: string): IGitCommandRunner {
+  return {
+    run(args, context) {
+      return runGitCommand(binary, args, context);
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ *
+ * El entorno del proceso de git
+ * ------------------------------------------------------------------ */
+
+/**
+ * El entorno con el que corre git.
+ *
+ * Se copia el del proceso y se quitan las variables que apuntan a
+ * otro repositorio. La configuración del sistema y la global del
+ * usuario se ignoran: de ahí vienen los filtros LFS —que ejecutan un
+ * binario al materializar los ficheros— y las reescrituras de URL,
+ * que moverían la descarga a otro sitio sin que nadie lo pidiera.
+ */
+function buildGitEnv(options: {
+  readonly credential?: IGitCredential;
+  readonly transport: GitRemoteTransport;
+}): Record<string, string | undefined> {
+  const env: Record<string, string | undefined> = { ...process.env };
+  for (const key of AMBIENT_GIT_VARS) delete env[key];
+
+  // Git no pregunta nada: sin esto se queda esperando una contraseña
+  // en una terminal que no existe.
+  env.GIT_TERMINAL_PROMPT = "0";
+  env.GIT_CONFIG_NOSYSTEM = "1";
+  env.GIT_CONFIG_GLOBAL = ISOLATED_GIT_CONFIG;
+
+  if (options.transport === "ssh" && env.GIT_SSH_COMMAND === undefined) {
+    env.GIT_SSH_COMMAND = "ssh -o BatchMode=yes";
+  }
+
+  if (options.credential !== undefined) {
+    // La credencial viaja por el entorno, no por la URL, ni por los
+    // argumentos —que se leen en la lista de procesos— ni por el
+    // resultado. Solo git la ve.
+    const basic = Buffer.from(
+      `${options.credential.username}:${options.credential.secret}`,
+    ).toString("base64");
+    env.GIT_CONFIG_COUNT = "1";
+    env.GIT_CONFIG_KEY_0 = "http.extraHeader";
+    env.GIT_CONFIG_VALUE_0 = `Authorization: Basic ${basic}`;
+  }
+
+  return env;
+}
+
+/* ------------------------------------------------------------------ *
+ * Lo que responde el remoto
+ * ------------------------------------------------------------------ */
+
+/** Lee las referencias que anuncia el remoto. */
+function parseLsRemote(output: string): IRemoteRefs {
+  const branches = new Map<string, string>();
+  let defaultBranch = "";
+
+  for (const line of output.split("\n")) {
+    const trimmed = line.trim();
+    if (trimmed.length === 0) continue;
+
+    if (trimmed.startsWith("ref: ")) {
+      const target = trimmed.slice("ref: ".length).split(/\s+/)[0] ?? "";
+      if (target.startsWith("refs/heads/")) {
+        defaultBranch = target.slice("refs/heads/".length);
+      }
+      continue;
+    }
+
+    const [sha, ref] = trimmed.split(/\s+/);
+    if (!sha || !ref) continue;
+    if (!ref.startsWith("refs/heads/")) continue;
+    branches.set(ref.slice("refs/heads/".length), sha);
+  }
+
+  return { defaultBranch, branches };
+}
+
+/* ------------------------------------------------------------------ *
+ * El árbol preparado
+ * ------------------------------------------------------------------ */
+
+/**
+ * Mira el árbol preparado: cuánto ocupa y si es seguro de leer.
+ *
+ * Un repositorio puede traer un enlace simbólico que apunte fuera —
+ * a `/etc`, o a la carpeta de secretos de quien lo clonó. El enlace
+ * no se sigue: se comprueba dónde apunta. Si apunta fuera, el árbol
+ * no se lee, porque leer un árbol de otro no es leer un repositorio.
+ */
+async function inspectTree(root: string): Promise<ITreeInspection> {
+  let bytes = 0;
+  let files = 0;
+  const pending: string[] = [root];
+
+  while (pending.length > 0) {
+    const current = pending.pop();
+    if (current === undefined) break;
+
+    let entries;
+    try {
+      entries = await readdir(current, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+
+    for (const entry of entries) {
+      const full = join(current, entry.name);
+
+      if (entry.isSymbolicLink()) {
+        let target: string;
+        try {
+          target = await realpath(full);
+        } catch {
+          // Un enlace colgante no lleva a ninguna parte: no es un
+          // salida del árbol.
+          continue;
+        }
+        const containment = await ensureInside(root, target);
+        if (!containment.ok) {
+          return { bytes, files, safe: false, unsafePath: full };
+        }
+        continue;
+      }
+
+      if (entry.isDirectory()) {
+        pending.push(full);
+        continue;
+      }
+
+      if (!entry.isFile()) continue;
+
+      try {
+        const details = await stat(full);
+        bytes += details.size;
+        files += 1;
+      } catch {
+        // Un fichero que desaparece mientras se mira no cuenta.
+      }
+    }
+  }
+
+  return { bytes, files, safe: true };
+}
+
+/**
+ * Cuánto ha bajándose el clon, a ojo.
+ *
+ * Los objetos que llegan van a un pack, así que el tamaño de ese
+ * fichero es una cota inferior de lo descargado. Es una lectura, no
+ * un recorrido: sirve para parar el clon **mientras** descarga.
+ */
+async function measurePackBytes(dir: string): Promise<number> {
+  const packDir = join(dir, ".git", "objects", "pack");
+  let names: string[];
+  try {
+    names = await readdir(packDir);
+  } catch {
+    return 0;
+  }
+
+  let total = 0;
+  for (const name of names) {
+    if (!name.endsWith(".pack")) continue;
+    try {
+      const details = await stat(join(packDir, name));
+      total += details.size;
+    } catch {
+      // El pack se está escribiendo: el tamaño de ahora no vale.
+    }
+  }
+  return total;
+}
+
+/**
+ * El directorio que hay que leer: la raíz del árbol, o el
+ * subdirectorio del monorepo.
+ *
+ * El subdirectorio se valida dos veces: por la forma —relativo, sin
+ * `..`— y por el sitio —que quede dentro del árbol, con los enlaces
+ * ya resueltos—.
+ */
+async function resolveReadPath(
+  root: string,
+  subdirectory: string | undefined,
+): Promise<{ ok: true; path: string } | { ok: false; reason: string }> {
+  const requested = subdirectory?.trim() ?? "";
+  if (requested.length === 0) return { ok: true, path: root };
+  if (requested.startsWith("/") || requested.includes("..")) {
+    return { ok: false, reason: `'${requested}' is not a relative path inside the repository` };
+  }
+
+  const containment = await ensureInside(root, join(root, requested));
+  if (!containment.ok) {
+    return { ok: false, reason: `'${requested}' is not inside the prepared tree` };
+  }
+
+  return { ok: true, path: containment.resolved };
+}
+
+/* ------------------------------------------------------------------ *
+ * La API
+ * ------------------------------------------------------------------ */
+
+/** Valida la URL, la rama y el transporte que se han pedido. */
+function validateTarget(
+  options: IGitRemoteOptions,
+): { ok: true; target: ITarget } | { ok: false; error: IGitRemoteError } {
+  const url = validateRemoteUrl(options.url);
+  if (!url.ok) {
+    return {
+      ok: false,
+      error: buildError("INVALID_URL", {
+        url: options.url,
+        detail: url.reason,
+      }),
+    };
+  }
+
+  if (options.transport !== undefined && options.transport !== url.transport) {
+    return {
+      ok: false,
+      error: buildError("INVALID_URL", {
+        url: options.url,
+        detail: `the URL is a '${url.transport}' remote, not a '${options.transport}' one`,
+      }),
+    };
+  }
+
+  if (options.branch === undefined) {
+    return { ok: true, target: { url: url.url, transport: url.transport } };
+  }
+
+  const branch = validateBranchName(options.branch);
+  if (!branch.ok) {
+    return {
+      ok: false,
+      error: buildError("INVALID_BRANCH", {
+        url: options.url,
+        branch: options.branch,
+        detail: branch.reason,
+      }),
+    };
+  }
+
+  return {
+    ok: true,
+    target: { url: url.url, transport: url.transport, branch: branch.branch },
+  };
+}
+
+/** El primer error que devuelve una orden de git, sin credenciales. */
+function failureOf(
+  outcome: IGitCommandResult,
+  context: { readonly url: string; readonly branch?: string },
+): IGitRemoteError | undefined {
+  switch (outcome.failure) {
+    case "cancelled":
+      return buildError("CANCELLED", context);
+    case "timeout":
+      return buildError("TIMEOUT", context);
+    case "limit":
+      return buildError("SIZE_LIMIT", context);
+    case "output":
+      return buildError("GIT_FAILED", {
+        ...context,
+        detail: "git wrote more output than the cap",
+      });
+    case "spawn":
+      return buildError("GIT_FAILED", {
+        ...context,
+        detail: "the git executable could not be started",
+      });
+    default:
+      return undefined;
+  }
+}
+
+/** Reúne todo lo que hace falta para hablar con el remoto. */
+async function buildRemoteContext(
+  options: IGitRemoteOptions,
+): Promise<{ ok: true; context: IRemoteContext } | { ok: false; error: IGitRemoteError }> {
+  const target = validateTarget(options);
+  if (!target.ok) return { ok: false, error: target.error };
+
+  let credential: IGitCredential | undefined;
+  if (options.credentials !== undefined) {
+    try {
+      credential = await options.credentials.credentialFor(target.target.url);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        ok: false,
+        error: buildError("GIT_FAILED", {
+          url: target.target.url,
+          detail: `the credential provider failed: ${redactUserInfo(message)}`,
+        }),
+      };
+    }
+  }
+
+  return {
+    ok: true,
+    context: {
+      target: target.target,
+      runner: options.runner ?? createStandardRunner(options.gitBinary ?? "git"),
+      env: buildGitEnv({ credential, transport: target.target.transport }),
+      credential,
+      timeoutMs: options.timeoutMs ?? DEFAULT_GIT_TIMEOUT_MS,
+      signal: options.signal,
+    },
+  };
+}
+
+/** Resuelve la rama y su SHA contra el remoto. */
+async function resolveRevision(
+  context: IRemoteContext,
+): Promise<GitRemoteRevisionResult> {
+  const { target, runner, env, credential, timeoutMs, signal } = context;
+
+  const outcome = await runner.run(["ls-remote", "--symref", "--", target.url], {
+    env,
+    signal,
+    timeoutMs,
+    outputLimitBytes: GIT_OUTPUT_LIMIT_BYTES,
+  });
+
+  const failure = failureOf(outcome, { url: target.url, branch: target.branch });
+  if (failure !== undefined) return { ok: false, error: failure };
+
+  if (outcome.code !== 0) {
+    const code = classifyGitFailure(outcome.stderr, {
+      attemptedCredential: credential !== undefined,
+    });
+    return {
+      ok: false,
+      error: buildError(code, {
+        url: target.url,
+        branch: target.branch,
+        detail: redactUserInfo(firstLine(outcome.stderr)),
+      }),
+    };
+  }
+
+  const refs = parseLsRemote(outcome.stdout);
+  const branch = target.branch ?? refs.defaultBranch;
+  if (branch === undefined || branch.length === 0) {
+    return {
+      ok: false,
+      error: buildError("BRANCH_NOT_FOUND", {
+        url: target.url,
+        detail: "the remote does not announce a default branch",
+      }),
+    };
+  }
+
+  const sha = refs.branches.get(branch);
+  if (sha === undefined) {
+    return { ok: false, error: buildError("BRANCH_NOT_FOUND", { url: target.url, branch }) };
+  }
+
+  const revision: IGitRemoteRevision = {
+    url: target.url,
+    branch,
+    sha,
+    defaultBranch: refs.defaultBranch,
+    transport: target.transport,
+  };
+  return { ok: true, revision };
+}
+
+/** La primera línea con contenido de un error de git. */
+function firstLine(text: string): string {
+  for (const line of text.split("\n")) {
+    const trimmed = line.trim();
+    if (trimmed.length === 0) continue;
+    return trimmed.length > 300 ? `${trimmed.slice(0, 300)}…` : trimmed;
+  }
+  return "";
+}
+
+/**
+ * Resuelve una URL de Git y una rama, y dice qué commit se va a leer.
+ *
+ * La rama se busca en `refs/heads` con su nombre literal. Si no se
+ * indica ninguna, se usa la rama por defecto que anuncia el remoto —
+ * la que git responde como destino de `HEAD`.
+ *
+ * @param options La URL, la rama y lo que haga falta para llegar al remoto.
+ */
+export async function resolveGitRemoteRevision(
+  options: IGitRemoteOptions,
+): Promise<GitRemoteRevisionResult> {
+  try {
+    const context = await buildRemoteContext(options);
+    if (!context.ok) return { ok: false, error: context.error };
+    return await resolveRevision(context.context);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      ok: false,
+      error: buildError("GIT_FAILED", { url: options.url, detail: redactUserInfo(message) }),
+    };
+  }
+}
+
+/**
+ * Prepara el árbol de un repositorio remoto en un directorio
+ * gestionado.
+ *
+ * El directorio vive bajo el `workspaceRoot` que da el llamante, y se
+ * borra cuando la preparación falla o cuando se llama a `cleanup()`.
+ *
+ * El clon es del árbol entero de **una** rama, con una profundidad de
+ * 1: recorta la historia, no los ficheros. No se ejecutan hooks, ni
+ * submódulos, ni filtros del repositorio.
+ *
+ * @param options La URL, la rama, el directorio gestionado y los límites.
+ */
+export async function prepareGitRemoteTree(
+  options: IGitRemotePrepareOptions,
+): Promise<GitRemoteTreeResult> {
+  try {
+    const built = await buildRemoteContext(options);
+    if (!built.ok) return { ok: false, error: built.error };
+    const context = built.context;
+
+    if (options.workspaceRoot.trim().length === 0) {
+      return {
+        ok: false,
+        error: buildError("INVALID_PATH", {
+          url: context.target.url,
+          detail: "the workspace root is empty",
+        }),
+      };
+    }
+
+    const resolved = await resolveRevision(context);
+    if (!resolved.ok) return resolved;
+
+    const maxBytes = options.maxBytes ?? DEFAULT_GIT_MAX_BYTES;
+    const managedRoot = join(options.workspaceRoot, GIT_REMOTE_SOURCES_DIR);
+    await mkdir(managedRoot, { recursive: true });
+    const dir = await mkdtemp(join(managedRoot, "tree-"));
+
+    const cleanup = async (): Promise<void> => {
+      await rm(dir, { recursive: true, force: true });
+    };
+
+    const clone = await context.runner.run(
+      [
+        // Un `core.hooksPath` en la configuración del usuario es un
+        // hook esperando a que alguien clonee, y git ejecuta
+        // `post-checkout` al clonar. Aquí no hay hooks.
+        "-c",
+        `core.hooksPath=${join(managedRoot, "hooks")}`,
+        "-c",
+        "clone.recurseSubmodules=false",
+        "-c",
+        "fetch.recurseSubmodules=false",
+        "-c",
+        "submodule.recurse=false",
+        "clone",
+        "--quiet",
+        "--no-tags",
+        "--depth=1",
+        "--single-branch",
+        "--no-recurse-submodules",
+        "--branch",
+        resolved.revision.branch,
+        "--",
+        context.target.url,
+        dir,
+      ],
+      {
+        env: context.env,
+        cwd: managedRoot,
+        signal: context.signal,
+        timeoutMs: context.timeoutMs,
+        outputLimitBytes: GIT_OUTPUT_LIMIT_BYTES,
+        onTick: async () => (await measurePackBytes(dir)) <= maxBytes,
+      },
+    );
+
+    const failure = failureOf(clone, {
+      url: context.target.url,
+      branch: resolved.revision.branch,
+    });
+    if (failure !== undefined) {
+      await cleanup();
+      return { ok: false, error: failure };
+    }
+
+    if (clone.code !== 0) {
+      const code = classifyGitFailure(clone.stderr, {
+        attemptedCredential: context.credential !== undefined,
+      });
+      await cleanup();
+      return {
+        ok: false,
+        error: buildError(code, {
+          url: context.target.url,
+          branch: resolved.revision.branch,
+          detail: redactUserInfo(firstLine(clone.stderr)),
+        }),
+      };
+    }
+
+    // El SHA del árbol preparado manda sobre el que anunciaba el
+    // remoto: es el commit que se ha analizado de verdad. Una rama
+    // que se mueve entre la resolución y el clon sale aquí.
+    const head = await context.runner.run(["-C", dir, "rev-parse", "HEAD"], {
+      env: context.env,
+      timeoutMs: context.timeoutMs,
+      outputLimitBytes: GIT_OUTPUT_LIMIT_BYTES,
+    });
+    const sha = head.stdout.trim() || resolved.revision.sha;
+
+    const inspection = await inspectTree(dir);
+    if (!inspection.safe) {
+      await cleanup();
+      return {
+        ok: false,
+        error: buildError("UNSAFE_TREE", {
+          url: context.target.url,
+          branch: resolved.revision.branch,
+          detail: `'${inspection.unsafePath ?? ""}' points outside the tree`,
+        }),
+      };
+    }
+
+    if (inspection.bytes > maxBytes) {
+      await cleanup();
+      return {
+        ok: false,
+        error: buildError("SIZE_LIMIT", {
+          url: context.target.url,
+          branch: resolved.revision.branch,
+          detail: `the tree took ${inspection.bytes} bytes and the budget is ${maxBytes}`,
+        }),
+      };
+    }
+
+    const readPath = await resolveReadPath(dir, options.subdirectory);
+    if (!readPath.ok) {
+      await cleanup();
+      return {
+        ok: false,
+        error: buildError("INVALID_PATH", {
+          url: context.target.url,
+          branch: resolved.revision.branch,
+          detail: readPath.reason,
+        }),
+      };
+    }
+
+    const revision: IGitRemoteRevision = {
+      ...resolved.revision,
+      sha,
+    };
+    const tree: IPreparedGitTree = {
+      path: dir,
+      readPath: readPath.path,
+      revision,
+      bytes: inspection.bytes,
+      files: inspection.files,
+      cleanup,
+    };
+    return { ok: true, tree };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      ok: false,
+      error: buildError("GIT_FAILED", { url: options.url, detail: redactUserInfo(message) }),
+    };
+  }
+}

@@ -1,0 +1,4 @@
+<section class="schema" [attr.aria-label]="i18n.translate('schema.label')">
+  <header class="schema__header"><strong>{{ i18n.translate("schema.title") }}</strong><button class="schema__copy" type="button" (click)="copyPath('$.')">{{ i18n.translate("schema.copy") }}</button></header>
+  <div class="schema__tree" role="tree">@for (node of nodes(); track node.path) { <button type="button" class="schema__node" [style.padding-left.px]="12 + node.level * 18" (click)="copyPath(node.path)" role="treeitem"><span>{{ node.branch ? "▾" : "•" }}</span><strong>{{ node.label }}</strong><small class="schema__value">{{ node.branch ? "" : valueText(node.value) }}</small></button> }</div>
+</section>

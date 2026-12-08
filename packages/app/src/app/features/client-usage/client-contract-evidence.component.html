@@ -1,0 +1,48 @@
+@if (checks().length) {
+  <details class="contract">
+    <summary class="contract__summary">
+      <strong>{{ i18n.translate("clientContract.details") }}</strong>
+      <span class="contract__statuses">
+        @for (check of checks(); track check.direction) {
+          <tanit-badge class="contract__badge" [attr.data-verdict]="check.evidence.verdict">
+            {{ check.direction === "request"
+              ? i18n.translate("clientContract.request")
+              : i18n.translate("clientContract.response") }} ·
+            {{ verdictLabel(check.evidence.verdict) }}
+          </tanit-badge>
+        }
+      </span>
+    </summary>
+
+    <div class="contract__grid">
+      @for (check of checks(); track check.direction) {
+        <section class="contract__panel" [attr.data-direction]="check.direction" [attr.data-verdict]="check.evidence.verdict">
+          <h4 class="contract__title">
+            {{ check.direction === "request"
+              ? i18n.translate("clientContract.requestDirection")
+              : i18n.translate("clientContract.responseDirection") }}
+            @if (check.status !== undefined) { <tanit-badge>{{ i18n.translate("clientContract.status", { status: check.status }) }}</tanit-badge> }
+          </h4>
+          @if (check.evidence.reason; as reason) {
+            <p class="contract__text">{{ reasonLabel(reason) }}</p>
+          }
+          @if (check.evidence.field; as field) {
+            <dl class="contract__list contract__field">
+              <dt class="contract__term">{{ i18n.translate("clientContract.field") }}</dt>
+              <dd class="contract__definition"><code class="contract__code">{{ field }}</code></dd>
+            </dl>
+          }
+          @if (check.evidence.source; as source) {
+            <dl class="contract__list">
+              <dt class="contract__term">{{ i18n.translate("clientContract.backendSchema") }}</dt>
+              <dd class="contract__definition"><code class="contract__code">{{ source.file }}</code> <code class="contract__code">{{ source.pointer }}</code></dd>
+            </dl>
+          }
+          @if (suggestion(check.direction, check.evidence); as advice) {
+            <p class="contract__advice">{{ advice }}</p>
+          }
+        </section>
+      }
+    </div>
+  </details>
+}

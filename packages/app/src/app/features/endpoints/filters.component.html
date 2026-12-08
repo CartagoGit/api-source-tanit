@@ -1,0 +1,28 @@
+<form class="filters" role="search" (submit)="$event.preventDefault()" [attr.aria-label]="i18n.translate('filters.label')">
+  <div class="filters__bar">
+    <label class="filters__search">
+      {{ i18n.translate("filters.search") }}
+      <input class="filters__control filters__field" type="search" [value]="draft().search ?? ''" (input)="type({ search: inputValue($event) })"
+        [placeholder]="i18n.translate('filters.searchPlaceholder')" />
+    </label>
+    <button class="filters__control filters__button" type="button" [attr.aria-expanded]="expanded()" aria-controls="advanced-endpoint-filters"
+      (click)="expanded.set(!expanded())">
+      {{ i18n.translate("filters.more") }}
+      @if (advancedCount()) { <span class="filters__filter-count">{{ advancedCount() }}</span> }
+    </button>
+    @if (draft().search || advancedCount()) {
+      <button class="filters__control filters__button filters__clear" type="button" (click)="clear()">{{ i18n.translate("filters.clear") }}</button>
+    }
+  </div>
+  <div id="advanced-endpoint-filters" class="filters__advanced" [hidden]="!expanded()">
+    <label class="filters__label">{{ i18n.translate("filters.service") }} <input class="filters__control filters__field" [value]="draft().service ?? ''" (input)="type({ service: inputValue($event) || undefined })" /></label>
+    <label class="filters__label">{{ i18n.translate("filters.framework") }} <input class="filters__control filters__field" [value]="draft().framework ?? ''" (input)="type({ framework: inputValue($event) || undefined })" /></label>
+    <label class="filters__label">{{ i18n.translate("filters.source") }} <input class="filters__control filters__field" [value]="draft().sourceFile ?? ''" (input)="type({ sourceFile: inputValue($event) || undefined })" /></label>
+    <label class="filters__label">{{ i18n.translate("filters.transport") }} <select class="filters__control filters__field" [value]="draft().transport ?? ''" (change)="choose({ transport: transportValue($event) })"><option value="">{{ i18n.translate("filters.all") }}</option>@for (transport of transports; track transport) { <option [value]="transport">{{ transport }}</option> }</select></label>
+    <label class="filters__label">{{ i18n.translate("filters.method") }} <input class="filters__control filters__field" [value]="draft().method ?? ''" (input)="type({ method: inputValue($event) || undefined })" /></label>
+    <label class="filters__label">{{ i18n.translate("filters.auth") }} <input class="filters__control filters__field" [value]="draft().auth ?? ''" (input)="type({ auth: inputValue($event) || undefined })" [placeholder]="i18n.translate('filters.authPlaceholder')" /></label>
+    <label class="filters__label">{{ i18n.translate("filters.validation") }} <input class="filters__control filters__field" [value]="draft().validation ?? ''" (input)="type({ validation: inputValue($event) || undefined })" [placeholder]="i18n.translate('filters.validationPlaceholder')" /></label>
+    <label class="filters__label">{{ i18n.translate("filters.responses") }} <input class="filters__control filters__field" [value]="draft().responses ?? ''" (input)="type({ responses: inputValue($event) || undefined })" [placeholder]="i18n.translate('filters.responsesPlaceholder')" /></label>
+    <label class="filters__label">{{ i18n.translate("filters.confidence") }} <select class="filters__control filters__field" [value]="draft().confidence ?? ''" (change)="choose({ confidence: confidenceValue($event) })"><option value="">{{ i18n.translate("filters.all") }}</option>@for (level of confidences; track level) { <option [value]="level">{{ level }}</option> }</select></label>
+  </div>
+</form>

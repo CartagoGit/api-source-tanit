@@ -1,0 +1,9 @@
+<section class="service-detail">
+  @if (error(); as message) { <p class="service-detail__error" role="alert">{{ message }}</p> }
+  @if (service(); as value) {
+    <article class="service-detail__card"><header class="service-detail__header"><h2 class="service-detail__title">{{ value.serviceId }}</h2><span class="service-detail__framework">{{ value.framework }}</span></header>
+      <p class="service-detail__summary">{{ value.operationCount }} {{ i18n.translate("services.operations") }} @if (value.transports?.length) { · {{ value.transports.join(", ") }} }</p>
+      <tanit-project-technologies [service]="value" />
+    </article>
+  }
+</section>

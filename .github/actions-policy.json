@@ -1,0 +1,27 @@
+{
+  "$comment": "La declaracion de la politica de eventos de GitHub Actions de este repositorio, y la unica fuente de la que la leen tanto el gate como el script que la aplica. GitHub bloquea pull_request_target en los repos publicos por defecto: un workflow que lo use no arranca nunca y no pone ningun check en rojo. Esta declaracion es el cuerpo que la API espera (POST /repos/{owner}/{repo}/actions/policies), asi que aplicarla es enviarla tal cual. Las claves que empiezan por $ son comentarios y no se envian.",
+  "name": "Permitir pull_request_target para el bot que aprueba los PR del dueno",
+  "enforcement": "active",
+  "conditions": {
+    "workflow_path": {
+      "include": [".github/workflows/auto-approve.yml"],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "restrict_action_events",
+      "parameters": {
+        "allowed_events": [
+          "push",
+          "pull_request",
+          "pull_request_target",
+          "workflow_run",
+          "workflow_dispatch",
+          "schedule",
+          "release"
+        ]
+      }
+    }
+  ]
+}
