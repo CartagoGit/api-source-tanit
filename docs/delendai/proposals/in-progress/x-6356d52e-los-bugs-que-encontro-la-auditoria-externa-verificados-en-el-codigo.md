@@ -81,6 +81,7 @@ Auditoria externa del 2026-12-08 sobre el repo ya released (0.4.0). Trae seis ha
 - acceptance:
   - "tests/core/read-bounded-text.spec.ts: un fichero que no cabe en el presupuesto devuelve el texto vacio y avisa, en vez de lanzar."
   - "tests/core/read-bounded-text.spec.ts: el documento del helper dice lo que hace, y el test lo comprueba contra el comportamiento real."
+- ledger: {"activeMs":1322826,"agent":"minimax-m3.1-flash","at":"2026-12-08T08:50:49.826Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3.1-flash/implement/x-6356d52e-S5-g1/bounded-text-doc","wallMs":8469826}
 
 ## acceptance
 
