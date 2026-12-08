@@ -2,12 +2,16 @@
 id: d-87a1b406
 title: "Documentacion, README y CHANGELOG en ingles"
 kind: docs
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-08
 delendai-version: 0.4.7
 createdAt: 2026-12-08T02:01:59.622Z
+last-transition-id: 7f8583a4-df45-4300-bb64-7f9e48ba220c
+last-correlation-id: 7f8583a4-df45-4300-bb64-7f9e48ba220c
+last-transition-from: ready
+last-transition-at: 2026-12-08T09:55:03.670Z
 ---
 
 # d-87a1b406 — Documentacion, README y CHANGELOG en ingles
