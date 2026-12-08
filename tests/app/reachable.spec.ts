@@ -102,7 +102,7 @@ describe("the sidebar", () => {
     const fixture = TestBed.createComponent(SidebarHost);
     fixture.detectChanges();
 
-    const groups = fixture.nativeElement.querySelectorAll(".group") as NodeListOf<Element>;
+    const groups = fixture.nativeElement.querySelectorAll(".sidebar__group") as NodeListOf<Element>;
     expect(groups.length).toBeGreaterThan(1);
     // Each group has a heading that labels it.
     for (const group of Array.from(groups)) {
@@ -144,7 +144,7 @@ describe("the sidebar", () => {
   it("closes the mobile navigation after choosing a destination", () => {
     const fixture = TestBed.createComponent(SidebarHost);
     fixture.detectChanges();
-    const menu: HTMLButtonElement = fixture.nativeElement.querySelector(".menu-toggle");
+    const menu: HTMLButtonElement = fixture.nativeElement.querySelector(".sidebar__menu-toggle");
     expect(menu.getAttribute("aria-expanded")).toBe("false");
     menu.click();
     fixture.detectChanges();
@@ -337,7 +337,7 @@ describe("the virtual scroller", () => {
     const ranges: Array<{ start: number; end: number }> = [];
     scroller?.rangeChange.subscribe((range) => ranges.push(range));
 
-    const viewport = fixture.nativeElement.querySelector(".viewport") as HTMLElement;
+    const viewport = fixture.nativeElement.querySelector(".virtual-scroller") as HTMLElement;
     viewport.scrollTop = 128;
     viewport.dispatchEvent(new Event("scroll"));
 
