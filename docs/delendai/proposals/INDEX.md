@@ -7,6 +7,7 @@ any change will be detected by `bun run lint:proposals` and rejected.
 
 | id | kind | path |
 | --- | --- | --- |
+| `d-87a1b406` | `docs` | [`ready/docs/d-87a1b406-documentacion-readme-y-changelog-en-ingles.md`](ready/docs/d-87a1b406-documentacion-readme-y-changelog-en-ingles.md) |
 | `f00026` | `feat` | [`ready/feats/f00026-analizar-repositorios-git-remotos-y-comparar-ramas.md`](ready/feats/f00026-analizar-repositorios-git-remotos-y-comparar-ramas.md) |
 | `r-88e88ddf` | `refactor` | [`ready/refactors/r-88e88ddf-la-limpieza-que-pidio-el-ciclo-codigo-muerto-dependencias-duplicados-y-bugs.md`](ready/refactors/r-88e88ddf-la-limpieza-que-pidio-el-ciclo-codigo-muerto-dependencias-duplicados-y-bugs.md) |
 | `x00138` | `fix` | [`ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md`](ready/fixes/x00138-mostrar-una-peticion-sin-esquema-como-un-estado-vacio.md) |
