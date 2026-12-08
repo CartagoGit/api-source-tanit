@@ -16,7 +16,7 @@ import { buildCollection } from "api-source-tanit/core/domain/collection-builder
 Si lo que buscas es la herramienta de línea de comandos y no la
 librería, `apisrc --help` lista los comandos y las banderas.
 
-> 500 símbolos en 200 módulos.
+> 509 símbolos en 202 módulos.
 
 ### `packages/core/adapters/parsed-route-to-spec.adapter.ts`
 
@@ -3003,6 +3003,22 @@ What does stay out is the rest of the disk: the output goes with the
 project, inside the workspace, or in a temp dir — not to anyone's
 `$HOME` because a `../` slipped into an argument.
 
+### `packages/core/helpers/pnpm-workspace.helper.ts`
+
+The package globs a `pnpm-workspace.yaml` declares.
+
+#### `readPnpmWorkspacePatterns`
+
+```ts
+export function readPnpmWorkspacePatterns(text: string): ReadonlyArray<string>
+```
+
+The package globs a `pnpm-workspace.yaml` declares.
+
+@param text The contents of the file.
+@returns The globs, in the order the file declares them. Empty when
+  the file declares no packages.
+
 ### `packages/core/helpers/postman.helper.ts`
 
 Reusable helpers for walking and analyzing Postman collections.
@@ -3553,15 +3569,105 @@ The human-readable name of a folder from its key.
 `erp-products` becomes `Erp Products`. Only affects what is read in
 Postman: the key is still the one that groups.
 
+### `packages/core/helpers/workspace-glob.helper.ts`
+
+Workspace glob engine — the one implementation of the pattern language that workspace manifests use.
+
+#### `isWorkspaceGlob`
+
+```ts
+export function isWorkspaceGlob(pattern: string): boolean
+```
+
+Whether the pattern carries glob metacharacters.
+
+A pattern without them is a literal directory name, and the caller
+can look it up instead of walking a tree.
+
+#### `splitWorkspaceGlobs`
+
+```ts
+export function splitWorkspaceGlobs(globs: ReadonlyArray<string>):
+```
+
+Splits a list of globs into the ones that include and the ones that
+exclude.
+
+A pattern that starts with `!` excludes; everything else includes.
+The two halves are resolved independently and the exclusion wins,
+so `["apps/*", "!apps/test"]` is "every app but the test one".
+
+#### `matchesWorkspaceGlob`
+
+```ts
+export function matchesWorkspaceGlob(pattern: string, relPath: string): boolean
+```
+
+Whether a POSIX-relative path matches a workspace glob.
+
+@param pattern The glob, in POSIX spelling.
+@param relPath The path to test, relative to the project root and in
+  POSIX spelling.
+
+#### `workspaceGlobPrefix`
+
+```ts
+export function workspaceGlobPrefix(pattern: string): string
+```
+
+The literal directory prefix of a glob: the leading segments that
+carry no metacharacter.
+
+`apps/*` has the prefix `apps`; `apps` has the prefix `apps`; `*`
+has none. A caller uses it to start walking from the deepest
+directory it can be sure about.
+
+#### `workspaceGlobDepth`
+
+```ts
+export function workspaceGlobDepth(pattern: string): number
+```
+
+How many directory levels below the prefix a glob can reach.
+
+`Infinity` when the pattern holds a `**`: it crosses segments, so
+it reaches any depth. Otherwise it is the number of segments the
+pattern has after its literal prefix.
+
 ### `packages/core/helpers/yaml.helper.ts`
 
-YAML serializer for flat data.
+YAML — the one reader and the one writer.
 
 #### `toYaml`
 
 ```ts
 export function toYaml(value: YamlValue): string
 ```
+
+#### `parseYaml`
+
+```ts
+export function parseYaml(text: string): YamlValue | undefined
+```
+
+Reads a YAML document into plain values.
+
+The subset it understands is the one manifests use: mappings,
+sequences, scalars, quoted strings and `#` comments. A sequence may
+sit at the same indentation as the key that owns it, which is what
+a hand-written `pnpm-workspace.yaml` looks like:
+
+```yaml
+packages:
+- 'apps/*'
+- "libs/*"   # a comment
+```
+
+It never throws: a document it cannot make sense of comes back as
+`undefined`, and the caller keeps working with what it has.
+
+@param text The YAML source.
+@returns The document, or `undefined` when there is nothing to read.
 
 ### `packages/core/helpers/zone.helper.ts`
 
@@ -4664,6 +4770,39 @@ the mapping wins.
 @param path        The path to remap.
 @param driveRoots  The explicit mappings, by drive or by share.
 @param fallbackRoot The root used when the drive is not mapped.
+
+#### `toPosixRelativePath`
+
+```ts
+export function toPosixRelativePath(value: string): string
+```
+
+Rewrites a relative path in POSIX spelling.
+
+The separators become `/`, a leading `./` goes away and a trailing
+separator goes away. Nothing else changes: a path that climbs out
+of the root with `..` is left as it is, because deciding what to do
+with it belongs to the caller.
+
+@param value The path to rewrite.
+
+#### `normalizeRelativePath`
+
+```ts
+export function normalizeRelativePath(value: string): string | null
+```
+
+Normalizes a project-relative path and refuses the ones that leave
+the root.
+
+The separators become `/`, a leading `./` goes away, `.` segments
+go away and `..` segments collapse against the segment before them.
+A value that is empty, absolute, or climbs out of the root returns
+`null`: there is no safe way to read it, and a caller that keeps
+going with a path it cannot place ends up reading the wrong file.
+
+@param value The path to normalize.
+@returns The normalized path, or `null` when it escapes the root.
 
 ### `packages/core/module-resolution/resolver-error.helper.ts`
 

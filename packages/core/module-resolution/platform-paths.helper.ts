@@ -20,6 +20,14 @@
  *
  * The canonical form used while reasoning is POSIX (always `/`), and
  * the native form is restored on the way out.
+ *
+ * ## The relative paths
+ *
+ * The same file normalizes the *relative* paths that workspace
+ * manifests declare — `apps/*`, `./apps/api`, `apps\api` — because
+ * four readers of those manifests used to spell the rules differently
+ * and a manifest that one of them read and another did not was a
+ * manifest half the project could see.
  */
 import type { PathStyle } from "../../contracts/interfaces/core/module-resolution.interface.js";
 
@@ -258,4 +266,50 @@ export function applyDriveRoot(
   return suffix.length > 0
     ? `${normalizedRoot}/${suffix}`
     : normalizedRoot;
+}
+
+/**
+ * Rewrites a relative path in POSIX spelling.
+ *
+ * The separators become `/`, a leading `./` goes away and a trailing
+ * separator goes away. Nothing else changes: a path that climbs out
+ * of the root with `..` is left as it is, because deciding what to do
+ * with it belongs to the caller.
+ *
+ * @param value The path to rewrite.
+ */
+export function toPosixRelativePath(value: string): string {
+  return toPosixPath(value).replace(/^\.\//, "").replace(/\/$/, "");
+}
+
+/**
+ * Normalizes a project-relative path and refuses the ones that leave
+ * the root.
+ *
+ * The separators become `/`, a leading `./` goes away, `.` segments
+ * go away and `..` segments collapse against the segment before them.
+ * A value that is empty, absolute, or climbs out of the root returns
+ * `null`: there is no safe way to read it, and a caller that keeps
+ * going with a path it cannot place ends up reading the wrong file.
+ *
+ * @param value The path to normalize.
+ * @returns The normalized path, or `null` when it escapes the root.
+ */
+export function normalizeRelativePath(value: string): string | null {
+  const cleaned = toPosixRelativePath(value.trim());
+  if (cleaned.length === 0 || cleaned === ".") return null;
+  if (cleaned.startsWith("/")) return null;
+  if (cleaned.startsWith("..")) return null;
+
+  const out: string[] = [];
+  for (const segment of cleaned.split("/")) {
+    if (segment === "" || segment === ".") continue;
+    if (segment === "..") {
+      if (out.length === 0 || out[out.length - 1] === "..") return null;
+      out.pop();
+      continue;
+    }
+    out.push(segment);
+  }
+  return out.length > 0 ? out.join("/") : null;
 }

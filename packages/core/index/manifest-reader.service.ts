@@ -21,6 +21,7 @@ import {
   isRecord,
   parseJson,
 } from "../helpers/parse-json.helper.js";
+import { parseYaml } from "../helpers/yaml.helper.js";
 import type {
   IManifest,
   ManifestFormat,
@@ -37,6 +38,7 @@ const MANIFEST_FILENAMES = new Set<string>([
   "pyproject.toml",
   "Gemfile",
   "mix.exs",
+  "pnpm-workspace.yaml",
 ]);
 
 
@@ -49,6 +51,7 @@ const FORMAT_BY_FILENAME: Record<string, ManifestFormat> = {
   "pyproject.toml": "toml",
   "Gemfile": "text",
   "mix.exs": "text",
+  "pnpm-workspace.yaml": "yaml",
 };
 
 /** Returns the basename of a posix-style path. */
@@ -105,47 +108,12 @@ function parseManifest(raw: string, format: ManifestFormat): unknown | undefined
       return r.ok ? r.value : undefined;
     }
     case "yaml":
-      return parseSimpleYaml(raw);
+      return parseYaml(raw);
     case "toml":
       return parseSimpleToml(raw);
     case "text":
       return undefined;
   }
-}
-
-/**
- * Minimal YAML reader for `packages:` lists inside
- * `pnpm-workspace.yaml` and similar. Anything more elaborate (nested
- * mappings, multi-line strings, anchors) falls back to `undefined`
- * — a full YAML parser is out of scope for S2 and the bench shows
- * nothing depends on it.
- */
-function parseSimpleYaml(raw: string): unknown | undefined {
-  const out: Record<string, unknown> = {};
-  const lines = raw.split(/\r?\n/);
-  let currentList: string[] | null = null;
-  for (const rawLine of lines) {
-    const line = rawLine.replace(/#.*$/, "").trimEnd();
-    if (!line.trim()) continue;
-    const listItem = line.match(/^\s*-\s+(.*)$/);
-    if (listItem && listItem[1] !== undefined && currentList) {
-      currentList.push(stripQuotes(listItem[1]));
-      continue;
-    }
-    const kv = line.match(/^([A-Za-z_][\w-]*)\s*:\s*(.*)$/);
-    if (kv && kv[1]) {
-      const key = kv[1];
-      const value = (kv[2] ?? "").trim();
-      if (value === "") {
-        out[key] = [];
-        currentList = out[key] as string[];
-      } else {
-        out[key] = stripQuotes(value);
-        currentList = null;
-      }
-    }
-  }
-  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 function stripQuotes(s: string): string {
