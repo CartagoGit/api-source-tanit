@@ -1,6 +1,16 @@
-:host { display: inline-flex; flex: none; }
-svg { width: 100%; }
-path {
-  fill: #181717;
-  fill: var(--github-mark-ink, light-dark(#181717, #fff));
+// El bloque es el host y sus partes cuelgan de él: `svg` y `path` son
+// del bloque, no reglas sueltas. El `fill` va una sola vez —la
+// declaración de debajo, con su variable, la anulaba y la dejaba
+// muerta— y el color de reserva vive en el `light-dark()`.
+:host {
+  display: inline-flex;
+  flex: none;
+
+  svg {
+    width: 100%;
+
+    path {
+      fill: var(--github-mark-ink, light-dark(#181717, #fff));
+    }
+  }
 }

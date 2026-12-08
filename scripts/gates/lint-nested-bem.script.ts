@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * `bun run lint:nested-bem` — el BEM anidado: el bloque una vez, los
- * elementos y los modificadores colgando.
+ * elementos y los modificadores colgando de él.
  *
  * Por qué existe
  * ──────────────
@@ -9,10 +9,10 @@
  * (`client-usage-root`, `endpoint-row`, `contract-field`): el bloque no
  * existía como bloque, sus partes vivían sueltas y ninguna regla decía
  * qué clase era el bloque y cuál era una parte suya. Encima, cuatro
- * selectores **repetían el nombre del bloque de forma literal**:
- * `.tanit-button--primary` en `primitives.scss`, `.technology-logo--dark`
- * en la ficha de tecnología y `.technology-details--call` en su hoja
- * compartida.
+ * selectores **repetían el nombre del bloque de forma literal**
+ * (`.tanit-button--primary`, `.technology-logo--dark`,
+ * `.technology-details--call`), y el nombre del bloque aparecía en
+ * más de una regla, así que el bloque tampoco estaba "escrito una vez".
  *
  * La forma que este gate fija es la del BEM anidado:
  *
@@ -21,47 +21,71 @@
  *     &--modificador { }
  *   }
  *
- * El bloque se escribe **una vez** y de él cuelgan los elementos y los
- * modificadores. Un selector que repite el nombre del bloque —el bloque
- * y un elemento suyo en el mismo selector— deshace el bloque: vuelve a
- * ser un prefijo plano con dos reglas para decir lo mismo.
+ * Qué comprueba, y qué significa exactamente cada cosa
+ * ────────────────────────────────────────────────────
  *
- * Qué comprueba
- * ─────────────
- *  1. **Que el nombre del bloque no se repita dentro de un selector.**
- *     `.bloque.bloque__x` y `.bloque .bloque__y` están mal: el nombre
- *     del bloque aparece dos veces en el mismo selector. Se cuenta por
- *     familia BEM: `bloque`, `bloque__x` y `bloque--y` son la misma
- *     familia, y una familia no puede aparecer dos veces en un selector.
- *  2. **Que el bloque se declare una vez.** Un bloque no puede tener dos
- *     reglas de nivel superior que lo declaren como bloque (`.bloque { }`
- *     dos veces). Re-declararlo dentro de un `@media` sí vale: eso es un
- *     ajuste responsive, no una segunda declaración.
- *  3. **Que los elementos y los modificadores cuelguen del bloque.**
- *     En una hoja que ya está en forma BEM anidado (un solo bloque), el
- *     nombre de la familia del bloque no puede escribirse de forma
- *     literal: el elemento se cuelga con `&__elemento`, no escribiendo
- *     `.bloque__elemento` dentro del bloque.
+ * **1. El nombre del bloque no se repite dentro de un selector.**
+ *
+ * La *familia* de una clase es su nombre hasta el primer `__` o `--`:
+ * la familia de `endpoint-detail` es `{endpoint-detail}`,
+ * `{endpoint-detail__fila}` y `{endpoint-detail--compacto}`. Un selector
+ * —cada parte de su lista, una por coma— no puede contener **dos**
+ * clases de la misma familia. Se rechazan:
+ *
+ *   .endpoint-detail.endpoint-detail__fila   (el bloque y un elemento suyo)
+ *   .endpoint-detail .endpoint-detail__fila   (lo mismo, como descendiente)
+ *   .endpoint-detail__fila.endpoint-detail__columna
+ *
+ * El gate lee el **código SCSS**, no el CSS que sale después de
+ * compilar. En la forma anidada el nombre del bloque no se escribe:
+ * `&__fila` no lo dice, así que la forma anidada **pasa**, y lo que se
+ * rechaza es un selector que escribe el nombre del bloque de forma
+ * literal más de una vez. Esa es la diferencia entre el bloque y un
+ * prefijo plano: el prefijo hay que repetirlo en cada parte.
+ *
+ * **2. El bloque se declara una vez.**
+ *
+ * La declaración de un bloque es una regla de nivel superior cuyo único
+ * selector es el bloque (`.endpoint-detail { … }`). No puede haber dos:
+ * un bloque con dos declaraciones es un bloque escrito dos veces, y la
+ * segunda manda sobre la primera. Redeclararlo dentro de un `@media` sí
+ * vale — eso es un ajuste responsive, no una segunda declaración.
+ *
+ * **3. Los elementos y los modificadores cuelgan del bloque.**
+ *
+ * En una hoja que declara **un** bloque, ningún otro miembro de su
+ * familia puede escribirse de forma literal: el elemento se cuelga con
+ * `&__elemento` y el modificador con `&--modificador`, dentro del
+ * bloque. Escribir `.endpoint-detail__fila` en la hoja es repetir el
+ * nombre del bloque a mano, que es justo lo que el BEM anidado evita.
+ *
+ * La regla se aplica solo a las hojas que ya declaran **un** bloque. Una
+ * hoja que todavía declara varios bloques de nivel superior está en la
+ * forma plana anterior a la migración: la migración es la que la
+ * convierte en un bloque, y un gate que exige lo que la migración está
+ * haciendo deja `develop` en rojo por una causa que se está resolviendo.
+ *
+ * **4. Ninguna regla declara dos veces la misma propiedad.**
+ *
+ * La segunda declaración gana y la primera es código muerto: nadie la ve
+ * y nadie la puede borrar sin quejarse de que "se ha perdido el estilo".
+ * Una hoja reescrita a mano deja este rastro —`fill: #181717` seguido
+ * de `fill: var(--github-mark-ink, …)`— y ese rastro no se ve en la
+ * pantalla: se ve en el código.
  *
  * Qué queda fuera de alcance, y por qué
  * ─────────────────────────────────────
  * - **Las hojas globales** (`packages/app/src/styles/**` y
- *   `styles.scss`): son la capa de documento —un reset, los tokens, las
+ *   `styles.scss`): son la capa de documento —el reset, los tokens, las
  *   primitivas que dan estilo a markup que vive en plantillas fuera de
  *   los componentes— y no tienen bloque de componente. El criterio de
  *   aceptación habla de *hojas de estilo de componente*, y estas no lo
  *   son.
- * - **Las hojas sin bloque de clase** (`:host` y etiquetas crudas, como
- *   `badge.component.scss`): su bloque es `:host` y no hay nombre de
- *   bloque que repetir. Se revisan igual por la regla 1, que no depende
- *   del bloque.
- *
- * La regla 3 se aplica solo a las hojas que ya declaran **un** bloque.
- * Una hoja que todavía declara varios bloques de nivel superior está en
- * la forma plana anterior a la migración: la migración es la que la
- * convierte en un bloque, y un gate que falla mientras la migración está
- * en curso deja `develop` en rojo por una causa que se está resolviendo.
- * Cuando la hoja llega a la forma anidada, la regla se aplica entera.
+ * - **Las hojas cuyo bloque es `:host`** (`badge.component.scss`): su
+ *   bloque es el host y no hay nombre de bloque que repetir. Se revisan
+ *   igual por las reglas 1 y 4, que no dependen del bloque.
+ * - **Las etiquetas crudas** (`svg`, `path`, `span`): no son clases, y
+ *   este gate mide nombres de bloque, no etiquetas.
  *
  * Uso:
  *   bun run lint:nested-bem
@@ -79,9 +103,12 @@ const APP_STYLESHEETS = fromRoot("packages/app/src/app");
 /** Una clase CSS: lo que va detrás de un punto. */
 const CLASS_TOKEN = /\.(-?[_a-zA-Z][\w-]*)/g;
 
-/** Un selector de la hoja, con la línea en la que está. */
-interface ISelector {
-  /** El selector tal cual, tal y como está escrito. */
+/** El separador de familia: el primer `__` o `--` de un nombre de clase. */
+const FAMILY_SEPARATOR = /__|--/;
+
+/** Un selector —o un at-rule— con la línea en la que está. */
+export interface ISelector {
+  /** El texto tal cual, tal y como está escrito. */
   readonly text: string;
   /** La línea donde empieza. */
   readonly line: number;
@@ -92,6 +119,16 @@ interface ISelector {
    * un `@media` de nivel superior o dentro de otra regla.
    */
   readonly depth: number;
+  /** Las declaraciones que cuelgan directamente de esta regla. */
+  readonly declarations: readonly IDeclaration[];
+}
+
+/** Una declaración: la propiedad y la línea en la que está. */
+export interface IDeclaration {
+  /** El nombre de la propiedad, sin los dos puntos. */
+  readonly property: string;
+  /** La línea donde está. */
+  readonly line: number;
 }
 
 /** Lo que el gate sabe de una hoja de estilo. */
@@ -120,13 +157,42 @@ export interface INestedBemProblem {
  * Los nombres de clase de un texto.
  *
  * Solo cuentan los que llevan un punto delante: `tanit-github-mark` es
- * un elemento, no una clase, y `0.5rem` no es una clase.
+ * un elemento, no una clase, y `0.5rem` no es una clase. Las cadenas se
+ * ignoran: un `[data-x=".foo"]` no declara ninguna clase.
  *
  * @param text - El texto donde buscar clases.
  * @returns Los nombres de clase, en el orden en que aparecen.
  */
-function classNamesOf(text: string): string[] {
-  return [...text.matchAll(CLASS_TOKEN)].map((match) => match[1] ?? "");
+export function classNamesOf(text: string): string[] {
+  const clean = text.replace(/"[^"]*"|'[^']*'/g, "");
+  return [...clean.matchAll(CLASS_TOKEN)].map((match) => match[1] ?? "");
+}
+
+/**
+ * La familia BEM de un nombre de clase.
+ *
+ * La familia de `endpoint-detail` es `endpoint-detail`; la de
+ * `endpoint-detail__fila` y la de `endpoint-detail--compacto` también.
+ * Un guion suelto (`endpoint-detail-fila`) **no** es separador de
+ * familia: esa es la forma plana anterior a la migración, no un
+ * elemento de BEM.
+ *
+ * @param className - El nombre de la clase.
+ * @returns El nombre de su familia.
+ */
+export function familyOf(className: string): string {
+  return className.split(FAMILY_SEPARATOR)[0] ?? className;
+}
+
+/**
+ * Si dos clases son de la misma familia.
+ *
+ * @param first - Una clase.
+ * @param second - Otra clase.
+ * @returns `true` cuando las dos son de la misma familia.
+ */
+export function isSameBlockFamily(first: string, second: string): boolean {
+  return familyOf(first) === familyOf(second);
 }
 
 /**
@@ -142,7 +208,8 @@ function classNamesOf(text: string): string[] {
  */
 export function parseStylesheet(source: string): IStylesheet {
   const selectors: ISelector[] = [];
-  let depth = 0;
+  const stack: { text: string; line: number; declarations: IDeclaration[] }[] = [];
+
   let buffer = "";
   let bufferLine = 1;
   let line = 1;
@@ -171,7 +238,7 @@ export function parseStylesheet(source: string): IStylesheet {
     }
 
     // Una cadena: se salta entera. Un `{` dentro de un `content` no es
-    // una regla.
+    // una regla, y un `;` dentro de un `url(...)` no es una declaración.
     if (char === '"' || char === "'") {
       const end = source.indexOf(char, index + 1);
       const stop = end === -1 ? source.length : end + 1;
@@ -184,19 +251,23 @@ export function parseStylesheet(source: string): IStylesheet {
     }
 
     if (char === "{") {
-      const text = buffer.trim();
-      if (text.length > 0) {
-        selectors.push({ text, line: bufferLine, depth: depth + 1 });
-      }
+      stack.push({ text: buffer.trim(), line: bufferLine, declarations: [] });
       buffer = "";
       bufferLine = line;
-      depth += 1;
       index += 1;
       continue;
     }
 
     if (char === "}") {
-      depth = Math.max(0, depth - 1);
+      const rule = stack.pop();
+      if (rule) {
+        selectors.push({
+          text: rule.text,
+          line: rule.line,
+          depth: stack.length + 1,
+          declarations: rule.declarations,
+        });
+      }
       buffer = "";
       bufferLine = line;
       index += 1;
@@ -205,6 +276,11 @@ export function parseStylesheet(source: string): IStylesheet {
 
     // El `;` cierra una declaración: lo que haya antes no era selector.
     if (char === ";") {
+      const property = buffer.split(":")[0]?.trim() ?? "";
+      const rule = stack[stack.length - 1];
+      if (rule && /^-?[a-zA-Z][\w-]*$/.test(property)) {
+        rule.declarations.push({ property, line: bufferLine });
+      }
       buffer = "";
       bufferLine = line;
       index += 1;
@@ -230,8 +306,8 @@ export function parseStylesheet(source: string): IStylesheet {
     // Una regla que declara el bloque "como bloque": su selector es
     // exactamente el bloque, sin lista ni descendientes.
     const alone = classNamesOf(selector.text);
-    if (alone.length === 1 && alone[0] === selector.text.trim()) {
-      const name = alone[0];
+    if (alone.length === 1 && selector.text.trim() === `.${alone[0] ?? ""}`) {
+      const name = alone[0] ?? "";
       blockDeclarations.set(name, (blockDeclarations.get(name) ?? 0) + 1);
     }
   }
@@ -250,24 +326,6 @@ export function parseStylesheet(source: string): IStylesheet {
 }
 
 /**
- * Si dos clases son de la misma familia BEM.
- *
- * La familia de `bloque` la forman `bloque`, `bloque__elemento` y
- * `bloque--modificador`. Un guion suelto (`bloque-hijo`) no cuenta: es
- * la forma plana anterior a la migración, no un elemento de BEM.
- *
- * @param first - Una clase.
- * @param second - Otra clase.
- * @returns `true` cuando las dos son de la misma familia.
- */
-export function isSameBlockFamily(first: string, second: string): boolean {
-  if (first === second) return true;
-  if (!second.startsWith(first)) return false;
-  const rest = second.slice(first.length);
-  return rest.startsWith("__") || rest.startsWith("--");
-}
-
-/**
  * Revisa una hoja y devuelve los problemas que encuentra.
  *
  * @param source - El contenido de la hoja.
@@ -282,18 +340,22 @@ export function findNestedBemProblems(source: string, file: string): INestedBemP
   for (const selector of sheet.selectors) {
     for (const item of selector.text.split(",")) {
       const tokens = classNamesOf(item);
-      for (const block of sheet.blocks) {
-        const family = tokens.filter((token) => isSameBlockFamily(block, token));
-        if (family.length > 1) {
+      const families = new Map<string, string>();
+      for (const token of tokens) {
+        const family = familyOf(token);
+        const seen = families.get(family);
+        if (seen !== undefined) {
           problems.push({
             file,
             line: selector.line,
             message:
-              `el nombre del bloque \`${block}\` se repite en el selector ` +
-              `\`${item.trim()}\` — el bloque se escribe una vez y sus ` +
-              `elementos cuelgan de él con \`&__elemento\``,
+              `el nombre del bloque \`${family}\` se repite en el selector ` +
+              `\`${item.trim()}\` (\`${seen}\` y \`${token}\`) — el bloque se ` +
+              `escribe una vez y sus elementos cuelgan de él con \`&__elemento\``,
           });
+          continue;
         }
+        families.set(family, token);
       }
     }
   }
@@ -318,16 +380,37 @@ export function findNestedBemProblems(source: string, file: string): INestedBemP
   // la migración, y el gate no le exige lo que la migración va a hacer.
   if (sheet.blocks.length === 1) {
     const block = sheet.blocks[0] ?? "";
-    const literals = sheet.classNames.filter((token) => isSameBlockFamily(block, token));
-    for (const token of literals) {
+    for (const token of sheet.classNames) {
       if (token === block) continue;
+      if (!isSameBlockFamily(block, token)) continue;
       problems.push({
         file,
         line: 1,
         message:
           `\`${token}\` escribe el nombre del bloque \`${block}\` de forma ` +
-          `literal — el elemento cuelga del bloque con \`&__elemento\``,
+          `literal — el elemento cuelga del bloque con \`&__elemento\` y el ` +
+          `modificador con \`&--modificador\``,
       });
+    }
+  }
+
+  // 4. Ninguna regla declara dos veces la misma propiedad.
+  for (const selector of sheet.selectors) {
+    const seen = new Map<string, number>();
+    for (const declaration of selector.declarations) {
+      const previous = seen.get(declaration.property);
+      if (previous !== undefined) {
+        problems.push({
+          file,
+          line: declaration.line,
+          message:
+            `la propiedad \`${declaration.property}\` se declara dos veces en ` +
+            `la misma regla (líneas ${previous} y ${declaration.line}) — la ` +
+            `segunda anula a la primera y la primera es código muerto`,
+        });
+        continue;
+      }
+      seen.set(declaration.property, declaration.line);
     }
   }
 
@@ -378,14 +461,14 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
   }
 
   if (problems.length > 0) {
-    process.stderr.write(
-      `lint:nested-bem — ${problems.length} problema(s) en las hojas de estilo de la app:\n\n`,
+    console.error(
+      `lint:nested-bem — ${problems.length} problema(s) en las hojas de estilo de la app:\n`,
     );
     for (const problem of problems) {
-      process.stderr.write(`  ✗ ${problem.file}:${problem.line}\n`);
-      process.stderr.write(`      ${problem.message}\n`);
+      console.error(`  ✗ ${problem.file}:${problem.line}`);
+      console.error(`      ${problem.message}`);
     }
-    process.stderr.write(
+    console.error(
       "\n  El bloque se escribe una vez y de él cuelgan los elementos y los\n" +
         "  modificadores:\n\n" +
         "    .bloque {\n" +
@@ -396,9 +479,9 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
     return 1;
   }
 
-  process.stdout.write(
+  console.log(
     `lint:nested-bem — ${files.length} hoja(s) de estilo de componente revisadas, ` +
-      "el bloque se declara una vez y sus elementos cuelgan de él.\n",
+      "el bloque se declara una vez y sus elementos cuelgan de él.",
   );
   return 0;
 }
