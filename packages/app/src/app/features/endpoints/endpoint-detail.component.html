@@ -1,11 +1,18 @@
 @if (endpoint(); as item) {
-  <aside class="endpoint-detail" [style.width.px]="width()" [attr.aria-label]="i18n.translate('endpoint.title')">
-    <div class="endpoint-detail__resize-handle" (pointerdown)="startResize($event)" [attr.aria-label]="i18n.translate('endpoint.resize')"></div>
+  <aside class="endpoint-detail" [class.stacked]="stacked()" [style.width.px]="stacked() ? null : width()" [attr.aria-label]="i18n.translate('endpoint.title')">
+    @if (!stacked()) {
+    <div class="endpoint-detail__resize-handle" role="separator" aria-orientation="vertical" tabindex="0"
+      [attr.aria-label]="i18n.translate('endpoint.resize')"
+      [attr.aria-valuenow]="width()" [attr.aria-valuemin]="minimumWidth" [attr.aria-valuemax]="maximumWidth"
+      (pointerdown)="startResize($event)" (pointermove)="onPointerMove($event)" (pointerup)="onPointerUp($event)"
+      (pointercancel)="onPointerCancel($event)" (lostpointercapture)="onLostPointerCapture($event)"
+      (keydown)="resizeWithKeyboard($event)"></div>
+    }
     <header class="endpoint-detail__header">
       <div class="tanit-page-header endpoint-detail__heading">
         <tanit-badge [attr.data-method]="item.method">{{ item.method }}</tanit-badge>
         <h2 class="tanit-page-title endpoint-detail__title">{{ item.path }}</h2>
-        <p>{{ item.description || item.operationId }}</p>
+        <p class="endpoint-detail__text">{{ item.description || item.operationId }}</p>
       </div>
       <button class="tanit-button endpoint-detail__close" type="button" (click)="closed.emit()" [attr.aria-label]="i18n.translate('endpoint.close')">×</button>
     </header>
@@ -24,11 +31,11 @@
         <div class="endpoint-detail__tab-content" animate.enter="reveal">
           @switch (tab.id) {
             @case ('overview') { <dl class="endpoint-detail__list"><dt class="endpoint-detail__term">{{ i18n.translate("endpoint.operation") }}</dt><dd class="endpoint-detail__definition">{{ item.operationId }}</dd><dt class="endpoint-detail__term">{{ i18n.translate("endpoint.service") }}</dt><dd class="endpoint-detail__definition">{{ reported(item.service) }} · {{ reported(item.framework) }}</dd><dt class="endpoint-detail__term">{{ i18n.translate("endpoint.transport") }}</dt><dd class="endpoint-detail__definition">{{ reported(item.transport) }}</dd><dt class="endpoint-detail__term">{{ i18n.translate("endpoint.confidence") }}</dt><dd class="endpoint-detail__definition">{{ item.confidence ?? i18n.translate("endpoint.notReported") }}</dd></dl><div class="tanit-panel endpoint-detail__transport" tanitTransportInspector [diagnostic]="item.transport" (filter)="transportFilter.emit($event)"><strong>{{ transportTitle(item.transport) }}</strong><p class="endpoint-detail__text">{{ transportDescription(item) }}</p></div> }
-            @case ('request') { @if (item.parameters.length) { <dl class="endpoint-detail__list"><dt class="endpoint-detail__term">{{ i18n.translate("endpoint.parameters") }}</dt><dd class="endpoint-detail__definition">@for (parameter of item.parameters; track parameter.name + parameter.location) { <span class="endpoint-detail__chip">{{ parameter.name }} · {{ parameter.location }}</span> }</dd></dl> } @if (item.requestSchema !== undefined) { <tanit-schema-viewer [schema]="item.requestSchema" /> } @else { <p class="endpoint-detail__empty">{{ i18n.translate("endpoint.noSchema") }}</p> } }
+            @case ('request') { @if (item.parameters.length) { <dl class="endpoint-detail__list"><dt class="endpoint-detail__term">{{ i18n.translate("endpoint.parameters") }}</dt><dd class="endpoint-detail__definition">@for (parameter of item.parameters; track parameter.name + parameter.location) { <span class="endpoint-detail__chip">{{ parameter.name }} · {{ parameter.location }}</span> }</dd></dl> } @if (hasRequestSchema(item)) { <tanit-schema-viewer [schema]="item.requestSchema" /> } @else { <p class="endpoint-detail__empty">{{ i18n.translate("endpoint.noRequestSchema") }}</p> } }
             @case ('responses') { @if (item.responses.length) { @for (response of item.responses; track response.status) { <article class="tanit-panel endpoint-detail__response"><strong>{{ response.status }}</strong><span>{{ response.description }}</span></article> } } @else { <p class="endpoint-detail__empty">{{ i18n.translate("endpoint.noResponse") }}</p> } }
-            @case ('validation') { <p>{{ i18n.translate("endpoint.validation") }} <strong>{{ reported(item.validation) }}</strong></p> }
-            @case ('auth') { <p>{{ i18n.translate("endpoint.authentication") }} <strong>{{ reported(item.auth) }}</strong></p> }
-            @case ('location') { @if (item.sourceFile) { <p><code>{{ item.sourceFile }}{{ item.line ? ":" + item.line : "" }}</code></p><button class="tanit-button" type="button" (click)="copyLocation(item.sourceFile, item.line)">{{ i18n.translate("common.copyLocation") }}</button>@if (copyMessage(); as message) { <p role="status">{{ message }}</p> } } @else { <p class="endpoint-detail__empty">{{ i18n.translate("endpoint.noLocation") }}</p> }
+            @case ('validation') { <p class="endpoint-detail__text">{{ i18n.translate("endpoint.validation") }} <strong>{{ reported(item.validation) }}</strong></p> }
+            @case ('auth') { <p class="endpoint-detail__text">{{ i18n.translate("endpoint.authentication") }} <strong>{{ reported(item.auth) }}</strong></p> }
+            @case ('location') { @if (item.sourceFile) { <p class="endpoint-detail__text"><code>{{ item.sourceFile }}{{ item.line ? ":" + item.line : "" }}</code></p><button class="tanit-button" type="button" (click)="copyLocation(item.sourceFile, item.line)">{{ i18n.translate("common.copyLocation") }}</button>@if (copyMessage(); as message) { <p class="endpoint-detail__text" role="status">{{ message }}</p> } } @else { <p class="endpoint-detail__empty">{{ i18n.translate("endpoint.noLocation") }}</p> }
               @if (item.service; as serviceId) { <tanit-project-technologies [serviceId]="serviceId" /> }
             }
           }
