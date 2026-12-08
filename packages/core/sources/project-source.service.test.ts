@@ -18,7 +18,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -26,6 +26,7 @@ import type {
   IGitCommandRunner,
 } from "../../contracts/interfaces/core/git-remote-source.interface.js";
 import type { IResolvedProjectSource } from "../../contracts/interfaces/core/project-source.interface.js";
+import { writeFileAtomic } from "../helpers/atomic-write.helper.js";
 import { clearProjectSourceCache, resolveProjectSource } from "./project-source.service.js";
 
 /** Corre git de verdad y falla si git falla. */
@@ -95,13 +96,13 @@ async function createRemote(target: string): Promise<void> {
   git(["-C", src, "config", "user.name", "Tanit tests"]);
   git(["-C", src, "symbolic-ref", "HEAD", "refs/heads/main"]);
 
-  await writeFile(join(src, "apps", "web", "app.ts"), "export const app = 1;\n");
+  await writeFileAtomic(join(src, "apps", "web", "app.ts"), "export const app = 1;\n");
   git(["-C", src, "add", "."]);
   git(["-C", src, "commit", "-qm", "first"]);
   mainSha = git(["-C", src, "rev-parse", "HEAD"]).trim();
 
   git(["-C", src, "checkout", "-q", "-b", "feature"]);
-  await writeFile(join(src, "apps", "web", "extra.ts"), "export const extra = 2;\n");
+  await writeFileAtomic(join(src, "apps", "web", "extra.ts"), "export const extra = 2;\n");
   git(["-C", src, "add", "."]);
   git(["-C", src, "commit", "-qm", "second"]);
   featureSha = git(["-C", src, "rev-parse", "HEAD"]).trim();
@@ -291,7 +292,7 @@ describe("a branch that moves", () => {
     const options = { workspaceRoot: workspace };
     const first = sourceOf(await resolveProjectSource(descriptor, options));
 
-    await writeFile(join(source, "apps", "web", "app.ts"), "export const app = 3;\n");
+    await writeFileAtomic(join(source, "apps", "web", "app.ts"), "export const app = 3;\n");
     git(["-C", source, "add", "."]);
     git(["-C", source, "commit", "-qm", "third"]);
     git(["-C", remote, "fetch", "origin", "+refs/heads/*:refs/heads/*"]);
