@@ -53,6 +53,7 @@ Auditoria externa del 2026-12-08 sobre el repo ya released (0.4.0). Trae seis ha
   - "tests/core/path-containment.spec.ts: una ruta que no existe bajo la raiz del sistema se resuelve a si misma y no pierde su primer caracter."
   - "tests/core/path-containment.spec.ts: una ruta real fuera de la raiz se declara fuera, y una dentro se declara dentro."
   - "tests/core/path-containment.spec.ts: el helper distingue las raices POSIX y las de Windows."
+- ledger: {"activeMs":367784,"agent":"minimax-m3.1-flash","at":"2026-12-08T08:20:04.784Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3.1-flash/implement/x-6356d52e-S2-g1/path-containment-fix","wallMs":8659784}
 
 ### S3 — S3
 - **Status**: pending
