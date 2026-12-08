@@ -5,8 +5,7 @@
     "": {
       "name": "api-source-tanit",
       "dependencies": {
-        "@angular/cdk": "^20.2.0",
-        "@angular/compiler": "^20.2.0",
+        "@angular/compiler": "^20.3.30",
         "@babel/parser": "7.29.8",
         "@babel/types": "7.29.8",
         "@vue/compiler-dom": "3.5.46",
@@ -16,19 +15,15 @@
       "devDependencies": {
         "@analogjs/vite-plugin-angular": "2.9.4",
         "@angular/build": "20.3.30",
-        "@angular/cli": "^20.2.0",
-        "@angular/common": "^20.2.0",
-        "@angular/compiler-cli": "^20.2.0",
-        "@angular/core": "^20.2.0",
-        "@angular/platform-browser": "^20.2.0",
-        "@angular/platform-browser-dynamic": "^20.2.0",
-        "@angular/router": "^20.2.0",
-        "@oxc-project/runtime": "^0.156.0",
+        "@angular/cli": "^20.3.30",
+        "@angular/common": "^20.3.30",
+        "@angular/compiler-cli": "^20.3.30",
+        "@angular/core": "^20.3.30",
+        "@angular/platform-browser": "^20.3.30",
         "@tauri-apps/cli": "2.12.5",
         "@types/node": "^22.10.0",
         "@vitest/coverage-v8": "^4.1.10",
         "jsdom": "^26.1.0",
-        "resedit": "3.1.1",
         "typescript": "5.9.3",
         "vitest": "^4.1.10",
         "zone.js": "^0.15.1",
@@ -37,20 +32,19 @@
     "packages/app": {
       "name": "@tanit/app",
       "dependencies": {
-        "@angular/common": "^20.2.0",
-        "@angular/compiler": "^20.2.0",
-        "@angular/core": "^20.2.0",
-        "@angular/platform-browser": "^20.2.0",
-        "@angular/router": "^20.3.33",
+        "@angular/cdk": "^20.2.0",
+        "@angular/common": "^20.3.30",
+        "@angular/compiler": "^20.3.30",
+        "@angular/core": "^20.3.30",
+        "@angular/platform-browser": "^20.3.30",
         "rxjs": "^7.8.2",
         "tslib": "^2.8.1",
         "zone.js": "^0.15.1",
       },
       "devDependencies": {
-        "@angular/build": "^20.3.30",
-        "@angular/cli": "^20.2.0",
-        "@angular/compiler-cli": "^20.2.0",
-        "@angular/platform-browser-dynamic": "^20.2.0",
+        "@angular/build": "20.3.30",
+        "@angular/cli": "^20.3.30",
+        "@angular/compiler-cli": "^20.3.30",
       },
     },
   },
@@ -136,10 +130,6 @@
     "@angular/core": ["@angular/core@20.3.30", "", { "dependencies": { "tslib": "^2.3.0" }, "peerDependencies": { "@angular/compiler": "20.3.30", "rxjs": "^6.5.3 || ^7.4.0", "zone.js": "~0.15.0" }, "optionalPeers": ["@angular/compiler", "zone.js"] }, "sha512-dSjere7z2QkIipxDheRrkz3WwRUMcTrzPYt+P+OB8v/XyUzi2ynjP19LHhEAYzYmcR8J6/S1pe3bsyKKE1HCMg=="],
 
     "@angular/platform-browser": ["@angular/platform-browser@20.3.30", "", { "dependencies": { "tslib": "^2.3.0" }, "peerDependencies": { "@angular/animations": "20.3.30", "@angular/common": "20.3.30", "@angular/core": "20.3.30" }, "optionalPeers": ["@angular/animations"] }, "sha512-K5UlNV6Dg6BesCIDtrXgFLERZY9YYCD8VzYxBEHZn1lVD4KpQL0Qk8NNFAx0T7ikfSuSyOrXA3RGxQobYdjH2g=="],
-
-    "@angular/platform-browser-dynamic": ["@angular/platform-browser-dynamic@20.3.30", "", { "dependencies": { "tslib": "^2.3.0" }, "peerDependencies": { "@angular/common": "20.3.30", "@angular/compiler": "20.3.30", "@angular/core": "20.3.30", "@angular/platform-browser": "20.3.30" } }, "sha512-hLjKjre1fLD/FUBPSeeJ/XkkgASWs7iFoOLyMKnOuE/Hdsv0L8FddGAMaRp9EAVQUfH+Ej5ZCOBoZG2fT5758A=="],
-
-    "@angular/router": ["@angular/router@20.3.34", "", { "dependencies": { "tslib": "^2.3.0" }, "peerDependencies": { "@angular/common": "20.3.34", "@angular/core": "20.3.34", "@angular/platform-browser": "20.3.34", "rxjs": "^6.5.3 || ^7.4.0" } }, "sha512-vQo2f/94nUoNMZaxGY0+fK1t9Oe7zJuxHhoMVYhDbCqKxINVmxMX/9uEHlHeu9UIE7JMazepQjRzBLo7bf9xCw=="],
 
     "@asamuzakjp/css-color": ["@asamuzakjp/css-color@3.2.0", "", { "dependencies": { "@csstools/css-calc": "^2.1.3", "@csstools/css-color-parser": "^3.0.9", "@csstools/css-parser-algorithms": "^3.0.4", "@csstools/css-tokenizer": "^3.0.3", "lru-cache": "^10.4.3" } }, "sha512-K1A6z8tS3XsmCMM86xoWdn7Fkdn9m6RSVtocUrJYIwZnFVkng/PvkEoWtOWmP+Scc6saYWHWZYbndEEXxl24jw=="],
 
@@ -422,8 +412,6 @@
     "@oxc-parser/binding-win32-ia32-msvc": ["@oxc-parser/binding-win32-ia32-msvc@0.121.0", "", { "os": "win32", "cpu": "ia32" }, "sha512-4Ob1qvYMPnlF2N9rdmKdkQFdrq16QVcQwBsO8yiPZXof0fHKFF+LmQV501XFbi7lHyrKm8rlJRfQ/M8bZZPVLw=="],
 
     "@oxc-parser/binding-win32-x64-msvc": ["@oxc-parser/binding-win32-x64-msvc@0.121.0", "", { "os": "win32", "cpu": "x64" }, "sha512-BOp1KCzdboB1tPqoCPXgntgFs0jjeSyOXHzgxVFR7B/qfr3F8r4YDacHkTOUNXtDgM8YwKnkf3rE5gwALYX7NA=="],
-
-    "@oxc-project/runtime": ["@oxc-project/runtime@0.156.0", "", {}, "sha512-6C8Bl8OZJJKYJFbo2l9Qjn8WGi0OW1mmiErR0b+n8684ZLXegZZ2Ul4LW5aoapIX0a2ri2nIDz4RpCgRleb04w=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.121.0", "", {}, "sha512-CGtOARQb9tyv7ECgdAlFxi0Fv7lmzvmlm2rpD/RdijOO9rfk/JvB1CjT8EnoD+tjna/IYgKKw3IV7objRb+aYw=="],
 
@@ -1067,8 +1055,6 @@
 
     "pathe": ["pathe@2.0.3", "", {}, "sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w=="],
 
-    "pe-library": ["pe-library@2.0.3", "", {}, "sha512-+iR+uRyBpBfhnxgP2ia1hh1rQ2Gu+TzCV75E0nSql/pWGQw/BwY2QUaOWX8/qIsrQiqVdYaOIIYRfrBuRu4PXw=="],
-
     "picocolors": ["picocolors@1.1.1", "", {}, "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA=="],
 
     "picomatch": ["@ryotsu/picomatch@4.0.7", "", {}, "sha512-AcXDWwwC8mmlmq4yc4tqwX3obUxEU1sjIXZd/N7z+fMH2E6WQixv4uAcmVPPCM3/9Bt1kxDr9/qj4gHN2GIVSQ=="],
@@ -1098,8 +1084,6 @@
     "reflect-metadata": ["reflect-metadata@0.2.2", "", {}, "sha512-urBwgfrvVP/eAyXx4hluJivBKzuEbSQs9rKWCrCkbSxNv8mxPcUZKeuoF3Uy4mJl3Lwprp6yy5/39VWigZ4K6Q=="],
 
     "require-from-string": ["require-from-string@2.0.2", "", {}, "sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw=="],
-
-    "resedit": ["resedit@3.1.1", "", { "dependencies": { "pe-library": "^2.0.3" } }, "sha512-YP6HNcXm2VIZN9Fl2iq8En3RpEfBFtKY2lKd1HLpnwjokr6nk39pnTO5Eby8OeQVjhRI4qZeUt4brWf43K/EGg=="],
 
     "resolve": ["resolve@1.22.10", "", { "dependencies": { "is-core-module": "^2.16.0", "path-parse": "^1.0.7", "supports-preserve-symlinks-flag": "^1.0.0" }, "bin": { "resolve": "bin/resolve" } }, "sha512-NPRy+/ncIMeDlTAsuqwKIiferiawhefFJtkNSW0qZJEqMEb+qBt/77B/jGeeek+F0uOeN05CDa6HXbbIgtVX4w=="],
 
@@ -1341,8 +1325,6 @@
 
     "@sigstore/sign/proc-log": ["proc-log@6.1.0", "", {}, "sha512-iG+GYldRf2BQ0UDUAd6JQ/RwzaQy6mXmsk/IzlYyal4A4SNFw54MeH4/tLkF4I5WoWG9SQwuqWzS99jaFQHBuQ=="],
 
-    "@tanit/app/@angular/build": ["@angular/build@20.3.36", "", { "dependencies": { "@ampproject/remapping": "2.3.0", "@angular-devkit/architect": "0.2003.36", "@babel/core": "7.29.7", "@babel/helper-annotate-as-pure": "7.27.3", "@babel/helper-split-export-declaration": "7.24.7", "@inquirer/confirm": "5.1.14", "@vitejs/plugin-basic-ssl": "2.1.0", "beasties": "0.3.5", "browserslist": "^4.23.0", "esbuild": "0.28.1", "https-proxy-agent": "7.0.6", "istanbul-lib-instrument": "6.0.3", "jsonc-parser": "3.3.1", "listr2": "9.0.1", "magic-string": "0.30.17", "mrmime": "2.0.1", "parse5-html-rewriting-stream": "8.0.0", "picomatch": "4.0.4", "piscina": "5.2.0", "rollup": "4.59.0", "sass": "1.90.0", "semver": "7.7.2", "source-map-support": "0.5.21", "tinyglobby": "0.2.14", "vite": "7.3.6", "watchpack": "2.4.4" }, "optionalDependencies": { "lmdb": "3.4.2" }, "peerDependencies": { "@angular/compiler": "^20.0.0", "@angular/compiler-cli": "^20.0.0", "@angular/core": "^20.0.0", "@angular/localize": "^20.0.0", "@angular/platform-browser": "^20.0.0", "@angular/platform-server": "^20.0.0", "@angular/service-worker": "^20.0.0", "@angular/ssr": "^20.3.36", "karma": "^6.4.0", "less": "^4.2.0", "ng-packagr": "^20.0.0", "postcss": "^8.4.0", "tailwindcss": "^2.0.0 || ^3.0.0 || ^4.0.0", "tslib": "^2.3.0", "typescript": ">=5.8 <6.0", "vitest": "^3.1.1" }, "optionalPeers": ["@angular/core", "@angular/localize", "@angular/platform-browser", "@angular/platform-server", "@angular/service-worker", "@angular/ssr", "karma", "less", "ng-packagr", "postcss", "tailwindcss", "vitest"] }, "sha512-xt+k9HKNj+uiwMAOCzCzygdLezSCI8b6WrzT5ypzk6iarlzvjB3O+I/AHdOqcw/9q+khGI3IrbZcdOFfT3bfhg=="],
-
     "@vitest/utils/convert-source-map": ["convert-source-map@2.0.0", "", {}, "sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg=="],
 
     "@vue/compiler-core/@babel/parser": ["@babel/parser@7.29.15", "", { "dependencies": { "@babel/types": "^7.29.15" }, "bin": "./bin/babel-parser.js" }, "sha512-RpKWyisHoP81twtSCgmE02iU0RnPcq1DN5bBEbpUePrjA9Q3wXhufnCJrrayPpoZieqFh3zyZQqwtSK0gGccRA=="],
@@ -1432,12 +1414,6 @@
     "@npmcli/git/which/isexe": ["isexe@4.0.0", "", {}, "sha512-FFUtZMpoZ8RqHS3XeXEmHWLA4thH+ZxCv2lOiPIn1Xc7CxrqhWzNSDzD+/chS/zbYezmiwWLdQC09JdQKmthOw=="],
 
     "@npmcli/promise-spawn/which/isexe": ["isexe@4.0.0", "", {}, "sha512-FFUtZMpoZ8RqHS3XeXEmHWLA4thH+ZxCv2lOiPIn1Xc7CxrqhWzNSDzD+/chS/zbYezmiwWLdQC09JdQKmthOw=="],
-
-    "@tanit/app/@angular/build/@angular-devkit/architect": ["@angular-devkit/architect@0.2003.36", "", { "dependencies": { "@angular-devkit/core": "20.3.36", "rxjs": "7.8.2" } }, "sha512-SYouO6dBbgYijy2hlao/O5qP4SfHsn1vMTK68+YO/h7XPrW4nPSNcVkqlAgTB5tcXOw+3L42YnFk5X2hTZ1cSw=="],
-
-    "@tanit/app/@angular/build/magic-string": ["magic-string@0.30.17", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0" } }, "sha512-sNPKHvyjVf7gyjwS4xGTaW/mCnF8wnjtifKBEhxfZ7E/S8tQ0rssrwGNn6q8JH/ohItJfSQp9mBtQYuTlH5QnA=="],
-
-    "@tanit/app/@angular/build/tinyglobby": ["tinyglobby@0.2.14", "", { "dependencies": { "fdir": "^6.4.4", "picomatch": "^4.0.2" } }, "sha512-tX5e7OM1HnYr2+a2C/4V0htOcSQcoSTH9KgJnVvNm5zm/cyEWKJ7j7YutsH9CxMdtOkkLFy2AHrMci9IM8IPZQ=="],
 
     "@vue/compiler-core/@babel/parser/@babel/types": ["@babel/types@7.29.15", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.15", "@babel/helper-validator-identifier": "^7.29.7" } }, "sha512-/XKpKDakL//LZ66bq1XsZOswuqeI5MZqPLDu18o3XdkU1fNJ7bdPtzgnc4ZNS+bBGHV0FJG8jjb8SwcC3nNVQQ=="],
 
