@@ -51,10 +51,10 @@ describe("documentation evidence in browser and desktop diagnostics", () => {
     state.set(summary(150));
     const fixture = TestBed.createComponent(DiagnosticsComponent); fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    expect(root.querySelectorAll(".contract-operation")).toHaveLength(100);
-    root.querySelector<HTMLButtonElement>(".contract-page-next")!.click(); fixture.detectChanges();
-    expect(root.querySelectorAll(".contract-operation")).toHaveLength(150);
-    expect(root.querySelector(".contract-page-next")).toBeNull();
+    expect(root.querySelectorAll(".diagnostics__operation")).toHaveLength(100);
+    root.querySelector<HTMLButtonElement>(".diagnostics__page-next")!.click(); fixture.detectChanges();
+    expect(root.querySelectorAll(".diagnostics__operation")).toHaveLength(150);
+    expect(root.querySelector(".diagnostics__page-next")).toBeNull();
   });
   test("keeps unknown distinct, filters matches and clears data when the project closes", () => {
     const data = summary(2); const report = data.contractEvidence![0]!;
@@ -63,12 +63,12 @@ describe("documentation evidence in browser and desktop diagnostics", () => {
     state.set(data);
     const fixture = TestBed.createComponent(DiagnosticsComponent); fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    expect(root.querySelectorAll(".contract-operation")).toHaveLength(1);
+    expect(root.querySelectorAll(".diagnostics__operation")).toHaveLength(1);
     expect(root.textContent).toContain("Counterpart unknown");
-    root.querySelector<HTMLInputElement>(".contract-filter input")!.click(); fixture.detectChanges();
-    expect(root.querySelectorAll(".contract-operation")).toHaveLength(2);
+    root.querySelector<HTMLInputElement>(".diagnostics__filter input")!.click(); fixture.detectChanges();
+    expect(root.querySelectorAll(".diagnostics__operation")).toHaveLength(2);
     state.set(null); fixture.detectChanges();
-    expect(root.querySelector(".contracts")).toBeNull(); expect(root.textContent).not.toContain("openapi.json");
+    expect(root.querySelector(".diagnostics__contracts")).toBeNull(); expect(root.textContent).not.toContain("openapi.json");
   });
   test("opens a listed document on demand and renders its markup as plain text", async () => {
     state.set(summary());
@@ -78,17 +78,17 @@ describe("documentation evidence in browser and desktop diagnostics", () => {
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     expect(request).not.toHaveBeenCalled();
-    root.querySelector<HTMLButtonElement>(".artifact-open")!.click();
+    root.querySelector<HTMLButtonElement>(".diagnostics__artifact-open")!.click();
     await fixture.whenStable();
     fixture.detectChanges();
     expect(request).toHaveBeenCalledWith("read-contract-artifact", {
       projectRoot: "/project", sessionId: "current", serviceId: "api", artifact: "openapi.json",
     });
-    expect(root.querySelector(".artifact-preview pre")?.textContent).toBe(literal);
+    expect(root.querySelector(".diagnostics__artifact-preview pre")?.textContent).toBe(literal);
     expect(root.querySelector("script")).toBeNull();
     state.set(null);
     fixture.detectChanges();
-    expect(root.querySelector(".artifact-preview")).toBeNull();
+    expect(root.querySelector(".diagnostics__artifact-preview")).toBeNull();
   });
 
   test("discards a document response after the snapshot changes", async () => {
@@ -98,12 +98,12 @@ describe("documentation evidence in browser and desktop diagnostics", () => {
     const fixture = TestBed.createComponent(DiagnosticsComponent);
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    root.querySelector<HTMLButtonElement>(".artifact-open")!.click();
+    root.querySelector<HTMLButtonElement>(".diagnostics__artifact-open")!.click();
     state.set(summary());
     resolvePreview({ text: "previous snapshot" });
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(root.querySelector(".artifact-preview")).toBeNull();
+    expect(root.querySelector(".diagnostics__artifact-preview")).toBeNull();
   });
 
   test("opens a remote link only on request and keeps the static report if it fails", async () => {
@@ -117,13 +117,13 @@ describe("documentation evidence in browser and desktop diagnostics", () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector("a[href]")).toBeNull();
     expect(request).not.toHaveBeenCalled();
-    root.querySelector<HTMLButtonElement>(".remote-artifact-open")!.click();
+    root.querySelector<HTMLButtonElement>(".diagnostics__remote-artifact-open")!.click();
     await fixture.whenStable();
     fixture.detectChanges();
     expect(request).toHaveBeenCalledWith("read-remote-contract", {
       projectRoot: "/project", sessionId: "current", serviceId: "api", url,
     });
-    expect(root.querySelector(".artifact-preview [role=alert]")?.textContent).toContain("scan report");
-    expect(root.querySelector(".contract-operation")).not.toBeNull();
+    expect(root.querySelector(".diagnostics__artifact-preview [role=alert]")?.textContent).toContain("scan report");
+    expect(root.querySelector(".diagnostics__operation")).not.toBeNull();
   });
 });

@@ -8,10 +8,10 @@ track: general
 date: 2026-12-08
 delendai-version: 0.4.7
 createdAt: 2026-12-08T04:41:32.628Z
-last-transition-id: b0d0ff62-8e96-41c6-8ebe-3915a1d4b4ba
-last-correlation-id: b0d0ff62-8e96-41c6-8ebe-3915a1d4b4ba
+last-transition-id: e49f032c-7e4e-44a3-b807-947e5f8047a2
+last-correlation-id: e49f032c-7e4e-44a3-b807-947e5f8047a2
 last-transition-from: ready
-last-transition-at: 2026-12-08T06:47:07.504Z
+last-transition-at: 2026-12-08T06:51:08.598Z
 ---
 
 # x-6356d52e — Los bugs que encontro la auditoria externa, verificados en el codigo
@@ -43,7 +43,6 @@ Auditoria externa del 2026-12-08 sobre el repo ya released (0.4.0). Trae seis ha
   - "tests/core/postman-api.spec.ts: una peticion que no responde se cancela sola y devuelve un error de plazo, con su propio codigo."
   - "tests/core/postman-api.spec.ts: el error de plazo se distingue del error de red y del de cancelacion."
   - "tests/core/postman-api.spec.ts: la lectura del cuerpo de la respuesta tambien esta acotada."
-- ledger: {"activeMs":477630,"agent":"minimax-m3.1-flash","at":"2026-12-08T07:46:42.630Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3.1-flash/implement/x-6356d52e-S1-g1/postman-timeout","wallMs":8650630}
 
 ### S2 — S2
 - **Status**: pending
@@ -64,6 +63,7 @@ Auditoria externa del 2026-12-08 sobre el repo ya released (0.4.0). Trae seis ha
   - "tests/core/openapi-exporter.spec.ts: un array cuyos elementos son de tipo conocido se exporta con ese tipo, no con `string`."
   - "tests/core/openapi-exporter.spec.ts: un array sin evidencia sobre el tipo de sus elementos no declara un tipo inventado."
   - "tests/core/openapi-exporter.spec.ts: el camino que ya sabia el tipo real (el grafo de esquemas) sigue declarandolo."
+- ledger: {"activeMs":618466,"agent":"minimax-m3.1-flash","at":"2026-12-08T08:27:20.466Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3.1-flash/implement/x-6356d52e-S3-g1/openapi-array-items","wallMs":8238466}
 
 ### S4 — S4
 - **Status**: pending

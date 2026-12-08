@@ -133,7 +133,7 @@ describe("client usage report", () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(root.querySelector('.client-usage[data-state="empty"]')).not.toBeNull();
-    expect(root.querySelector(".client-usage-results")?.textContent).toContain(label("empty"));
+    expect(root.querySelector(".client-usage__results")?.textContent).toContain(label("empty"));
     expect(root.querySelectorAll(".workflow-metrics dt")).toHaveLength(2);
   });
 
@@ -151,8 +151,8 @@ describe("client usage report", () => {
     expect(request).toHaveBeenCalledExactlyOnceWith("client-usage", {
       projectRoot: "/work/client", backendRoot: "/work/server",
     });
-    const row = (state: string) => root.querySelector(`.client-usage-row[data-state="${state}"]`)?.textContent;
-    expect(root.querySelectorAll(".client-usage-row")).toHaveLength(4);
+    const row = (state: string) => root.querySelector(`.client-usage__row[data-state="${state}"]`)?.textContent;
+    expect(root.querySelectorAll(".client-usage__row")).toHaveLength(4);
     expect(row("matched")).toContain("Items.vue:8:3");
     expect(row("matched")).toContain("https://inventory.example.test/items");
     expect(row("matched")).toContain(label("matched"));
@@ -163,7 +163,7 @@ describe("client usage report", () => {
     expect(row("ambiguous")).toContain("secondary");
     expect(root.querySelector('[aria-labelledby="client-usage-diagnostics"]')?.textContent)
       .toContain(label("reasons.unsupported-template"));
-    expect(root.querySelector('.client-usage-row[data-state="matched"] tanit-badge[data-method="GET"]')?.textContent?.trim())
+    expect(root.querySelector('.client-usage__row[data-state="matched"] tanit-badge[data-method="GET"]')?.textContent?.trim())
       .toBe("GET");
     const unconfirmed = root.querySelector('[aria-labelledby="client-usage-unconfirmed"]');
     expect(unconfirmed?.querySelector('tanit-badge[data-method="DELETE"]')?.textContent?.trim()).toBe("DELETE");
@@ -172,7 +172,7 @@ describe("client usage report", () => {
       .toEqual(["3", "1", "1", "1", "1"]);
 
     click("clearBackend");
-    expect(root.querySelector(".client-usage-results")).toBeNull();
+    expect(root.querySelector(".client-usage__results")).toBeNull();
     expect(request).toHaveBeenCalledTimes(1);
     click("useOpenBackend");
     expect(root.textContent).toContain("/work/another-project");
@@ -190,7 +190,7 @@ describe("client usage report", () => {
     expect(root.querySelector('.client-usage[data-state="error"]')).not.toBeNull();
     expect(root.querySelector('[role="alert"]')?.textContent).toContain(label("error"));
     expect(root.querySelector('[role="alert"]')?.textContent).toContain("Backend directory unavailable");
-    expect(root.querySelector(".client-usage-results")).toBeNull();
+    expect(root.querySelector(".client-usage__results")).toBeNull();
     chooseFolder("Frontend", "/work/other-client");
     expect(root.querySelector('[role="alert"]')).toBeNull();
     expect(root.querySelector('.client-usage[data-state="idle"]')).not.toBeNull();

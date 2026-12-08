@@ -2,12 +2,16 @@
 id: r-b302ec23
 title: "SCSS con BEM anidado: el bloque una vez, los elementos y modificadores colgando"
 kind: refactor
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-08
 delendai-version: 0.4.7
 createdAt: 2026-12-08T01:59:15.136Z
+last-transition-id: c9b0ad4e-28f3-4406-9c9c-9e269085e357
+last-correlation-id: c9b0ad4e-28f3-4406-9c9c-9e269085e357
+last-transition-from: ready
+last-transition-at: 2026-12-08T06:43:06.837Z
 ---
 
 # r-b302ec23 — SCSS con BEM anidado: el bloque una vez, los elementos y modificadores colgando
@@ -47,6 +51,7 @@ Auditoria del 2026-12-08: de las 38 hojas de estilo de componente, **ninguna** u
 - acceptance:
   - "tests/app/component-styles.spec.ts: el nombre de bloque aparece una sola vez en la hoja y los elementos y modificadores cuelgan de el."
   - "tests/app/component-styles.spec.ts: ninguna hoja de estilo repite el nombre del bloque de forma literal."
+- ledger: {"activeMs":537034,"agent":"minimax-m3","at":"2026-12-08T07:24:41.034Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3/implement/r-b302ec23-S2-g1/bem-features","wallMs":13359034}
 
 ### S3 — S3
 - **Status**: pending
