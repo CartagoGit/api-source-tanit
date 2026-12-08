@@ -79,6 +79,7 @@ Auditoria del 2026-12-08 sobre el repo recien released. Lo que salio, medido: do
 - acceptance:
   - "tests/scripts-gates/sbom-runtime-roots.spec.ts: el SBOM declara como raiz de runtime cada paquete que el binario importa de verdad, y el test falla si falta uno."
   - "tests/scripts-gates/sbom-runtime-roots.spec.ts: la auditoria de dependencias cubre tambien el lockfile de la integracion, y el gate falla si no."
+- ledger: {"activeMs":0,"agent":"minimax-m3","at":"2026-12-08T14:54:58.876Z","generation":1,"models":[{"model":"minimax-m3","role":"primary"}],"outcome":"accepted","phase":"implement","unit":"wip/minimax-m3/implement/r-88e88ddf-S5-g1/la-limpieza-que-pidio-el-ciclo-codigo-muerto","wallMs":5004876}
 
 ## acceptance
 

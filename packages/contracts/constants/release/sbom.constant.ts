@@ -103,8 +103,22 @@ export const SBOM_SIDECAR_COMPONENT = "tanit-apisrc";
  * desarrollo (Angular, vitest, jsdom) no entran: no viajan en el
  * binario que se publica, y un SBOM que las lista dice que se
  * distribuye un compilador de TypeScript.
+ *
+ * Los tres compiladores de frontend (`@angular/compiler`,
+ * `@vue/compiler-dom` y `svelte`) **sí** entran: el motor los
+ * importa para leer las plantillas y los componentes que consume un
+ * cliente, así que viajan dentro del binario. Declararlos es lo que
+ * hace que el SBOM describa el sidecar entero y no solo su parte
+ * de JavaScript.
  */
-export const SBOM_BUN_RUNTIME_ROOTS = ["zod", "@babel/parser", "@babel/types"] as const;
+export const SBOM_BUN_RUNTIME_ROOTS = [
+  "zod",
+  "@babel/parser",
+  "@babel/types",
+  "@angular/compiler",
+  "@vue/compiler-dom",
+  "svelte",
+] as const;
 
 /**
  * Las bibliotecas nativas que la app enlaza en cada plataforma.
