@@ -5,7 +5,7 @@ import type { ITransactionDatabase } from "../../contracts/interfaces/core/state
 
 export type { ITransactionDatabase } from "../../contracts/interfaces/core/state-persistence.interface.js";
 
-/** Escribe snapshots completos dentro de una transacción SQLite. */
+/** Writes complete snapshots inside a SQLite transaction. */
 export class SnapshotTransactionService {
   public constructor(private readonly database: ITransactionDatabase, private readonly snapshots: SqliteSnapshotRepository) {}
 

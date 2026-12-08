@@ -19,7 +19,7 @@ import { apiError } from "./error.js";
 import type { CloseOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 export type { CloseOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 
-/** Crea el handler que cierra la sesión indicada. */
+/** Creates the handler that closes the given session. */
 export function createCloseHandler(): IHandler<CloseInput, CloseOutput> {
   return {
     name: "close",

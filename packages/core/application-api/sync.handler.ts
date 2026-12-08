@@ -33,7 +33,7 @@ import {
 import type { SyncOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 export type { SyncOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 
-/** Crea el handler que genera y escribe. */
+/** Creates the handler that generates and writes. */
 export function createSyncHandler(): IHandler<SyncInput, SyncOutput> {
   return {
     name: "sync",

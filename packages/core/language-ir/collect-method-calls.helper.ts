@@ -434,7 +434,7 @@ function literalFromArg(node: BabelNode): TSLiteral {
   return { kind: "unknown" };
 }
 
-/** Extrae los argumentos de un nodo `CallExpression`. */
+/** Extracts the arguments of a `CallExpression` node. */
 function extractArgs(node: BabelNode): ReadonlyArray<TSLiteral> {
   const argsRaw = asArray(node.arguments);
   const out: TSLiteral[] = [];

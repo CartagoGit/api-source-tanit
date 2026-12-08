@@ -54,7 +54,7 @@ import type { ApiResult } from "../../contracts/interfaces/core/application-api.
  * declared by hand to keep the binary free of `@types/node` at
  * runtime. The minimum subset we need is the `aborted` boolean.
  */
-/** Contexto común que el dispatcher entrega a cada handler. */
+/** The common context the dispatcher hands to every handler. */
 /** The shape every handler must conform to. */
 /**
  * Routes a request through the registered handler.

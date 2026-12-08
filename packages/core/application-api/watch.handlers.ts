@@ -213,8 +213,8 @@ export function listSubscriptions(): ReadonlyArray<WatchSubscription> {
   return [..._subscriptions.values()];
 }
 
-/** Resultado de crear una suscripción de vigilancia. */
-/** Crea los handlers para suscribirse a cambios de un proyecto. */
+/** The result of creating a watch subscription. */
+/** Creates the handlers to subscribe to the changes of a project. */
 export function createWatchHandlers(): {
   subscribe: IHandler<WatchInput, WatchOutput>;
 } {

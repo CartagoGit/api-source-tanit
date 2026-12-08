@@ -44,7 +44,7 @@ const ROUTE_RE = new RegExp(
 /** `api := app.Group("/api")` — the variable then carries that prefix. */
 const GROUP_RE = /\b(\w+)\s*:?=\s*[\w.]+\s*\.\s*Group\s*\(\s*"([^"]+)"/g;
 
-/** Un campo de struct con su tag: `Name string \`json:"name" validate:"required"\`` */
+/** A struct field with its tag: `Name string \`json:"name" validate:"required"\`` */
 const STRUCT_FIELD_RE =
   /^\s*(\w+)\s+([\w*\[\]./]+)\s+`([^`]*)`/gm;
 

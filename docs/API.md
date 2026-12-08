@@ -5808,7 +5808,7 @@ export function snapshotHashFromJson(json: string): string
 
 ### `packages/core/sources/git-remote-source.ts`
 
-Fuentes remotas de Git: resolver una rama y preparar el árbol.
+Git remotes: resolve a branch and prepare the tree.
 
 #### `classifyGitFailure`
 
@@ -5816,14 +5816,14 @@ Fuentes remotas de Git: resolver una rama y preparar el árbol.
 export function classifyGitFailure( stderr: string, context: IGitFailureContext, ): GitRemoteErrorCode
 ```
 
-Dice en qué fallo de git se está.
+Says which git failure it is.
 
-Es la única manera de que un caller distinga **por qué** el remoto
-falló sin tener que repetir el análisis del mensaje de git, que
-cambia entre versiones y entre proveedores.
+It is the only way for a caller to tell **why** the remote failed
+without repeating the analysis of git's message, which changes
+between versions and between providers.
 
-@param stderr Lo que git escribió en su error.
-@param context Lo que se sabe del intento.
+@param stderr What git wrote in its error.
+@param context What is known about the attempt.
 
 #### `resolveGitRemoteRevision`
 
@@ -5831,13 +5831,15 @@ cambia entre versiones y entre proveedores.
 export async function resolveGitRemoteRevision( options: IGitRemoteOptions, ): Promise<GitRemoteRevisionResult>
 ```
 
-Resuelve una URL de Git y una rama, y dice qué commit se va a leer.
+Resolves a Git URL and a branch, and says which commit is going to
+be read.
 
-La rama se busca en `refs/heads` con su nombre literal. Si no se
-indica ninguna, se usa la rama por defecto que anuncia el remoto —
-la que git responde como destino de `HEAD`.
+The branch is looked up in `refs/heads` with its literal name. When
+none is given, the default branch the remote announces is used —
+the one git answers as the target of `HEAD`.
 
-@param options La URL, la rama y lo que haga falta para llegar al remoto.
+@param options The URL, the branch and whatever is needed to reach
+the remote.
 
 #### `prepareGitRemoteTree`
 
@@ -5845,17 +5847,18 @@ la que git responde como destino de `HEAD`.
 export async function prepareGitRemoteTree( options: IGitRemotePrepareOptions, ): Promise<GitRemoteTreeResult>
 ```
 
-Prepara el árbol de un repositorio remoto en un directorio
-gestionado.
+Prepares the tree of a remote repository in a managed directory.
 
-El directorio vive bajo el `workspaceRoot` que da el llamante, y se
-borra cuando la preparación falla o cuando se llama a `cleanup()`.
+The directory lives under the `workspaceRoot` the caller gives, and
+it is removed when the preparation fails or when `cleanup()` is
+called.
 
-El clon es del árbol entero de **una** rama, con una profundidad de
-1: recorta la historia, no los ficheros. No se ejecutan hooks, ni
-submódulos, ni filtros del repositorio.
+The clone is of the whole tree of **one** branch, with a depth of
+1: it trims the history, not the files. No hooks, no submodules and
+no repository filters are executed.
 
-@param options La URL, la rama, el directorio gestionado y los límites.
+@param options The URL, the branch, the managed directory and the
+limits.
 
 ### `packages/core/state/canonical-snapshot.serializer.ts`
 

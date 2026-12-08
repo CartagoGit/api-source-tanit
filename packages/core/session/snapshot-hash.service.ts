@@ -22,19 +22,19 @@ function canonicalize(value: unknown): unknown {
   return value;
 }
 
-/** Serializa un snapshot con sus claves ordenadas de forma estable. */
+/** Serialises a snapshot with its keys sorted in a stable way. */
 export function canonicalSnapshotJson(snapshot: ICanonicalSnapshot): string {
   return JSON.stringify(canonicalize(snapshot));
 }
 
-/** Calcula el SHA-256 de la serialización canónica de un snapshot. */
+/** Computes the SHA-256 of the canonical serialisation of a snapshot. */
 export function snapshotSha256(snapshot: ICanonicalSnapshot): string {
   return createHash("sha256")
     .update(canonicalSnapshotJson(snapshot))
     .digest("hex");
 }
 
-/** Calcula el SHA-256 de un JSON canónico ya serializado. */
+/** Computes the SHA-256 of an already serialised canonical JSON. */
 export function snapshotHashFromJson(json: string): string {
   return createHash("sha256").update(json).digest("hex");
 }

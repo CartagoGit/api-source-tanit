@@ -27,7 +27,7 @@ import {
 import type { CancelOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 export type { CancelOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 
-/** Crea el handler idempotente para cancelar sesiones o suscripciones. */
+/** Creates the idempotent handler that cancels sessions or subscriptions. */
 export function createCancelHandler(): IHandler<CancelInput, CancelOutput> {
   return {
     name: "cancel",

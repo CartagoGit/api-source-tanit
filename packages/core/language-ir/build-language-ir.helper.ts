@@ -176,7 +176,7 @@ function runAliasesCollector(
   return out;
 }
 
-/** Análogo a `runAliasesCollector` para reexports. */
+/** The counterpart of `runAliasesCollector` for reexports. */
 function runReexportsCollector(
   body: ReadonlyArray<BabelNodeLite>,
   filename: string,

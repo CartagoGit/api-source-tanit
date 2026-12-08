@@ -368,7 +368,7 @@ function controllerPathFromArgs(dec: TSDecorator): string {
   return "";
 }
 
-/** Primer argumento string del decorador (`@Get(':id')` → `":id"`). */
+/** First string argument of the decorator (`@Get(':id')` → `":id"`). */
 function stringArgOf(dec: TSDecorator): string {
   const first = dec.args[0];
   if (first?.kind === "string" && typeof first.value === "string") return first.value;

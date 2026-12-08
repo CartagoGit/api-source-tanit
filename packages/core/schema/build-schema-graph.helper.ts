@@ -100,7 +100,7 @@ export class SchemaGraphBuilder {
   private nextIndex = 0;
   private sealed = false;
 
-  /** Genera el siguiente id, reservando el prefijo `kind:` para legibilidad. */
+  /** Generates the next id, reserving the `kind:` prefix for readability. */
   private newId(kind: string): SchemaNodeId {
     const id = `${kind}:${this.nextIndex}`;
     this.nextIndex += 1;

@@ -2,7 +2,7 @@ import type { ICompleteProjectSnapshot } from "../../contracts/interfaces/core/p
 import type { ProjectId } from "../../contracts/interfaces/core/stable-ids.interface.js";
 import { SqliteProjectRepository } from "./sqlite/sqlite-project.repository.js";
 
-/** Indica que la revisión del proyecto cambió antes de activar el snapshot. */
+/** States that the project revision changed before the snapshot was activated. */
 export class SnapshotActivationConflictError extends Error { public constructor() { super("Snapshot activation lost its revision race"); this.name = "SnapshotActivationConflictError"; } }
 
 /** Activa snapshots completos mediante control optimista de revisiones. */

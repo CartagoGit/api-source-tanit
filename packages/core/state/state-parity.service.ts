@@ -12,7 +12,7 @@ export type {
   StateParityStatus,
 } from "../../contracts/interfaces/core/state-persistence.interface.js";
 
-/** Compara el digest del snapshot en memoria con su copia durable. */
+/** Compares the digest of the in-memory snapshot with its durable copy. */
 export class StateParityService {
   public constructor(private readonly snapshots: IParitySnapshotRepository) {}
 

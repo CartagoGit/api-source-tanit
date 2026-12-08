@@ -1,29 +1,28 @@
 /**
- * Pruebas de la fuente remota de Git (propuesta `f00026` S1).
+ * Tests of the Git remote source (proposal `f00026` S1).
  *
- * Dos cosas
+ * Two things
  *
- * Un remoto de prueba de verdad: un repositorio con dos ramas,
- * clonado en modo `--bare`, y alcanzado por `file://`. No hay
- * ningún proveedor público en medio, y las pruebas funcionan sin
- * red.
+ * A real test remote: a repository with two branches, cloned in
+ * `--bare` mode, and reached through `file://`. There is no public
+ * provider in between, and the tests work without a network.
  *
- * Y un ejecutor falso, que no usa git en absoluto: responde con lo
- * que haga falta. Eso es lo que permite comprobar **toda** la
- * taxonomía de errores —red, acceso denegado, cancelación— sin
- * montar un servidor que rehúse una contraseña.
+ * And a fake runner, which does not use git at all: it answers with
+ * whatever is needed. That is what makes it possible to check **the
+ * whole** error taxonomy —network, access denied, cancellation—
+ * without setting up a server that refuses a password.
  *
- * Lo que se comprueba, en una línea cada cosa:
+ * What is checked, one line each:
  *
- *   · La rama se resuelve por `refs/heads`, y sin rama se usa la que
- *     anuncia el remoto.
- *   · El SHA exacto queda registrado.
- *   · El árbol se prepara en un directorio gestionado, con límites de
- *     tiempo y de tamaño, cancelación y limpieza.
- *   · No se pide a git ningún filtro, submódulo ni hook.
- *   · Un enlace que se sale del árbol hace que el árbol no se lea.
- *   · Un secreto no aparece ni en la URL, ni en el resultado, ni en
- *     el error.
+ *   · The branch is resolved through `refs/heads`, and without a
+ *     branch the one the remote announces is used.
+ *   · The exact SHA is recorded.
+ *   · The tree is prepared in a managed directory, with time and size
+ *     limits, cancellation and cleanup.
+ *   · Git is asked for no filter, submodule or hook.
+ *   · A link that leaves the tree makes the tree not be read.
+ *   · A secret appears neither in the URL, nor in the result, nor in
+ *     the error.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { spawnSync } from "node:child_process";
@@ -44,13 +43,13 @@ import type {
   IPreparedGitTree,
 } from "../../contracts/interfaces/core/git-remote-source.interface.js";
 
-/** Lo que devuelve el ejecutor falso en cada llamada. */
+/** What the fake runner returns on each call. */
 interface IFakeGit {
   readonly runner: IGitCommandRunner;
   readonly calls: Array<{ readonly args: string[]; readonly context: IGitCommandContext }>;
 }
 
-/** Una respuesta del ejecutor falso. */
+/** A response of the fake runner. */
 interface IFakeResponse {
   readonly stdout?: string;
   readonly stderr?: string;
@@ -58,7 +57,7 @@ interface IFakeResponse {
   readonly failure?: GitCommandFailure;
 }
 
-/** Corre git de verdad y falla si git falla. */
+/** Runs real git and fails if git fails. */
 function git(args: string[]): string {
   const result = spawnSync("git", args, { encoding: "utf8" });
   if (result.status !== 0) {
@@ -67,12 +66,12 @@ function git(args: string[]): string {
   return result.stdout;
 }
 
-/** La URL `file://` de una ruta local. */
+/** The `file://` URL of a local path. */
 function fileUrl(path: string): string {
   return `file://${path}`;
 }
 
-/** Saca la revisión de un resultado, o falla con el motivo. */
+/** Takes the revision out of a result, or fails with the reason. */
 function revisionOf(result: GitRemoteRevisionResult): IGitRemoteRevision {
   if (!result.ok) {
     throw new Error(`expected a revision, got ${result.error.code}: ${result.error.reason}`);
@@ -80,7 +79,7 @@ function revisionOf(result: GitRemoteRevisionResult): IGitRemoteRevision {
   return result.revision;
 }
 
-/** Saca el árbol de un resultado, o falla con el motivo. */
+/** Takes the tree out of a result, or fails with the reason. */
 function treeOf(result: GitRemoteTreeResult): IPreparedGitTree {
   if (!result.ok) {
     throw new Error(`expected a tree, got ${result.error.code}: ${result.error.reason}`);
@@ -88,7 +87,7 @@ function treeOf(result: GitRemoteTreeResult): IPreparedGitTree {
   return result.tree;
 }
 
-/** El error de un resultado que ha fallado. */
+/** The error of a result that has failed. */
 function errorOf(
   result: GitRemoteRevisionResult | GitRemoteTreeResult,
 ): IGitRemoteError {
@@ -97,12 +96,12 @@ function errorOf(
 }
 
 /**
- * Un ejecutor de git que no ejecuta git.
+ * A git runner that does not run git.
  *
- * Responde con las referencias que se le digan, monta un árbol
- * vacío cuando le piden clonar, y devuelve el SHA cuando le piden
- * la cabeza. También guarda cada llamada, para poder mirar qué se le
- * pidió.
+ * It answers with the references it is given, mounts an empty tree
+ * when they ask it to clone, and returns the SHA when they ask for
+ * the head. It also keeps every call, so that what was asked of it
+ * can be looked at.
  */
 function createFakeGit(response: IFakeResponse = {}): IFakeGit {
   const calls: Array<{ args: string[]; context: IGitCommandContext }> = [];
@@ -156,10 +155,10 @@ let featureSha = "";
 let counter = 0;
 
 /**
- * Monta un repositorio de prueba con dos ramas.
+ * Sets up a test repository with two branches.
  *
- * `main` tiene un proyecto dentro de `apps/api`, para tener un
- * monorepo que mirar; `feature` añade un fichero más.
+ * `main` has a project inside `apps/api`, to have a monorepo to look
+ * at; `feature` adds one more file.
  */
 async function createRemote(target: string): Promise<void> {
   const src = join(base, "src");
@@ -185,7 +184,7 @@ async function createRemote(target: string): Promise<void> {
   git(["clone", "-q", "--bare", src, target]);
 }
 
-/** Monta un repositorio cuyo contenido se sale del árbol. */
+/** Sets up a repository whose content leaves the tree. */
 async function createRemoteWithLink(target: string): Promise<void> {
   const src = join(base, "linked");
   await mkdir(src, { recursive: true });
@@ -205,7 +204,7 @@ async function createRemoteWithLink(target: string): Promise<void> {
   git(["clone", "-q", "--bare", src, target]);
 }
 
-/** Si una ruta sigue existiendo. */
+/** Whether a path still exists. */
 async function exists(path: string): Promise<boolean> {
   return stat(path).then(
     () => true,
@@ -286,11 +285,11 @@ describe("resolving a branch", () => {
   });
 
   /**
-   * Los nombres de rama que git no admite.
+   * The branch names git does not admit.
    *
-   * No es una lista de hermanos: es la lista de formas en las que un
-   * nombre puede dejar de ser un nombre —un option, un salto hacia
-   * atrás, un bloqueo—. Cada una tiene su por qué.
+   * It is not a list of siblings: it is the list of the ways a name
+   * can stop being a name —an option, a jump backwards, a lock—.
+   * Each one has its own why.
    */
   test.each([
     ["", "an empty name"],
@@ -314,12 +313,12 @@ describe("resolving a branch", () => {
   });
 
   /**
-   * Las URL que no son un remoto de Git.
+   * The URLs that are not a Git remote.
    *
-   * Cada una falla por su cuenta, antes de tocar la red: una URL
-   * vacía, una con espacios, una con un fragmento, una con una
-   * consulta, una sin host, una sin ruta de repositorio, y una con
-   * un transporte que no existe.
+   * Each one fails on its own, before touching the network: an empty
+   * URL, one with spaces, one with a fragment, one with a query, one
+   * without a host, one without a repository path, and one with a
+   * transport that does not exist.
    */
   test.each([
     ["", "an empty URL"],

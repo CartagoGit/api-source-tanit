@@ -432,7 +432,7 @@ export async function collectReexports(
 interface IAliasIndex {
   /** `localName → canonicalName` (global, de imports). */
   readonly importMap: Readonly<Record<string, string>>;
-  /** `localName → canonicalName` por archivo (de `const X = Y`). */
+  /** `localName → canonicalName` per file (from `const X = Y`). */
   readonly constMap: Readonly<Record<string, Readonly<Record<string, string>>>>;
 }
 

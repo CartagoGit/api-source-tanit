@@ -122,7 +122,7 @@ import type {
  * provider with nothing to resolve.
  */
 const fastifyRouteScanner = new FastifyRouteScanner();
-/** Igual que Fastify: el provider lee lo que el scanner recogió. */
+/** Like Fastify: the provider reads what the scanner collected. */
 const honoRouteScanner = new HonoRouteScanner();
 const fiberRouteScanner = new FiberRouteScanner();
 const rustRouteScanner = new RustRouteScanner();
@@ -211,7 +211,7 @@ export const DEFAULT_REGISTRY: DiscoveryRegistry = {
   ],
 };
 
-/** Helper que devuelve un `DiscoveryOrchestrator` con el registry canónico. */
+/** Helper that returns a `DiscoveryOrchestrator` with the canonical registry. */
 export function defaultOrchestrator(): DiscoveryOrchestrator {
   return new DiscoveryOrchestrator(DEFAULT_REGISTRY);
 }

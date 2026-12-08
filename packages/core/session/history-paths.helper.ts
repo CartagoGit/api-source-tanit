@@ -58,7 +58,7 @@ export function userHistoryDir(
   return join(home, HISTORY_DIR_NAME);
 }
 
-/** El fichero JSONL donde se acumula el historial. */
+/** The JSONL file where the history accumulates. */
 export function historyPath(
   env?: Readonly<Record<string, string | undefined>>,
   platform?: string,

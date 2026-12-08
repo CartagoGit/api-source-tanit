@@ -17,11 +17,11 @@ import {
 import { getSession } from "../session/project-session.service.js";
 import { apiError } from "./error.js";
 
-/** Resultado de listar los servicios descubiertos en un snapshot. */
+/** The result of listing the services discovered in a snapshot. */
 import type { ListServicesOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 export type { ListServicesOutput } from "../../contracts/interfaces/core/application-api.interface.js";
 
-/** Crea el handler que resume los servicios descubiertos en un snapshot. */
+/** Creates the handler that summarises the services discovered in a snapshot. */
 export function createListServicesHandler(): IHandler<ListServicesInput, ListServicesOutput> {
   return {
     name: "list-services",
