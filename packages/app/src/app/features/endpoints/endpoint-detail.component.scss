@@ -12,6 +12,9 @@
   background: var(--color-panel);
 }
 .resize-handle { position: absolute; inset: 0 auto 0 0; width: 8px; cursor: col-resize; }
+.resize-handle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+/* Stacked, the inspector takes the whole row: there is no split to resize. */
+.detail.stacked { inline-size: 100%; max-inline-size: 100%; }
 header { display: flex; align-items: start; justify-content: space-between; gap: var(--space-3); }
 header .tanit-page-header { margin: 0; min-inline-size: 0; }
 h2 { font-size: 1.25rem; overflow-wrap: anywhere; }

@@ -101,6 +101,11 @@ export const SECTIONS: readonly ISection[] = [
       // uno— no se ejecutaba nunca. Un test que no corre no prueba
       // nada, y además pesaba como cobertura sin serlo.
       "tests/application-api/**/*.{spec,test}.ts",
+      // f00026 S1: la prueba de las fuentes remotas de Git vive al
+      // lado del módulo, en `packages/core/sources/`. Sin esta línea
+      // no se ejecutaría nunca, y una suite que nadie corre no es
+      // una suite.
+      "packages/core/sources/**/*.test.ts",
     ],
     tsconfig: "tsconfig.core.json",
     dependsOn: ["contracts"],
