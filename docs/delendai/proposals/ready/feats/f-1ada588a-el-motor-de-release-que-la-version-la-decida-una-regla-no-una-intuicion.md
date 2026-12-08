@@ -53,4 +53,4 @@ Hoy la version de la release la decide una persona, y el CHANGELOG se escribe a 
 ## Ledger
 
 Contributions to the proposal as a whole, one record per line.
-- ledger: {"agent":"minimax-m3.1-flash","at":"2026-12-07T23:57:06.177Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"phase":"create","unit":"wip/minimax-m3.1-flash/create/f-1ada588a-all-g1/release-engine"}
+- ledger: {"activeMs":165490,"agent":"minimax-m3.1-flash","at":"2026-12-07T23:57:06.177Z","generation":1,"models":[{"model":"minimax-m3.1-flash","role":"primary"}],"outcome":"accepted","phase":"create","unit":"wip/minimax-m3.1-flash/create/f-1ada588a-all-g1/release-engine","wallMs":165490}
