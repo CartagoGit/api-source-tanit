@@ -1,5 +1,8 @@
 # Dependencias instaladas localmente por bun/npm (si se llegasen a usar).
 node_modules/
+# Sin barra: cubre tambien el symlink, que para git no es un
+# directorio y se colaba commiteado con el patron de arriba.
+node_modules
 .bun/
 # Artefactos generados: colecciones y environments. La carpeta se llama
 # como el proyecto a proposito — `build/` es de Gradle, de Go y de medio
