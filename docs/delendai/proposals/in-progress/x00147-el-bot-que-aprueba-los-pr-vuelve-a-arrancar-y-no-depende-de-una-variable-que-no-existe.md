@@ -2,10 +2,14 @@
 id: x00147
 title: "El bot que aprueba los PR vuelve a arrancar y no depende de una variable que no existe"
 kind: fix
-status: ready
+status: in-progress
 type: proposal
 track: general
 date: 2026-12-06
+last-transition-id: f6fd7d1c-3447-44e1-8b1f-aa2f639b1765
+last-correlation-id: f6fd7d1c-3447-44e1-8b1f-aa2f639b1765
+last-transition-from: ready
+last-transition-at: 2026-12-08T01:51:15.195Z
 ---
 
 # x00147 — El bot que aprueba los PR vuelve a arrancar y no depende de una variable que no existe
@@ -44,7 +48,7 @@ De paso, el disparador no incluía `edited`. Un PR al que se le cambia la rama b
 
 ### S1 — El bot arranca, no depende de una variable inexistente y se re-arma al cambiar la base
 - **Status**: ready
-- **Files**: `.github/workflows/auto-approve.yml`, `docs/delendai/proposals/ready/fixes/x00147-el-bot-que-aprueba-los-pr-vuelve-a-arrancar-y-no-depende-de-una-variable-que-no-existe.md`
+- **Files**: `.github/workflows/auto-approve.yml`, `docs/delendai/proposals/in-progress/x00147-el-bot-que-aprueba-los-pr-vuelve-a-arrancar-y-no-depende-de-una-variable-que-no-existe.md`
 - **Gate**: lint
 - **Decisions**: El dueño se lee con `github.repository_owner`, que es el context de GitHub y siempre esta disponible; la variable `vars.OWNER` desaparece. El disparador suma `edited`, para que cambiar la rama base de un PR vuelva a armar el bot. El resto del workflow —esperar a `ci-summary`, aprobar como `github-actions[bot]`, activar el auto-merge con merge commit— se conserva: la aprobacion sigue siendo la red de seguridad por si la proteccion vuelve a pedir una revision, y el auto-merge es lo que hace que un PR verde aterrice solo.
 - **Evidencia del cuarto criterio (medida el 2026-12-07)**: el bot dejó de
