@@ -2,14 +2,14 @@
 id: x00116
 title: "Hacer operativa la apertura de proyectos en la web y renovar el espacio de trabajo"
 kind: fix
-status: review
+status: done
 type: proposal
 track: beta
 date: 2026-11-20
-last-transition-id: d37148d3-d254-4fba-b688-0bb48811121f
-last-correlation-id: d37148d3-d254-4fba-b688-0bb48811121f
-last-transition-from: in-progress
-last-transition-at: 2026-11-20T07:06:53.727Z
+last-transition-id: b195bd92-adb9-4494-a732-503309646cb7
+last-correlation-id: b195bd92-adb9-4494-a732-503309646cb7
+last-transition-from: review
+last-transition-at: 2026-12-09T06:58:02.741Z
 shipped-in:
   - "b6272492b1c5"
 ---

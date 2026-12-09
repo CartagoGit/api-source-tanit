@@ -2,14 +2,14 @@
 id: x00114
 title: "Compilar y arrancar los binarios de Tanit por plataforma desde package.json"
 kind: fix
-status: review
+status: done
 type: proposal
 track: beta
 date: 2026-11-19
-last-transition-id: 0e4e9b55-03c8-4eaf-8fc5-67bdbbf51134
-last-correlation-id: 0e4e9b55-03c8-4eaf-8fc5-67bdbbf51134
-last-transition-from: in-progress
-last-transition-at: 2026-11-19T23:11:14.354Z
+last-transition-id: 3f78f633-a16a-41ad-9c27-38a2b216d4f9
+last-correlation-id: 3f78f633-a16a-41ad-9c27-38a2b216d4f9
+last-transition-from: review
+last-transition-at: 2026-12-09T06:58:02.429Z
 shipped-in:
   - "516a197a69bb"
 ---

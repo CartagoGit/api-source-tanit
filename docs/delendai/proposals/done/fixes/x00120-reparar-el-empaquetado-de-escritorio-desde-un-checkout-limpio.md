@@ -2,14 +2,14 @@
 id: x00120
 title: "Reparar el empaquetado de escritorio desde un checkout limpio"
 kind: fix
-status: review
+status: done
 type: proposal
 track: desktop
 date: 2026-11-20
-last-transition-id: 58c09540-bb1c-403b-81c6-e054d0db493f
-last-correlation-id: 58c09540-bb1c-403b-81c6-e054d0db493f
-last-transition-from: in-progress
-last-transition-at: 2026-11-20T22:03:26.898Z
+last-transition-id: 22e68144-5e3b-464d-8ac5-d4d10d71bd00
+last-correlation-id: 22e68144-5e3b-464d-8ac5-d4d10d71bd00
+last-transition-from: review
+last-transition-at: 2026-12-09T06:58:08.183Z
 shipped-in:
   - "c1326beae6c4"
 ---

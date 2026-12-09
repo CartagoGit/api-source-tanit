@@ -2,14 +2,14 @@
 id: x00119
 title: "Dar prioridad a las operaciones en el explorador y compactar la navegación móvil"
 kind: fix
-status: review
+status: done
 type: proposal
 track: beta
 date: 2026-11-20
-last-transition-id: 7c44b051-1790-4688-b328-1c6c53b61abb
-last-correlation-id: 7c44b051-1790-4688-b328-1c6c53b61abb
-last-transition-from: in-progress
-last-transition-at: 2026-11-20T07:59:47.158Z
+last-transition-id: 2abc4bab-e01c-464f-a2bc-c4f5d124503f
+last-correlation-id: 2abc4bab-e01c-464f-a2bc-c4f5d124503f
+last-transition-from: review
+last-transition-at: 2026-12-09T06:58:05.293Z
 shipped-in:
   - "fcf2e418657"
 ---

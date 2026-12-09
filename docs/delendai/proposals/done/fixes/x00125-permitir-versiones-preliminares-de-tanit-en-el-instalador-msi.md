@@ -2,14 +2,14 @@
 id: x00125
 title: "Permitir versiones preliminares de Tanit en el instalador MSI"
 kind: fix
-status: review
+status: done
 type: proposal
 track: desktop
 date: 2026-11-21
-last-transition-id: 40ec6705-3078-4bca-ac19-03ed9af763b8
-last-correlation-id: 40ec6705-3078-4bca-ac19-03ed9af763b8
-last-transition-from: in-progress
-last-transition-at: 2026-11-21T04:35:04.991Z
+last-transition-id: 5b7a271f-5c06-4316-88be-e4eb043db14a
+last-correlation-id: 5b7a271f-5c06-4316-88be-e4eb043db14a
+last-transition-from: review
+last-transition-at: 2026-12-09T06:58:16.682Z
 shipped-in:
   - "3cf28d699794"
 ---
