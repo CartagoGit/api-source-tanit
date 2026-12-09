@@ -2,14 +2,14 @@
 id: x00126
 title: "Shell view entry transitions"
 kind: fix
-status: review
+status: done
 type: proposal
 track: beta
 date: 2026-11-21
-last-transition-id: 3b678da8-ab29-4fcb-9436-4cd18a259d5f
-last-correlation-id: 3b678da8-ab29-4fcb-9436-4cd18a259d5f
-last-transition-from: in-progress
-last-transition-at: 2026-11-21T04:59:28.700Z
+last-transition-id: cc6f3be7-7ecc-4429-944a-c0bdea889a07
+last-correlation-id: cc6f3be7-7ecc-4429-944a-c0bdea889a07
+last-transition-from: review
+last-transition-at: 2026-12-09T06:58:19.235Z
 shipped-in:
   - "81a8798badd9"
 ---

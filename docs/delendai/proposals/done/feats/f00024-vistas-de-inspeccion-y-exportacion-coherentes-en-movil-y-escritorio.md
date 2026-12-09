@@ -2,14 +2,14 @@
 id: f00024
 title: "Vistas de inspección y exportación coherentes en móvil y escritorio"
 kind: feat
-status: review
+status: done
 type: proposal
 track: ux
 date: 2026-11-21
-last-transition-id: 47908569-8349-4b64-97ed-3db500ccf581
-last-correlation-id: 47908569-8349-4b64-97ed-3db500ccf581
-last-transition-from: in-progress
-last-transition-at: 2026-11-21T14:24:54.591Z
+last-transition-id: 7b365f77-2391-4fe4-9b23-daa658393a83
+last-correlation-id: 7b365f77-2391-4fe4-9b23-daa658393a83
+last-transition-from: review
+last-transition-at: 2026-12-09T06:57:52.312Z
 shipped-in:
   - "8d10b15c3de1"
 ---

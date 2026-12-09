@@ -2,14 +2,14 @@
 id: x00113
 title: "Conservar rutas HTTP de OpenAPI al ejecutar Tanit en Windows"
 kind: fix
-status: review
+status: done
 type: proposal
 track: beta
 date: 2026-11-19
-last-transition-id: 20cc0e1e-60e5-4201-9ae5-0d9c45fd1091
-last-correlation-id: 20cc0e1e-60e5-4201-9ae5-0d9c45fd1091
-last-transition-from: in-progress
-last-transition-at: 2026-11-19T22:48:34.095Z
+last-transition-id: 3200a71b-f580-4fc5-a0ee-a2b1d651000b
+last-correlation-id: 3200a71b-f580-4fc5-a0ee-a2b1d651000b
+last-transition-from: review
+last-transition-at: 2026-12-09T06:57:59.941Z
 shipped-in:
   - "af8301da5e55"
 ---

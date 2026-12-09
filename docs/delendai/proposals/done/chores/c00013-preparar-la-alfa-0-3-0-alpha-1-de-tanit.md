@@ -2,14 +2,14 @@
 id: c00013
 title: "Preparar la alfa 0.3.0-alpha.1 de Tanit"
 kind: chore
-status: review
+status: done
 type: proposal
 track: release
 date: 2026-11-21
-last-transition-id: b7d7efe9-9b4a-49d7-b6f9-1531b6760237
-last-correlation-id: b7d7efe9-9b4a-49d7-b6f9-1531b6760237
-last-transition-from: in-progress
-last-transition-at: 2026-11-21T04:19:44.095Z
+last-transition-id: 95c21179-2cad-4b54-9fbb-f513dd8b200e
+last-correlation-id: 95c21179-2cad-4b54-9fbb-f513dd8b200e
+last-transition-from: review
+last-transition-at: 2026-12-09T06:57:48.073Z
 shipped-in:
   - "812cbf64b0f2"
 ---

@@ -2,14 +2,14 @@
 id: x00122
 title: "Resolver el MCP de Tanit desde el workspace del hilo de Codex"
 kind: fix
-status: review
+status: done
 type: proposal
 track: integration
 date: 2026-11-21
-last-transition-id: a12cad10-c326-4588-9829-81b3d474908d
-last-correlation-id: a12cad10-c326-4588-9829-81b3d474908d
-last-transition-from: in-progress
-last-transition-at: 2026-11-21T00:19:49.825Z
+last-transition-id: dc2db2a4-3a07-42c2-86da-95ea3e9305d7
+last-correlation-id: dc2db2a4-3a07-42c2-86da-95ea3e9305d7
+last-transition-from: review
+last-transition-at: 2026-12-09T06:58:11.466Z
 shipped-in:
   - "f0db986db303"
 ---

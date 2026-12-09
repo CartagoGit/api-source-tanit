@@ -2,14 +2,14 @@
 id: x00124
 title: "Mobile navigation and command palette motion"
 kind: fix
-status: review
+status: done
 type: proposal
 track: beta
 date: 2026-11-21
-last-transition-id: 6d3003d7-6359-4dae-aca8-05ee9641b8df
-last-correlation-id: 6d3003d7-6359-4dae-aca8-05ee9641b8df
-last-transition-from: in-progress
-last-transition-at: 2026-11-21T04:46:40.156Z
+last-transition-id: 2fd6fb3f-9eab-4218-9c1c-244f4a77d270
+last-correlation-id: 2fd6fb3f-9eab-4218-9c1c-244f4a77d270
+last-transition-from: review
+last-transition-at: 2026-12-09T06:58:14.200Z
 shipped-in:
   - "5402f10893cb"
 ---
